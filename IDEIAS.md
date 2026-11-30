@@ -19,12 +19,16 @@ expressões no rosto, dança a dois, a música lenta de cada protagonista e a ba
 
 Falta:
 - **Gol bolinha vermelho** do Kauã: cena da carta na pista (só ele e o K.F., de tarde), buscar a galera de carro à noite e chegar na festa (fase oficial).
-- **Carros da cidade:** melhorar o visual de todos.
 - **Cidade maior** (se der).
-- **Mais 6 músicas no set:** CeCe Peniston, Ultra Naté, Livin' Joy, Everything But The Girl, Snap! e Lasgo.
 - **Ana Lívia:** visual definitivo.
 - **Missão do desafio da ladeira** (Kauane x Cabeça) e a manobra nova da Kauane.
 - **Missão da Gabi:** resgatar vinis perdidos pra festa; remix do DJ.
+
+## Chuva de meteoros (próxima fase)
+
+A turma toda na pista à noite, cada grupinho com seu pano no chão, rádio com a seleção comprada no Vavá; o K.F. ajuda o
+Kauã a preparar tudo (ele decidiu chamar a Mila); câmera pra fotografar os meteoros e fazer um pedido; primeiro beijo
+do K.F. e da Julie; o Kauã solta uma piada sem graça e a Mila ri. Cada protagonista tem a sua versão.
 
 ## Mais pra frente
 

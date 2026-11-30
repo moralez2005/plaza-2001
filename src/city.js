@@ -164,24 +164,13 @@ const CITY = (() => {
     }
     // carro estacionado (dá pra subir no capô e no teto)
     function car(x, z, along, col, y = SW) {
-      col = hex(col);
       const L = 3.9, W = 1.76, hx = along === "x" ? L / 2 : W / 2, hz = along === "x" ? W / 2 : L / 2;
-      solid.box(x - hx, y + 0.3, z - hz, x + hx, y + 0.95, z + hz, col, { top: V.mul(col, 1.04) });
       const cx = along === "x" ? 0.62 : 0.42 * W, cz = along === "x" ? 0.42 * W : 0.62;
       const ox = along === "x" ? -0.25 : 0, oz = along === "x" ? 0 : -0.25;
-      solid.box(x + ox - cx, y + 0.95, z + oz - cz, x + ox + cx, y + 1.5, z + oz + cz, hex(0x3a4a7a), { top: col });
-      for (const s1 of [-1, 1])
-        for (const s2 of [-1, 1]) {
-          const wx = along === "x" ? x + s1 * (hx - 0.75) : x + s2 * hx, wz = along === "x" ? z + s2 * hz : z + s1 * (hz - 0.75);
-          const a = along === "x" ? [wx, y + 0.33, wz - s2 * 0.02] : [wx - s2 * 0.02, y + 0.33, wz];
-          const b = along === "x" ? [wx, y + 0.33, wz + s2 * 0.12] : [wx + s2 * 0.12, y + 0.33, wz];
-          solid.tube(a, b, 0.33, 0.33, 8, C.dark);
-        }
-      const fr = along === "x" ? [x + hx + 0.01, z] : [x, z + hz + 0.01];
-      for (const s of [-0.55, 0.55]) {
-        if (along === "x") { deco.quad([fr[0], y + 0.62, fr[1] + s - 0.18], [fr[0], y + 0.62, fr[1] + s + 0.18], [fr[0], y + 0.8, fr[1] + s + 0.18], [fr[0], y + 0.8, fr[1] + s - 0.18], C.winL, 2); }
-        else { deco.quad([fr[0] + s - 0.18, y + 0.62, fr[1]], [fr[0] + s + 0.18, y + 0.62, fr[1]], [fr[0] + s + 0.18, y + 0.8, fr[1]], [fr[0] + s - 0.18, y + 0.8, fr[1]], C.winL, 2); }
-      }
+      const kinds = ["hatch", "sedan", "bubble", "hatch", "sedan"], kind = kinds[Math.abs(Math.round(x * 7 + z * 3)) % kinds.length];
+      solid.tf = E.M.mul(E.M.T(x, y, z), E.M.RY(along === "x" ? Math.PI / 2 : 0));
+      ART.carMesh(solid, kind, col);
+      solid.tf = null;
       fbox(x - hx, z - hz, x + hx, z + hz, y + 0.95);
       fbox(x + ox - cx, z + oz - cz, x + ox + cx, z + oz + cz, y + 1.5);
     }

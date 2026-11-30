@@ -981,7 +981,7 @@ const STREET = (() => {
       C.push({ look: "fx23", who: "fx", x: -5.2, z: 18.9, y: 3.4, yaw: 0.4, dance: 12, boff: 0.05 }, { look: "fx24", who: "fx", x: 5.6, z: 18.9, y: 3.4, yaw: 2.5, dance: 3, boff: 0.08 });
       C.push({ look: "fx25", who: "fx", x: 5.5, z: 9.6, yaw: 0, dance: 12 }, { look: "fx26", who: "fx", x: 5.5, z: 14.2, yaw: 0.2, dance: 12, boff: 0.1 });
       C.push({ look: "fx21", who: "fx", x: 1.7, z: 2.3, yaw: 2.4, idle: "talk2" }, { look: "fx22", who: "fx", x: 1.0, z: 3.0, yaw: -0.7, idle: "talk2" });
-      C.push({ look: "fx14", who: "fx", x: -1.0, z: 4.5, yaw: 0, walk: [[-1.0, 4.5], [-5.6, 7.6], [-6.4, 13.5], [-4.8, 14.2], [-1.0, 4.5]] }, { look: "fx15", who: "fx", x: 5.0, z: 5.5, yaw: 0, walk: [[5.0, 5.5], [5.4, 15.6], [4.6, 16.2], [1.6, 5.0], [5.0, 5.5]] });
+      C.push({ look: "fx14", who: "fx", x: -1.0, z: 4.5, yaw: 0, walk: [[-1.0, 4.5], [-5.6, 7.6], [-6.4, 13.5], [-4.8, 14.2], [-1.0, 4.5]] });
       return C;
     })();
     Object.assign(WHO, { lucas: "DJ Luskinha", mila: "Mila", diogo: "Diogo", cabeca: "Cabeça", breno: "Breno", analivia: "Ana Lívia", kaua: "Kauã", gabi: "Gabi", kauane: "Kauane", kiko: "Kiko do bar", fx: "", batalha: "BATALHA" });
@@ -1107,15 +1107,25 @@ const STREET = (() => {
     // ---- a música lenta: cada protagonista tem a sua cena ----
     const KJ = [0.6, 9.4], KM = [-2.3, 11.3], GD = [2.6, 11.8];
     const SLOW_PAIRS = [["fx0", "fx2", 3.6, 7.0, 0.4], ["fx3", "fx4", -3.6, 7.2, -0.3], ["fx5", "fx7", -0.6, 13.6, 2.4], ["fx1", "fx8", 3.9, 13.4, 1.2], ["fx6", "fx13", -1.8, 6.6, 0.9]];
+    // todo mundo que tá dançando no chão vira casal na lenta, espalhado pela pista (longe dos três casais principais)
+    function crowdPairs() {
+      if (FS.pairs) return FS.pairs;
+      const L = IN.R.npcR.filter((n) => n.who === "fx" && !(n.y > 1) && !n.walk && n.home.dance != null).map((n) => n.look);
+      const spots = [];
+      for (const z of [6.0, 7.6, 9.2, 10.8, 12.4, 13.9]) for (const x of [-4.6, -3.1, -1.5, 0.1, 1.7, 3.3, 4.7]) if (![KJ, KM, GD].some((c) => Math.hypot(x - c[0], z - c[1]) < 1.35)) spots.push([x, z]);
+      const out = [];
+      for (let i = 0; i + 1 < L.length && out.length < spots.length; i += 2) { const [x, z] = spots[(out.length * 5) % spots.length]; if (out.some((q) => q[2] === x && q[3] === z)) continue; out.push([L[i], L[i + 1], x, z, (i * 0.7) % 3]); }
+      return (FS.pairs = out);
+    }
     function couplesAt(T, skip) {
       const pairs = [["kf", "julie", KJ], ["kaua", "mila", KM], ["diogo", "gabi", GD]];
       for (const [a, b2, c] of pairs) if (!skip || !skip.includes(a)) { place2(a, c[0] - 0.24, c[1], 0, SLOW_A(T, 0)); place2(b2, c[0] + 0.24, c[1], Math.PI, SLOW_B(T, 0)); }
-      SLOW_PAIRS.forEach(([a, b2, x, z, r], k) => { place2(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, SLOW_A(T + k, 0)); place2(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, SLOW_B(T + k, 0)); });
+      crowdPairs().forEach(([a, b2, x, z, r], k) => { place2(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, SLOW_A(T + k, 0)); place2(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, SLOW_B(T + k, 0)); });
     }
     function slowHomes() {
       const pairs = [["kf", "julie", KJ], ["kaua", "mila", KM], ["diogo", "gabi", GD]];
       for (const [a, b2, c] of pairs) { setHome(a, c[0] - 0.24, c[1], 0, { idle: "slowA" }); setHome(b2, c[0] + 0.24, c[1], Math.PI, { idle: "slowB" }); }
-      SLOW_PAIRS.forEach(([a, b2, x, z, r]) => { setHome(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, { idle: "slowA" }); setHome(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, { idle: "slowB" }); });
+      crowdPairs().forEach(([a, b2, x, z, r]) => { setHome(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, { idle: "slowA" }); setHome(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, { idle: "slowB" }); });
     }
     function cutSlow() {
       const pk = FS.pk, focus = pk === "julie" ? "kf" : pk;
@@ -1170,7 +1180,7 @@ const STREET = (() => {
         };
       } else return;
       cutStart(shots, () => {
-        FS.slowDone = 1; FS.slowEnd = FS.t + 150;
+        FS.slowDone = 1; FS.slowEnd = FS.t + 60;
         slowHomes();
         if (focus === "kauane") { FS.slowEnd = 0; battleStart(); }
         else { FS.pairOk = 1; IN.sayQ = [{ t: 1.0, who: "", line: "L: dançar junto com " + WHO[PARTNER[pk]] + " · setas: rodar pela pista · J gira · K balança · L solta" }]; }
@@ -1436,13 +1446,14 @@ const STREET = (() => {
       if (FS.main && !FS.slow && FS.t > FS.slowAt && !(IN.sayQ && IN.sayQ.length) && IN.lv === 0) cutSlow();
       if (FS.slowEnd && FS.t > FS.slowEnd) {
         FS.slowEnd = 0;
+        if (FS.slowNow) ui.festa && ui.festa("next", { force: 1 });
         for (const n of R.npcR) if (n.who === "fx") Object.assign(n, { x: n.home.x, z: n.home.z, yaw: n.home.yaw, dance: n.home.dance, idle: n.home.idle });
         for (const w of ["kf", "julie", "kaua", "mila", "gabi", "diogo"]) { const n = fNpc(w); if (n && n.idle && /^slow/.test(n.idle) && !(IN.pair && IN.pair.who === w)) Object.assign(n, { idle: null, dance: [0, 13, 2, 3, 6, 4][["kf", "julie", "kaua", "mila", "gabi", "diogo"].indexOf(w)] }); }
       }
     }
     // teclas da festa: Espaço dança/para, J troca o passo, K passo especial (K.F.: break), L dança a dois
     function festaKey(k) {
-      if (!FS || !IN || IN.R.id !== "festa" || IN.cut || IN.battle) return;
+      if (!FS || !IN || IN.R.id !== "festa" || IN.cut || (IN.battle && k !== "cam")) return;
       const say1 = (line) => ui.inside && ui.inside("say", { who: "", line, mini: 1 });
       if (IN.pair) {
         if (k === "next") { IN.pair.spin = 1.1; say1("Girou! ♪"); }
@@ -1450,6 +1461,7 @@ const STREET = (() => {
         else if (k === "pair" || k === "dance") { const n = fNpc(IN.pair.who); if (n) { n.ov = null; n.x = IN.x + Math.cos(IN.yaw) * 0.5; n.z = IN.z - Math.sin(IN.yaw) * 0.5; n.yaw = IN.yaw + Math.PI; n.idle = null; n.dance = 0; } IN.pair = null; IN.ov = null; }
         return;
       }
+      if (k === "cam") { FS.cam = ((FS.cam || 0) + 1) % 5; say1("Câmera: " + ["atrás", "de lado", "de cima", "de frente", "girando"][FS.cam]); return; }
       if (k === "pair") {
         const pw = PARTNER[FS.pk], n = pw && fNpc(pw);
         if (!FS.pairOk || !n) { say1(FS.pairOk ? "Cadê o seu par?" : "Isso fica pra depois da música lenta ;)"); return; }
@@ -1631,6 +1643,15 @@ const STREET = (() => {
         const y0 = IN.y || 0;
         if (IN.lv === 0) { const under = (Math.abs(eye[0]) > R.MX - 0.3 && eye[2] > R.MZ0 - 0.4) || eye[2] > R.MZB - 0.3 || (Math.abs(px) > R.MX - 0.2 && pz > R.MZ0 - 0.2); eye[1] = under ? Math.min(eye[1], R.MY - 0.85) : Math.min(eye[1] + 0.35, R.H - 0.3); }
         else { eye[1] = Math.min(eye[1] + y0 + 0.2, R.H - 0.25); at[1] += y0; }
+        const cm = FS ? FS.cam || 0 : 0;
+        if (cm && !IN.battle && !IN.pair) {
+          const fx2 = Math.cos(IN.yaw), fz2 = -Math.sin(IN.yaw);
+          if (cm === 1) { eye = [px - fz2 * 2.7, y0 + 1.75, pz + fx2 * 2.7]; at = [px, y0 + 1.1, pz]; }
+          else if (cm === 2) { eye = [px * 0.7, R.H - 0.45, pz - 3.6]; at = [px, y0 + 0.5, pz + 0.6]; }
+          else if (cm === 3) { eye = [px + fx2 * 2.5, y0 + 1.6, pz + fz2 * 2.5]; at = [px, y0 + 1.25, pz]; }
+          else if (cm === 4) { const a = IN.t * 0.3; eye = [px + Math.cos(a) * 3.5, y0 + 2.3, pz + Math.sin(a) * 3.5]; at = [px, y0 + 1.0, pz]; }
+          eye[0] = Math.max(-R.W + 0.3, Math.min(R.W - 0.3, eye[0])); eye[2] = Math.max(0.3, Math.min(R.D - 0.3, eye[2]));
+        }
         if (IN.battle) { eye = [0.4, 3.9, 4.4]; at = [0, 0.9, 8.4]; }
         if (IN.pair && IN.pair.cx != null) { const P = IN.pair, hx = Math.cos(P.h), hz = -Math.sin(P.h); eye = [P.cx - hx * 3.0, 2.5, P.cz - hz * 3.0]; at = [P.cx + hx * 0.6, 1.2, P.cz + hz * 0.6]; }
       }
@@ -2684,18 +2705,9 @@ const STREET = (() => {
 
     // ---------- carros rodando pelas ruas (param se tiver gente ou outro carro na frente) ----------
     const CARS = (() => {
-      const carG = [0xe0302b, 0xf5f1e6, 0x3f63c8, 0x1fae5a, 0xffd166, 0x7cc8ff, 0xff8fc8, 0x1b1530].map((col) => {
-        const m = new Mesh(), c = hex(col), Lc = 3.9, Wc = 1.76, dark = hex(0x1b1a22);
-        m.box(-Wc / 2, 0.3, -Lc / 2, Wc / 2, 0.95, Lc / 2, c, { top: V.mul(c, 1.04) });
-        m.box(-Wc * 0.42, 0.95, -Lc * 0.32, Wc * 0.42, 1.5, Lc * 0.18, hex(0x3a4a7a), { top: c });
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.tube([sx * (Wc / 2 - 0.02), 0.33, sz * (Lc / 2 - 0.75)], [sx * (Wc / 2 + 0.1), 0.33, sz * (Lc / 2 - 0.75)], 0.33, 0.33, 8, dark);
-        for (const sx of [-0.55, 0.55]) {
-          const f = Lc / 2 + 0.01, b = -Lc / 2 - 0.01;
-          m.quad([sx - 0.18, 0.62, f], [sx + 0.18, 0.62, f], [sx + 0.18, 0.8, f], [sx - 0.18, 0.8, f], hex(0xfff6d8), 2);
-          m.quad([sx + 0.18, 0.62, b], [sx - 0.18, 0.62, b], [sx - 0.18, 0.8, b], [sx + 0.18, 0.8, b], hex(0xe0302b), 2);
-        }
-        return Rn.upload(m);
-      });
+      // trânsito: carros de cara anos 90/2000 (bolinha, três volumes, besouro e caminhonete) em cores variadas
+      const KINDS = ["hatch", "sedan", "bubble", "hatch", "pickup", "sedan", "hatch", "bubble"];
+      const carG = [0xe0302b, 0xf5f1e6, 0x3f63c8, 0x1fae5a, 0xffd166, 0x7cc8ff, 0xff8fc8, 0x2a2a34].map((col, i) => Rn.upload(ART.carMesh(new Mesh(), KINDS[i], col, { chrome: i % 3 === 1 })));
       const shG = Rn.upload(new Mesh().decal([0, 0.03, 0], [1, 0, 0], [0, 0, -1], 2.4, 4.6, ART.RECT.shadow, [1, 1, 1], 5), { outline: false });
       const shBus = Rn.upload(new Mesh().decal([0, 0.03, 0], [1, 0, 0], [0, 0, -1], 3.2, 11.4, ART.RECT.shadow, [1, 1, 1], 5), { outline: false });
       const wheel = (m, x, z, r = 0.45) => { const d = x > 0 ? 1 : -1; m.tube([x - d * 0.02, r, z], [x + d * 0.12, r, z], r, r, 8, hex(0x1b1a22)); };

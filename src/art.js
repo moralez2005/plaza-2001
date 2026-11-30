@@ -583,5 +583,65 @@ const ART = (() => {
     return o;
   }
 
-  return { makeAtlas, RECT, rng, POSES, grabPose, lerpPose, boardMesh, FONT };
+  // ---------- carros brasileiros dos anos 90/2000 (formas genéricas, sem marca) ----------
+  // kind: "hatch" (bolinha), "sedan" (três volumes), "bubble" (o besouro), "pickup" (caminhonete com caçamba)
+  // o carro aponta pra +z, rodas no chão (y = 0); comprimento ~ L
+  const CAR_SHAPES = {
+    hatch: { L: 3.85, W: 1.66, body: [[-1.92, 0.32], [-1.95, 0.84], [-1.6, 0.95], [1.45, 0.95], [1.92, 0.78], [1.94, 0.34]], cab: [[-1.75, 0.95], [-1.45, 1.42], [0.2, 1.44], [0.85, 0.95]], wh: [-1.25, 1.2], r: 0.31 },
+    sedan: { L: 4.5, W: 1.72, body: [[-2.24, 0.34], [-2.26, 0.86], [-2.0, 0.98], [1.7, 0.98], [2.24, 0.82], [2.26, 0.36]], cab: [[-1.3, 0.98], [-0.85, 1.42], [0.55, 1.44], [1.15, 0.98]], wh: [-1.45, 1.4], r: 0.32 },
+    bubble: { L: 4.0, W: 1.56, body: [[-1.98, 0.36], [-2.0, 0.72], [-1.6, 1.0], [1.4, 0.98], [1.98, 0.7], [2.0, 0.36]], cab: [[-1.45, 1.0], [-0.9, 1.5], [0.35, 1.52], [0.9, 1.0]], wh: [-1.3, 1.3], r: 0.34, round: 1 },
+    pickup: { L: 4.6, W: 1.74, body: [[-2.28, 0.38], [-2.3, 0.98], [1.75, 0.98], [2.28, 0.86], [2.3, 0.38]], cab: [[-0.35, 0.98], [-0.3, 1.58], [0.85, 1.6], [1.35, 0.98]], wh: [-1.5, 1.45], r: 0.36, bed: 1 },
+  };
+  function carMesh(m, kind, col, o = {}) {
+    const S = CAR_SHAPES[kind] || CAR_SHAPES.hatch, c = hex(col), cD = V.mul(c, 0.82), glass = hex(0x2a3654), dark = hex(0x1b1a22), chrome = hex(0xc8ccd4);
+    const W = S.W / 2;
+    // casca: perfil lateral extrudado (as laterais um tico mais estreitas em cima)
+    const prism = (prof, w0, w1, colS, colT, mat = 0) => {
+      const n = prof.length, cz = prof.reduce((a, p) => a + p[0], 0) / n, cy = prof.reduce((a, p) => a + p[1], 0) / n;
+      const yMin = Math.min(...prof.map((p) => p[1])), yMax = Math.max(...prof.map((p) => p[1]));
+      const wAt = (y) => w0 + (w1 - w0) * ((y - yMin) / Math.max(0.01, yMax - yMin));
+      for (const sx of [-1, 1]) for (let i = 0; i < n; i++) {
+        const a = prof[i], b = prof[(i + 1) % n];
+        const A = [sx * wAt(a[1]), a[1], a[0]], Bq = [sx * wAt(b[1]), b[1], b[0]], C = [sx * wAt(cy), cy, cz];
+        if (sx > 0) m.tri(C, A, Bq, colS, mat); else m.tri(C, Bq, A, colS, mat);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = prof[i], b = prof[(i + 1) % n], wa = wAt(a[1]), wb = wAt(b[1]);
+        const up = b[0] - a[0] > 0.01 && Math.abs(b[1] - a[1]) < 0.3;
+        m.quad([-wa, a[1], a[0]], [wa, a[1], a[0]], [wb, b[1], b[0]], [-wb, b[1], b[0]], up ? colT : colS, mat);
+      }
+    };
+    prism(S.body, W, W * 0.97, c, V.mul(c, 1.05));
+    // cabine de vidro e o teto (colunas na cor do carro)
+    prism(S.cab, W * 0.9, W * 0.76, glass, c, 3);
+    const top = S.cab.filter((p) => p[1] > 1.2), z0 = Math.min(...top.map((p) => p[0])), z1 = Math.max(...top.map((p) => p[0])), yT = Math.max(...top.map((p) => p[1]));
+    m.box(-W * 0.78, yT, z0 - 0.02, W * 0.78, yT + 0.05, z1 + 0.02, c, { top: V.mul(c, 1.06) });
+    const zc = (S.cab[0][0] + S.cab[3][0]) / 2;
+    for (const sx of [-1, 1]) m.box(sx * W * 0.84 - 0.03, 0.97, zc - 0.05, sx * W * 0.84 + 0.03, yT, zc + 0.05, c);
+    // caçamba da caminhonete
+    if (S.bed) { m.box(-W * 0.92, 0.96, -2.2, W * 0.92, 0.99, -0.4, dark); for (const sx of [-1, 1]) m.box(sx * W * 0.92 - 0.05, 0.98, -2.28, sx * W * 0.92 + 0.05, 1.22, -0.36, c); m.box(-W * 0.92, 0.98, -2.3, W * 0.92, 1.22, -2.2, c); }
+    // para-choques, grade, faróis e lanternas
+    const zf = S.body[S.body.length - 1][0] + 0.02, zb = S.body[0][0] - 0.02;
+    m.box(-W * 1.0, 0.3, zf - 0.08, W * 1.0, 0.46, zf + 0.06, o.chrome ? chrome : hex(0x4a4a52));
+    m.box(-W * 1.0, 0.3, zb - 0.06, W * 1.0, 0.46, zb + 0.08, o.chrome ? chrome : hex(0x4a4a52));
+    m.quad([-0.38, 0.5, zf + 0.005], [0.38, 0.5, zf + 0.005], [0.38, 0.68, zf + 0.005], [-0.38, 0.68, zf + 0.005], dark);
+    for (const sx of [-1, 1]) {
+      const x = sx * (W - 0.24);
+      if (S.round) m.ball([x, 0.72, zf - 0.08], 0.11, hex(0xfff6d8), 2, 7, 5, { sz: 0.5 });
+      else m.quad([x - 0.17 * sx, 0.55, zf + 0.006], [x + 0.13 * sx, 0.55, zf + 0.006], [x + 0.13 * sx, 0.7, zf + 0.006], [x - 0.17 * sx, 0.7, zf + 0.006].map((v) => v), hex(0xfff6d8), 2);
+      m.quad([x + 0.13 * sx, 0.56, zb - 0.006], [x - 0.15 * sx, 0.56, zb - 0.006], [x - 0.15 * sx, 0.74, zb - 0.006], [x + 0.13 * sx, 0.74, zb - 0.006], hex(0xe0302b), 2);
+      // rodas com calota
+      for (const wz of S.wh) {
+        const xw = sx * (W - 0.05);
+        m.tube([xw - sx * 0.02, S.r, wz], [xw + sx * 0.16, S.r, wz], S.r, S.r, 10, dark);
+        m.tube([xw + sx * 0.16, S.r, wz], [xw + sx * 0.17, S.r, wz], S.r * 0.6, S.r * 0.6, 10, chrome, 1);
+      }
+      // retrovisor e frisos
+      m.box(sx * (W + 0.02), 0.95, S.cab[S.cab.length - 1][0] - 0.12, sx * (W + 0.1), 1.05, S.cab[S.cab.length - 1][0] - 0.02, dark);
+      m.box(sx * (W + 0.005) - 0.01, 0.6, zb + 0.4, sx * (W + 0.005) + 0.01, 0.64, zf - 0.4, cD);
+    }
+    return m;
+  }
+
+  return { makeAtlas, RECT, rng, POSES, grabPose, lerpPose, boardMesh, FONT, carMesh, CAR_SHAPES };
 })();

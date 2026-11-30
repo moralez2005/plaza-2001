@@ -332,7 +332,7 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
     <b>Metas</b><ul class="goals" id="goals"></ul>
   </div></div>
 </div></div>
-<div class="keys fkeys"><span><kbd>Setas</kbd> andar (a escada da esquerda sobe)</span><span><kbd>Enter</kbd> conversar / pegar</span><span><kbd>Espaço</kbd> dançar / parar</span><span><kbd>J</kbd> troca o passo</span><span><kbd>K</kbd> passo especial (K.F.: break)</span><span><kbd>L</kbd> dança a dois</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
+<div class="keys fkeys"><span><kbd>Setas</kbd> andar (a escada da esquerda sobe)</span><span><kbd>Enter</kbd> conversar / pegar</span><span><kbd>Espaço</kbd> dançar / parar</span><span><kbd>J</kbd> troca o passo</span><span><kbd>K</kbd> passo especial (K.F.: break)</span><span><kbd>L</kbd> dança a dois</span><span><kbd>C</kbd> câmera</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys">
   <span><kbd>W</kbd> remar</span><span><kbd>A</kbd><kbd>D</kbd> virar / girar no ar</span><span><kbd>S</kbd> frear</span>
   <span><kbd>Espaço</kbd> segure e solte = pular</span><span><kbd>J</kbd> <b id="kJ">flip</b></span><span><kbd>L</kbd> <b id="kL">grab (segure)</b></span>
@@ -1446,7 +1446,67 @@ const ART = (() => {
     return o;
   }
 
-  return { makeAtlas, RECT, rng, POSES, grabPose, lerpPose, boardMesh, FONT };
+  // ---------- carros brasileiros dos anos 90/2000 (formas genéricas, sem marca) ----------
+  // kind: "hatch" (bolinha), "sedan" (três volumes), "bubble" (o besouro), "pickup" (caminhonete com caçamba)
+  // o carro aponta pra +z, rodas no chão (y = 0); comprimento ~ L
+  const CAR_SHAPES = {
+    hatch: { L: 3.85, W: 1.66, body: [[-1.92, 0.32], [-1.95, 0.84], [-1.6, 0.95], [1.45, 0.95], [1.92, 0.78], [1.94, 0.34]], cab: [[-1.75, 0.95], [-1.45, 1.42], [0.2, 1.44], [0.85, 0.95]], wh: [-1.25, 1.2], r: 0.31 },
+    sedan: { L: 4.5, W: 1.72, body: [[-2.24, 0.34], [-2.26, 0.86], [-2.0, 0.98], [1.7, 0.98], [2.24, 0.82], [2.26, 0.36]], cab: [[-1.3, 0.98], [-0.85, 1.42], [0.55, 1.44], [1.15, 0.98]], wh: [-1.45, 1.4], r: 0.32 },
+    bubble: { L: 4.0, W: 1.56, body: [[-1.98, 0.36], [-2.0, 0.72], [-1.6, 1.0], [1.4, 0.98], [1.98, 0.7], [2.0, 0.36]], cab: [[-1.45, 1.0], [-0.9, 1.5], [0.35, 1.52], [0.9, 1.0]], wh: [-1.3, 1.3], r: 0.34, round: 1 },
+    pickup: { L: 4.6, W: 1.74, body: [[-2.28, 0.38], [-2.3, 0.98], [1.75, 0.98], [2.28, 0.86], [2.3, 0.38]], cab: [[-0.35, 0.98], [-0.3, 1.58], [0.85, 1.6], [1.35, 0.98]], wh: [-1.5, 1.45], r: 0.36, bed: 1 },
+  };
+  function carMesh(m, kind, col, o = {}) {
+    const S = CAR_SHAPES[kind] || CAR_SHAPES.hatch, c = hex(col), cD = V.mul(c, 0.82), glass = hex(0x2a3654), dark = hex(0x1b1a22), chrome = hex(0xc8ccd4);
+    const W = S.W / 2;
+    // casca: perfil lateral extrudado (as laterais um tico mais estreitas em cima)
+    const prism = (prof, w0, w1, colS, colT, mat = 0) => {
+      const n = prof.length, cz = prof.reduce((a, p) => a + p[0], 0) / n, cy = prof.reduce((a, p) => a + p[1], 0) / n;
+      const yMin = Math.min(...prof.map((p) => p[1])), yMax = Math.max(...prof.map((p) => p[1]));
+      const wAt = (y) => w0 + (w1 - w0) * ((y - yMin) / Math.max(0.01, yMax - yMin));
+      for (const sx of [-1, 1]) for (let i = 0; i < n; i++) {
+        const a = prof[i], b = prof[(i + 1) % n];
+        const A = [sx * wAt(a[1]), a[1], a[0]], Bq = [sx * wAt(b[1]), b[1], b[0]], C = [sx * wAt(cy), cy, cz];
+        if (sx > 0) m.tri(C, A, Bq, colS, mat); else m.tri(C, Bq, A, colS, mat);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = prof[i], b = prof[(i + 1) % n], wa = wAt(a[1]), wb = wAt(b[1]);
+        const up = b[0] - a[0] > 0.01 && Math.abs(b[1] - a[1]) < 0.3;
+        m.quad([-wa, a[1], a[0]], [wa, a[1], a[0]], [wb, b[1], b[0]], [-wb, b[1], b[0]], up ? colT : colS, mat);
+      }
+    };
+    prism(S.body, W, W * 0.97, c, V.mul(c, 1.05));
+    // cabine de vidro e o teto (colunas na cor do carro)
+    prism(S.cab, W * 0.9, W * 0.76, glass, c, 3);
+    const top = S.cab.filter((p) => p[1] > 1.2), z0 = Math.min(...top.map((p) => p[0])), z1 = Math.max(...top.map((p) => p[0])), yT = Math.max(...top.map((p) => p[1]));
+    m.box(-W * 0.78, yT, z0 - 0.02, W * 0.78, yT + 0.05, z1 + 0.02, c, { top: V.mul(c, 1.06) });
+    const zc = (S.cab[0][0] + S.cab[3][0]) / 2;
+    for (const sx of [-1, 1]) m.box(sx * W * 0.84 - 0.03, 0.97, zc - 0.05, sx * W * 0.84 + 0.03, yT, zc + 0.05, c);
+    // caçamba da caminhonete
+    if (S.bed) { m.box(-W * 0.92, 0.96, -2.2, W * 0.92, 0.99, -0.4, dark); for (const sx of [-1, 1]) m.box(sx * W * 0.92 - 0.05, 0.98, -2.28, sx * W * 0.92 + 0.05, 1.22, -0.36, c); m.box(-W * 0.92, 0.98, -2.3, W * 0.92, 1.22, -2.2, c); }
+    // para-choques, grade, faróis e lanternas
+    const zf = S.body[S.body.length - 1][0] + 0.02, zb = S.body[0][0] - 0.02;
+    m.box(-W * 1.0, 0.3, zf - 0.08, W * 1.0, 0.46, zf + 0.06, o.chrome ? chrome : hex(0x4a4a52));
+    m.box(-W * 1.0, 0.3, zb - 0.06, W * 1.0, 0.46, zb + 0.08, o.chrome ? chrome : hex(0x4a4a52));
+    m.quad([-0.38, 0.5, zf + 0.005], [0.38, 0.5, zf + 0.005], [0.38, 0.68, zf + 0.005], [-0.38, 0.68, zf + 0.005], dark);
+    for (const sx of [-1, 1]) {
+      const x = sx * (W - 0.24);
+      if (S.round) m.ball([x, 0.72, zf - 0.08], 0.11, hex(0xfff6d8), 2, 7, 5, { sz: 0.5 });
+      else m.quad([x - 0.17 * sx, 0.55, zf + 0.006], [x + 0.13 * sx, 0.55, zf + 0.006], [x + 0.13 * sx, 0.7, zf + 0.006], [x - 0.17 * sx, 0.7, zf + 0.006].map((v) => v), hex(0xfff6d8), 2);
+      m.quad([x + 0.13 * sx, 0.56, zb - 0.006], [x - 0.15 * sx, 0.56, zb - 0.006], [x - 0.15 * sx, 0.74, zb - 0.006], [x + 0.13 * sx, 0.74, zb - 0.006], hex(0xe0302b), 2);
+      // rodas com calota
+      for (const wz of S.wh) {
+        const xw = sx * (W - 0.05);
+        m.tube([xw - sx * 0.02, S.r, wz], [xw + sx * 0.16, S.r, wz], S.r, S.r, 10, dark);
+        m.tube([xw + sx * 0.16, S.r, wz], [xw + sx * 0.17, S.r, wz], S.r * 0.6, S.r * 0.6, 10, chrome, 1);
+      }
+      // retrovisor e frisos
+      m.box(sx * (W + 0.02), 0.95, S.cab[S.cab.length - 1][0] - 0.12, sx * (W + 0.1), 1.05, S.cab[S.cab.length - 1][0] - 0.02, dark);
+      m.box(sx * (W + 0.005) - 0.01, 0.6, zb + 0.4, sx * (W + 0.005) + 0.01, 0.64, zf - 0.4, cD);
+    }
+    return m;
+  }
+
+  return { makeAtlas, RECT, rng, POSES, grabPose, lerpPose, boardMesh, FONT, carMesh, CAR_SHAPES };
 })();
 </script>
 <script>// Personagens: malha única e contínua por personagem, dobrando nas juntas por ossos
@@ -3355,24 +3415,13 @@ const CITY = (() => {
     }
     // carro estacionado (dá pra subir no capô e no teto)
     function car(x, z, along, col, y = SW) {
-      col = hex(col);
       const L = 3.9, W = 1.76, hx = along === "x" ? L / 2 : W / 2, hz = along === "x" ? W / 2 : L / 2;
-      solid.box(x - hx, y + 0.3, z - hz, x + hx, y + 0.95, z + hz, col, { top: V.mul(col, 1.04) });
       const cx = along === "x" ? 0.62 : 0.42 * W, cz = along === "x" ? 0.42 * W : 0.62;
       const ox = along === "x" ? -0.25 : 0, oz = along === "x" ? 0 : -0.25;
-      solid.box(x + ox - cx, y + 0.95, z + oz - cz, x + ox + cx, y + 1.5, z + oz + cz, hex(0x3a4a7a), { top: col });
-      for (const s1 of [-1, 1])
-        for (const s2 of [-1, 1]) {
-          const wx = along === "x" ? x + s1 * (hx - 0.75) : x + s2 * hx, wz = along === "x" ? z + s2 * hz : z + s1 * (hz - 0.75);
-          const a = along === "x" ? [wx, y + 0.33, wz - s2 * 0.02] : [wx - s2 * 0.02, y + 0.33, wz];
-          const b = along === "x" ? [wx, y + 0.33, wz + s2 * 0.12] : [wx + s2 * 0.12, y + 0.33, wz];
-          solid.tube(a, b, 0.33, 0.33, 8, C.dark);
-        }
-      const fr = along === "x" ? [x + hx + 0.01, z] : [x, z + hz + 0.01];
-      for (const s of [-0.55, 0.55]) {
-        if (along === "x") { deco.quad([fr[0], y + 0.62, fr[1] + s - 0.18], [fr[0], y + 0.62, fr[1] + s + 0.18], [fr[0], y + 0.8, fr[1] + s + 0.18], [fr[0], y + 0.8, fr[1] + s - 0.18], C.winL, 2); }
-        else { deco.quad([fr[0] + s - 0.18, y + 0.62, fr[1]], [fr[0] + s + 0.18, y + 0.62, fr[1]], [fr[0] + s + 0.18, y + 0.8, fr[1]], [fr[0] + s - 0.18, y + 0.8, fr[1]], C.winL, 2); }
-      }
+      const kinds = ["hatch", "sedan", "bubble", "hatch", "sedan"], kind = kinds[Math.abs(Math.round(x * 7 + z * 3)) % kinds.length];
+      solid.tf = E.M.mul(E.M.T(x, y, z), E.M.RY(along === "x" ? Math.PI / 2 : 0));
+      ART.carMesh(solid, kind, col);
+      solid.tf = null;
       fbox(x - hx, z - hz, x + hx, z + hz, y + 0.95);
       fbox(x + ox - cx, z + oz - cz, x + ox + cx, z + oz + cz, y + 1.5);
     }
@@ -5926,12 +5975,18 @@ const RADIO = (() => {
       { a: "Kylie Minogue", t: "Can't Get You Out Of My Head", id: "c18441Eh_WE", bpm: 126 },
       { a: "Robin S", t: "Show Me Love", id: "Wx7I4yWJnXI", bpm: 120 },
       { a: "Crystal Waters", t: "Gypsy Woman (She's Homeless)", id: "_KztNIg4cvE", bpm: 120 },
+      { a: "CeCe Peniston", t: "Finally", id: "yK3WXVMPb9s", bpm: 120 },
+      { a: "Ultra Naté", t: "Free", id: "WqyK2h3RJbg", bpm: 126 },
+      { a: "Livin' Joy", t: "Dreamer", id: "QFixpXRLiTU", bpm: 128 },
+      { a: "Everything But The Girl", t: "Missing (Todd Terry Remix)", id: "IAkY5m00rpY", bpm: 123 },
       { a: "Corona", t: "The Rhythm Of The Night", id: "LL8zTK1Ffu0", bpm: 128 },
+      { a: "Snap!", t: "Rhythm Is A Dancer", id: "P-sGt5E2epc", bpm: 124 },
       { a: "Haddaway", t: "What Is Love", id: "HEXWRTEbj1I", bpm: 124 },
       { a: "Gala", t: "Freed From Desire", id: "AxmzkDqndtM", bpm: 129 },
       { a: "Alice Deejay", t: "Better Off Alone", id: "Ck0LO6b6OQc", bpm: 137 },
       { a: "Eiffel 65", t: "Blue (Da Ba Dee)", id: "XgztfRBc2jM", bpm: 128 },
       { a: "ATB", t: "9 PM (Till I Come)", id: "QFGMQZyvnmY", bpm: 131 },
+      { a: "Lasgo", t: "Something", id: "BF5bV6oWXJg", bpm: 140 },
       { a: "Bomfunk MC's", t: "Freestyler", id: "pQICGZd9-SA", bpm: 164 },
       { a: "Darude", t: "Sandstorm", id: "y6120QOlsfU", bpm: 136 },
       { a: "Rouge", t: "Ragatanga", id: "QsG8gMARRyw", bpm: 120 },
@@ -7098,7 +7153,7 @@ const INSIDE = (() => {
       S(x1 - 0.02, z0, x1 + 0.08, z1 - 0.6); // corrimão (a escada em si é andável: o jogo calcula a altura)
     }
     // ---- pista com piso de luz (as placas acendem pelo jogo) ----
-    const PX0 = -4.5, PZ0 = 6.0, TS = 0.75, NX = 12, NZ = 10;
+    const PX0 = -5.25, PZ0 = 5.25, TS = 0.75, NX = 14, NZ = 12;
     st.box(PX0 - 0.12, 0, PZ0 - 0.12, PX0 + NX * TS + 0.12, 0.03, PZ0 + NZ * TS + 0.12, hex(0xb8bcc4), { m: 1 });
     const tileG = new Mesh(); tileG.box(-TS / 2 + 0.03, 0.03, -TS / 2 + 0.03, TS / 2 - 0.03, 0.05, TS / 2 - 0.03, hex(0xffffff), { m: 2 });
     // ---- palco e cabine do DJ ----
@@ -7176,7 +7231,7 @@ const INSIDE = (() => {
       S(x - 0.32 * s, z - 0.32 * s, x + 0.32 * s, z + 0.32 * s);
     };
     plant(-6.4, 0.8); plant(7.6, 0.8); plant(-3.9, 16.6, 0.9); plant(3.9, 16.6, 0.9); plant(7.6, 16.6, 1.1); plant(-7.6, 16.6, 1.1);
-    const tables = [[-3.6, 3.4], [3.6, 3.4], [-5.4, 5.0], [5.4, 5.0]];
+    const tables = [[-3.6, 3.4], [3.6, 3.4], [-5.8, 4.1], [5.8, 4.1]];
     for (const [x, z] of tables) { st.tube([x, 0, z], [x, 1.05, z], 0.035, 0.035, 6, C.metal, 1); st.tube([x, 0, z], [x, 0.03, z], 0.22, 0.22, 10, C.metal, 1); st.tube([x, 1.05, z], [x, 1.08, z], 0.32, 0.32, 14, bamboo); S(x - 0.34, z - 0.34, x + 0.34, z + 0.34); }
     dec(fl, [0, 2.65, 0.04], [1, 0, 0], [0, 1, 0], 2.2, 0.28, T.fWelcome);
     // ---- pranchas de surfe nas paredes (lá em cima, acima do mezanino) ----
@@ -8216,7 +8271,7 @@ const STREET = (() => {
       C.push({ look: "fx23", who: "fx", x: -5.2, z: 18.9, y: 3.4, yaw: 0.4, dance: 12, boff: 0.05 }, { look: "fx24", who: "fx", x: 5.6, z: 18.9, y: 3.4, yaw: 2.5, dance: 3, boff: 0.08 });
       C.push({ look: "fx25", who: "fx", x: 5.5, z: 9.6, yaw: 0, dance: 12 }, { look: "fx26", who: "fx", x: 5.5, z: 14.2, yaw: 0.2, dance: 12, boff: 0.1 });
       C.push({ look: "fx21", who: "fx", x: 1.7, z: 2.3, yaw: 2.4, idle: "talk2" }, { look: "fx22", who: "fx", x: 1.0, z: 3.0, yaw: -0.7, idle: "talk2" });
-      C.push({ look: "fx14", who: "fx", x: -1.0, z: 4.5, yaw: 0, walk: [[-1.0, 4.5], [-5.6, 7.6], [-6.4, 13.5], [-4.8, 14.2], [-1.0, 4.5]] }, { look: "fx15", who: "fx", x: 5.0, z: 5.5, yaw: 0, walk: [[5.0, 5.5], [5.4, 15.6], [4.6, 16.2], [1.6, 5.0], [5.0, 5.5]] });
+      C.push({ look: "fx14", who: "fx", x: -1.0, z: 4.5, yaw: 0, walk: [[-1.0, 4.5], [-5.6, 7.6], [-6.4, 13.5], [-4.8, 14.2], [-1.0, 4.5]] });
       return C;
     })();
     Object.assign(WHO, { lucas: "DJ Luskinha", mila: "Mila", diogo: "Diogo", cabeca: "Cabeça", breno: "Breno", analivia: "Ana Lívia", kaua: "Kauã", gabi: "Gabi", kauane: "Kauane", kiko: "Kiko do bar", fx: "", batalha: "BATALHA" });
@@ -8342,15 +8397,25 @@ const STREET = (() => {
     // ---- a música lenta: cada protagonista tem a sua cena ----
     const KJ = [0.6, 9.4], KM = [-2.3, 11.3], GD = [2.6, 11.8];
     const SLOW_PAIRS = [["fx0", "fx2", 3.6, 7.0, 0.4], ["fx3", "fx4", -3.6, 7.2, -0.3], ["fx5", "fx7", -0.6, 13.6, 2.4], ["fx1", "fx8", 3.9, 13.4, 1.2], ["fx6", "fx13", -1.8, 6.6, 0.9]];
+    // todo mundo que tá dançando no chão vira casal na lenta, espalhado pela pista (longe dos três casais principais)
+    function crowdPairs() {
+      if (FS.pairs) return FS.pairs;
+      const L = IN.R.npcR.filter((n) => n.who === "fx" && !(n.y > 1) && !n.walk && n.home.dance != null).map((n) => n.look);
+      const spots = [];
+      for (const z of [6.0, 7.6, 9.2, 10.8, 12.4, 13.9]) for (const x of [-4.6, -3.1, -1.5, 0.1, 1.7, 3.3, 4.7]) if (![KJ, KM, GD].some((c) => Math.hypot(x - c[0], z - c[1]) < 1.35)) spots.push([x, z]);
+      const out = [];
+      for (let i = 0; i + 1 < L.length && out.length < spots.length; i += 2) { const [x, z] = spots[(out.length * 5) % spots.length]; if (out.some((q) => q[2] === x && q[3] === z)) continue; out.push([L[i], L[i + 1], x, z, (i * 0.7) % 3]); }
+      return (FS.pairs = out);
+    }
     function couplesAt(T, skip) {
       const pairs = [["kf", "julie", KJ], ["kaua", "mila", KM], ["diogo", "gabi", GD]];
       for (const [a, b2, c] of pairs) if (!skip || !skip.includes(a)) { place2(a, c[0] - 0.24, c[1], 0, SLOW_A(T, 0)); place2(b2, c[0] + 0.24, c[1], Math.PI, SLOW_B(T, 0)); }
-      SLOW_PAIRS.forEach(([a, b2, x, z, r], k) => { place2(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, SLOW_A(T + k, 0)); place2(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, SLOW_B(T + k, 0)); });
+      crowdPairs().forEach(([a, b2, x, z, r], k) => { place2(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, SLOW_A(T + k, 0)); place2(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, SLOW_B(T + k, 0)); });
     }
     function slowHomes() {
       const pairs = [["kf", "julie", KJ], ["kaua", "mila", KM], ["diogo", "gabi", GD]];
       for (const [a, b2, c] of pairs) { setHome(a, c[0] - 0.24, c[1], 0, { idle: "slowA" }); setHome(b2, c[0] + 0.24, c[1], Math.PI, { idle: "slowB" }); }
-      SLOW_PAIRS.forEach(([a, b2, x, z, r]) => { setHome(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, { idle: "slowA" }); setHome(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, { idle: "slowB" }); });
+      crowdPairs().forEach(([a, b2, x, z, r]) => { setHome(a, x - Math.cos(r) * 0.24, z + Math.sin(r) * 0.24, r, { idle: "slowA" }); setHome(b2, x + Math.cos(r) * 0.24, z - Math.sin(r) * 0.24, r + Math.PI, { idle: "slowB" }); });
     }
     function cutSlow() {
       const pk = FS.pk, focus = pk === "julie" ? "kf" : pk;
@@ -8405,7 +8470,7 @@ const STREET = (() => {
         };
       } else return;
       cutStart(shots, () => {
-        FS.slowDone = 1; FS.slowEnd = FS.t + 150;
+        FS.slowDone = 1; FS.slowEnd = FS.t + 60;
         slowHomes();
         if (focus === "kauane") { FS.slowEnd = 0; battleStart(); }
         else { FS.pairOk = 1; IN.sayQ = [{ t: 1.0, who: "", line: "L: dançar junto com " + WHO[PARTNER[pk]] + " · setas: rodar pela pista · J gira · K balança · L solta" }]; }
@@ -8671,13 +8736,14 @@ const STREET = (() => {
       if (FS.main && !FS.slow && FS.t > FS.slowAt && !(IN.sayQ && IN.sayQ.length) && IN.lv === 0) cutSlow();
       if (FS.slowEnd && FS.t > FS.slowEnd) {
         FS.slowEnd = 0;
+        if (FS.slowNow) ui.festa && ui.festa("next", { force: 1 });
         for (const n of R.npcR) if (n.who === "fx") Object.assign(n, { x: n.home.x, z: n.home.z, yaw: n.home.yaw, dance: n.home.dance, idle: n.home.idle });
         for (const w of ["kf", "julie", "kaua", "mila", "gabi", "diogo"]) { const n = fNpc(w); if (n && n.idle && /^slow/.test(n.idle) && !(IN.pair && IN.pair.who === w)) Object.assign(n, { idle: null, dance: [0, 13, 2, 3, 6, 4][["kf", "julie", "kaua", "mila", "gabi", "diogo"].indexOf(w)] }); }
       }
     }
     // teclas da festa: Espaço dança/para, J troca o passo, K passo especial (K.F.: break), L dança a dois
     function festaKey(k) {
-      if (!FS || !IN || IN.R.id !== "festa" || IN.cut || IN.battle) return;
+      if (!FS || !IN || IN.R.id !== "festa" || IN.cut || (IN.battle && k !== "cam")) return;
       const say1 = (line) => ui.inside && ui.inside("say", { who: "", line, mini: 1 });
       if (IN.pair) {
         if (k === "next") { IN.pair.spin = 1.1; say1("Girou! ♪"); }
@@ -8685,6 +8751,7 @@ const STREET = (() => {
         else if (k === "pair" || k === "dance") { const n = fNpc(IN.pair.who); if (n) { n.ov = null; n.x = IN.x + Math.cos(IN.yaw) * 0.5; n.z = IN.z - Math.sin(IN.yaw) * 0.5; n.yaw = IN.yaw + Math.PI; n.idle = null; n.dance = 0; } IN.pair = null; IN.ov = null; }
         return;
       }
+      if (k === "cam") { FS.cam = ((FS.cam || 0) + 1) % 5; say1("Câmera: " + ["atrás", "de lado", "de cima", "de frente", "girando"][FS.cam]); return; }
       if (k === "pair") {
         const pw = PARTNER[FS.pk], n = pw && fNpc(pw);
         if (!FS.pairOk || !n) { say1(FS.pairOk ? "Cadê o seu par?" : "Isso fica pra depois da música lenta ;)"); return; }
@@ -8866,6 +8933,15 @@ const STREET = (() => {
         const y0 = IN.y || 0;
         if (IN.lv === 0) { const under = (Math.abs(eye[0]) > R.MX - 0.3 && eye[2] > R.MZ0 - 0.4) || eye[2] > R.MZB - 0.3 || (Math.abs(px) > R.MX - 0.2 && pz > R.MZ0 - 0.2); eye[1] = under ? Math.min(eye[1], R.MY - 0.85) : Math.min(eye[1] + 0.35, R.H - 0.3); }
         else { eye[1] = Math.min(eye[1] + y0 + 0.2, R.H - 0.25); at[1] += y0; }
+        const cm = FS ? FS.cam || 0 : 0;
+        if (cm && !IN.battle && !IN.pair) {
+          const fx2 = Math.cos(IN.yaw), fz2 = -Math.sin(IN.yaw);
+          if (cm === 1) { eye = [px - fz2 * 2.7, y0 + 1.75, pz + fx2 * 2.7]; at = [px, y0 + 1.1, pz]; }
+          else if (cm === 2) { eye = [px * 0.7, R.H - 0.45, pz - 3.6]; at = [px, y0 + 0.5, pz + 0.6]; }
+          else if (cm === 3) { eye = [px + fx2 * 2.5, y0 + 1.6, pz + fz2 * 2.5]; at = [px, y0 + 1.25, pz]; }
+          else if (cm === 4) { const a = IN.t * 0.3; eye = [px + Math.cos(a) * 3.5, y0 + 2.3, pz + Math.sin(a) * 3.5]; at = [px, y0 + 1.0, pz]; }
+          eye[0] = Math.max(-R.W + 0.3, Math.min(R.W - 0.3, eye[0])); eye[2] = Math.max(0.3, Math.min(R.D - 0.3, eye[2]));
+        }
         if (IN.battle) { eye = [0.4, 3.9, 4.4]; at = [0, 0.9, 8.4]; }
         if (IN.pair && IN.pair.cx != null) { const P = IN.pair, hx = Math.cos(P.h), hz = -Math.sin(P.h); eye = [P.cx - hx * 3.0, 2.5, P.cz - hz * 3.0]; at = [P.cx + hx * 0.6, 1.2, P.cz + hz * 0.6]; }
       }
@@ -9919,18 +9995,9 @@ const STREET = (() => {
 
     // ---------- carros rodando pelas ruas (param se tiver gente ou outro carro na frente) ----------
     const CARS = (() => {
-      const carG = [0xe0302b, 0xf5f1e6, 0x3f63c8, 0x1fae5a, 0xffd166, 0x7cc8ff, 0xff8fc8, 0x1b1530].map((col) => {
-        const m = new Mesh(), c = hex(col), Lc = 3.9, Wc = 1.76, dark = hex(0x1b1a22);
-        m.box(-Wc / 2, 0.3, -Lc / 2, Wc / 2, 0.95, Lc / 2, c, { top: V.mul(c, 1.04) });
-        m.box(-Wc * 0.42, 0.95, -Lc * 0.32, Wc * 0.42, 1.5, Lc * 0.18, hex(0x3a4a7a), { top: c });
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.tube([sx * (Wc / 2 - 0.02), 0.33, sz * (Lc / 2 - 0.75)], [sx * (Wc / 2 + 0.1), 0.33, sz * (Lc / 2 - 0.75)], 0.33, 0.33, 8, dark);
-        for (const sx of [-0.55, 0.55]) {
-          const f = Lc / 2 + 0.01, b = -Lc / 2 - 0.01;
-          m.quad([sx - 0.18, 0.62, f], [sx + 0.18, 0.62, f], [sx + 0.18, 0.8, f], [sx - 0.18, 0.8, f], hex(0xfff6d8), 2);
-          m.quad([sx + 0.18, 0.62, b], [sx - 0.18, 0.62, b], [sx - 0.18, 0.8, b], [sx + 0.18, 0.8, b], hex(0xe0302b), 2);
-        }
-        return Rn.upload(m);
-      });
+      // trânsito: carros de cara anos 90/2000 (bolinha, três volumes, besouro e caminhonete) em cores variadas
+      const KINDS = ["hatch", "sedan", "bubble", "hatch", "pickup", "sedan", "hatch", "bubble"];
+      const carG = [0xe0302b, 0xf5f1e6, 0x3f63c8, 0x1fae5a, 0xffd166, 0x7cc8ff, 0xff8fc8, 0x2a2a34].map((col, i) => Rn.upload(ART.carMesh(new Mesh(), KINDS[i], col, { chrome: i % 3 === 1 })));
       const shG = Rn.upload(new Mesh().decal([0, 0.03, 0], [1, 0, 0], [0, 0, -1], 2.4, 4.6, ART.RECT.shadow, [1, 1, 1], 5), { outline: false });
       const shBus = Rn.upload(new Mesh().decal([0, 0.03, 0], [1, 0, 0], [0, 0, -1], 3.2, 11.4, ART.RECT.shadow, [1, 1, 1], 5), { outline: false });
       const wheel = (m, x, z, r = 0.45) => { const d = x > 0 ? 1 : -1; m.tube([x - d * 0.02, r, z], [x + d * 0.12, r, z], r, r, 8, hex(0x1b1a22)); };
@@ -11720,7 +11787,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   if(game.inside&&!paused&&game.lounging){if(k==='enter'||k==='escape'||k===' '||k==='e'){e.preventDefault();game.release()}return}
   if(game.inside&&!paused&&k==='f'){game.phones();return}
   if(game.inside&&!paused&&k==='q'){game.door();return}
-  if(game.inside==='festa'&&!paused){if(k===' '){e.preventDefault();if(!e.repeat)game.festaKey('dance');return}if(k==='j'||k==='k'||k==='l'){if(!e.repeat)game.festaKey(k==='j'?'next':k==='k'?'special':'pair');return}}
+  if(game.inside==='festa'&&!paused){if(k===' '){e.preventDefault();if(!e.repeat)game.festaKey('dance');return}if(k==='j'||k==='k'||k==='l'||k==='c'){if(!e.repeat)game.festaKey(k==='j'?'next':k==='k'?'special':k==='c'?'cam':'pair');return}}
   if(game.inside&&!paused){if(k==='enter'||k==='e'||k===' '){e.preventDefault();if(!e.repeat)game.interact();return}if(k==='n'){if(FEST.on)ui.festa('next');else shopSkip(1);return}if(k==='b'){shopSkip(-1);return}if(k==='f'||k==='r'||k==='c')return}
   if(dlgOn){if(k==='enter'){e.preventDefault();game.acceptMission();dlg(false);return}if(k==='escape'){e.preventDefault();dlg(false);return}}
   // fita passando: controles do videocassete

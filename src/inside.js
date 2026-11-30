@@ -904,7 +904,7 @@ const INSIDE = (() => {
       S(x1 - 0.02, z0, x1 + 0.08, z1 - 0.6); // corrimão (a escada em si é andável: o jogo calcula a altura)
     }
     // ---- pista com piso de luz (as placas acendem pelo jogo) ----
-    const PX0 = -4.5, PZ0 = 6.0, TS = 0.75, NX = 12, NZ = 10;
+    const PX0 = -5.25, PZ0 = 5.25, TS = 0.75, NX = 14, NZ = 12;
     st.box(PX0 - 0.12, 0, PZ0 - 0.12, PX0 + NX * TS + 0.12, 0.03, PZ0 + NZ * TS + 0.12, hex(0xb8bcc4), { m: 1 });
     const tileG = new Mesh(); tileG.box(-TS / 2 + 0.03, 0.03, -TS / 2 + 0.03, TS / 2 - 0.03, 0.05, TS / 2 - 0.03, hex(0xffffff), { m: 2 });
     // ---- palco e cabine do DJ ----
@@ -982,7 +982,7 @@ const INSIDE = (() => {
       S(x - 0.32 * s, z - 0.32 * s, x + 0.32 * s, z + 0.32 * s);
     };
     plant(-6.4, 0.8); plant(7.6, 0.8); plant(-3.9, 16.6, 0.9); plant(3.9, 16.6, 0.9); plant(7.6, 16.6, 1.1); plant(-7.6, 16.6, 1.1);
-    const tables = [[-3.6, 3.4], [3.6, 3.4], [-5.4, 5.0], [5.4, 5.0]];
+    const tables = [[-3.6, 3.4], [3.6, 3.4], [-5.8, 4.1], [5.8, 4.1]];
     for (const [x, z] of tables) { st.tube([x, 0, z], [x, 1.05, z], 0.035, 0.035, 6, C.metal, 1); st.tube([x, 0, z], [x, 0.03, z], 0.22, 0.22, 10, C.metal, 1); st.tube([x, 1.05, z], [x, 1.08, z], 0.32, 0.32, 14, bamboo); S(x - 0.34, z - 0.34, x + 0.34, z + 0.34); }
     dec(fl, [0, 2.65, 0.04], [1, 0, 0], [0, 1, 0], 2.2, 0.28, T.fWelcome);
     // ---- pranchas de surfe nas paredes (lá em cima, acima do mezanino) ----
