@@ -488,11 +488,13 @@ const STREET = (() => {
       ui.mission && ui.mission("tick", { title: m.title, left: m.time ? MA.left : null, prog: m.items ? `${MA.got.filter(Boolean).length}/5` : m.score ? `${fmt(MA.pts)}/${fmt(m.score)}` : null });
     }
     // lugares onde dá pra entrar: lan house (minigames) e loja de discos (ouvir álbuns)
+    // onde a turma se encontra na pista (a cena da chuva de meteoros usa a pista da cidade com essa origem)
+    const MET_O = [2, 10.5];
     const PLACES = [
       { id: "lan", at: [-30, 42.4], who: "Dudu da Lan", line: "E aí, mano! Bora jogar um pouco? Pra vocês a ficha é por minha conta... só não conta pro meu chefe, kkkk.", title: "Entrar na Lan House" },
       { id: "sorveteria", at: [15.5, 42.4], who: "Neide da Sorveteria", line: "Entra que tá fresquinho aqui dentro! Hoje o flocos tá caprichado.", title: "Entrar na Sorveteria Pinguim" },
       { id: "festa", at: [27, 42.4], who: "Lucas (DJ Luskinha)", line: "Chega mais! A festa tá começando... hoje o som vai ser pesado, só pedrada dos anos 90!", title: "Entrar no Aloha Club" },
-      { id: "meteoros", at: [-14, 10], who: "Recado da turma", line: "Hoje à noite tem chuva de meteoros aqui na pista! Cada grupinho traz um pano. O Lucas leva o rádio com a fita que o Vavá gravou.", title: "Ver a chuva de meteoros com a turma" },
+      { id: "meteoros", at: [MET_O[0], MET_O[1] + 0.7], who: "Recado da turma", line: "Hoje à noite tem chuva de meteoros aqui na pista! Cada grupinho traz um pano. O Lucas leva o rádio com a fita que o Vavá gravou.", title: "Ver a chuva de meteoros com a turma" },
       { id: "discos", at: [-20.5, 42.4], who: "Seu Vavá dos Discos", line: "Chegou coisa nova! Pode escutar à vontade na cabine, só não risca meus vinis, hein.", title: "Entrar na Vavá Discos" },
     ];
     let poffer = null;
@@ -532,7 +534,15 @@ const STREET = (() => {
       }
       const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : id === "meteoros" ? INSIDE.buildMeteoros(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
       if (id === "festa") R.npcs = FESTA_CAST.map((c) => Object.assign({}, c));
-      if (id === "meteoros") R.npcs = MET_CAST.map((c) => Object.assign({}, c));
+      if (id === "meteoros") {
+        R.npcs = MET_CAST.map((c) => Object.assign({}, c));
+        // a pista de verdade: a cidade inteira desenhada por baixo, deslocada pra origem da cena (MET_O)
+        const sh = M.T(-MET_O[0], 0, -MET_O[1]);
+        const city = objs.slice(0, 4).map((o) => ({ g: o.g, mo: sh }));
+        for (const t of L.tags) city.push({ g: t.ao.g, mo: sh, get hidden() { return t.ao.hidden; } });
+        R.base = city.concat(R.base);
+        R.scene.winc = L.winC;
+      }
       R.npcR = R.npcs.map((d, i) => Object.assign({ rig: ART.makeRig(Rn, ART.LOOKS[d.look] || ART.LOOKS.npc0), ph: i * 1.9 }, d));
       R.scene.lights = new Float32Array(R.lights.flat());
       R.notes = Array.from({ length: 8 }, (_, i) => ({ g: noteG, mo: M.I(), hidden: true, t: i * 0.45, sp: i % 2 }));
@@ -1818,30 +1828,36 @@ const STREET = (() => {
         place2("kf", KFp[0], KFp[1], yawTo(KFp[0], KFp[1], (kx + mx) / 2, (kz + mz) / 2), i === 13 ? POSE({ twist: 0.15, hF: [0.25, 1.2 + Math.sin(T * 6) * 0.05, 0.25], hB: [0.02, 0.95, -0.27] }) : STILL(), i === 13 ? "goofy" : null);
       };
     }
-    // ---- cena: o primeiro beijo do K.F. e da Julie: levantam do pano, de frente um pro outro, de perfil contra a cidade ----
-    // as cabeças param encostando de leve (inclinadas pra lados opostos), sem atravessar uma na outra
-    const KISS = { d: 0.2, hpA: -0.42, hpB: 0.36, hr: 0.15, leanA: 0.22, leanB: 0.06, dipA: 0.04, dipB: -0.05 };
-    function kissPose(side, T, e) {
-      const K = KISS, A = side < 0;
-      return POSE({ lean: 0.04 + ((A ? K.leanA : K.leanB) - 0.04) * e, twist: 0, hy: 0, hp: 0.04 + ((A ? K.hpA : K.hpB) - 0.04) * e, hr: K.hr * e, py: 0.94, dip: (A ? K.dipA : K.dipB) * e,
-        hF: A ? [0.04 + 0.28 * e, 0.95 + 0.1 * e, 0.27 - 0.06 * e] : [0.04 + 0.26 * e, 0.95 + 0.52 * e, 0.27 - 0.08 * e],
-        hB: A ? [0.02 + 0.3 * e, 0.95 + 0.1 * e, -0.27 + 0.06 * e] : [0.02 + 0.26 * e, 0.95 + 0.52 * e, -0.27 + 0.08 * e] });
+    // ---- cena: o primeiro beijo do K.F. e da Julie, sentados no pano: viram um pro outro e as bocas se encontram ----
+    // de perfil contra o céu; as cabeças inclinam pra lados opostos e a distância é medida pela boca, não pelo nariz
+    const KISS = { g: 0.17, a: 0.75, tw: 0.2, hy: 0.15, leanA: 0.34, leanB: 0.21, hpA: -0.33, hpB: 0.33, hr: 0.16, gz: 0.031 };
+    function kissSeat(side, T, e) {
+      const K = KISS, A = side < 0, sg = A ? 1 : -1;
+      return SITG(T, { lean: -0.2 + ((A ? K.leanA : K.leanB) + 0.2) * e, twist: sg * K.tw * e, hy: sg * K.hy * e, hp: 0.3 + ((A ? K.hpA : K.hpB) - 0.3) * e, hr: K.hr * e,
+        fxF: 0.78 - 0.34 * e, fxB: 0.66 - 0.26 * e, fzxF: 0.13 + 0.03 * e, fzxB: -0.13 - 0.03 * e, fpF: 0.6 - 0.5 * e, fpB: 0.45 - 0.4 * e,
+        hF: A ? [-0.3 + 0.62 * e, 0.13 + 0.3 * e, 0.27 - 0.04 * e, 1] : [-0.3 + 0.3 * e, 0.13, 0.27, 1],
+        hB: A ? [-0.3 + 0.3 * e, 0.13, -0.27, 1] : [-0.3 + 0.62 * e, 0.13 + 0.3 * e, -0.27 + 0.04 * e, 1] });
+    }
+    function kissPlace(T, e, apart) {
+      const s = MSEAT.kj, cx = s.c[0], cz = s.c[1], K = KISS, g = MGAP - (MGAP - K.g) * e + (apart || 0);
+      place2("kf", cx - g, cz - K.gz * e, UPZ + K.a * e, kissSeat(-1, T, e * (1 - (apart ? 0.35 : 0))), e > 0.6 ? "happy" : "goofy");
+      place2("julie", cx + g, cz + K.gz * e, UPZ - K.a * e, kissSeat(1, T, e * (1 - (apart ? 0.35 : 0))), e > 0.6 ? "happy" : "smile");
     }
     function cutKiss() {
-      const s = MSEAT.kj, cx = s.c[0], cz = s.c[1], KZ = cz + 1.25;
+      const s = MSEAT.kj, cx = s.c[0], cz = s.c[1];
       FS.ph = 6.5;
       ui.festa && ui.festa("slow");
       const front = (u) => ({ eye: [cx, 1.3, cz + 3.0 - u * 0.15], at: [cx, 0.8, cz], fov: 0.8 });
-      const prof = (u) => ({ eye: [cx + 0.03, 1.5, KZ + 1.5 - u * 0.2], at: [cx, 1.8, KZ], fov: 0.5 });
+      const C = [cx + 0.054, 0.77, cz + 0.073];
+      const prof = (u) => ({ eye: [C[0] - 0.25, C[1] + 0.1, C[2] + 1.55 - u * 0.12], at: C, fov: 0.48 });
       const shots = [
         { dur: 3.0, who: "julie", text: "O que você pediu?", cam: front },
         { dur: 2.8, who: "kf", text: "Se eu contar, não vale.", cam: () => ({ eye: [cx + 0.45, 1.05, cz + 1.6], at: [cx - MGAP, 0.85, cz], fov: 0.8 }) },
         { dur: 3.4, who: "julie", text: "Então deixa que eu adivinho...", cam: () => ({ eye: [cx - 0.45, 1.05, cz + 1.6], at: [cx + MGAP, 0.85, cz], fov: 0.8 }) },
-        { dur: 2.8, who: "", text: "", cam: (u) => ({ eye: [cx + 0.2, 1.3, KZ + 2.6], at: [cx, 1.0, KZ - 0.3], fov: 0.95 }) },
-        { dur: 4.6, who: "", text: "", cam: prof },
-        { dur: 4.4, who: "", text: "", on: () => { FS.burst = 4.4; FS.burstAt = { a: Math.PI / 2, p: 0.22 }; }, cam: (u) => ({ eye: [cx + 0.03, 1.6 - u * 0.1, KZ + 1.3 + u * 1.3], at: [cx, 1.72 + u * 0.2, KZ], fov: 0.55 + u * 0.3 }) },
-        { dur: 3.8, who: "kf", text: "...acho que meu pedido acabou de se realizar.", cam: (u) => ({ eye: [cx - 0.05, 1.62, KZ + 1.3 - u * 0.1], at: [cx, 1.72, KZ], fov: 0.62 }) },
-        { dur: 3.0, who: "julie", text: "Bobo. Hihi.", cam: (u) => ({ eye: [cx - 0.05, 1.62, KZ + 1.2 - u * 0.1], at: [cx, 1.72, KZ], fov: 0.62 }) },
+        { dur: 4.8, who: "", text: "", cam: prof },
+        { dur: 4.6, who: "", text: "", on: () => { FS.burst = 4.6; FS.burstAt = { a: Math.PI / 2 - 0.15, p: 0.32 }; }, cam: (u) => { const k = u * u * (3 - 2 * u); return { eye: [C[0] - 0.25 - k * 0.3, C[1] + 0.1 + k * 0.45, C[2] + 1.45 + k * 1.9], at: [C[0], C[1] + k * 0.95, C[2] - k * 0.3], fov: 0.48 + k * 0.4 }; } },
+        { dur: 3.8, who: "kf", text: "...acho que meu pedido acabou de se realizar.", cam: (u) => ({ eye: [C[0] - 0.3, C[1] + 0.12, C[2] + 1.6 - u * 0.1], at: [C[0], C[1] - 0.02, C[2]], fov: 0.58 }) },
+        { dur: 3.0, who: "julie", text: "Bobo. Hihi.", cam: (u) => ({ eye: [C[0] - 0.28, C[1] + 0.12, C[2] + 1.5 - u * 0.1], at: [C[0], C[1] - 0.02, C[2]], fov: 0.58 }) },
       ];
       cutStart(shots, () => {
         FS.ph = 7; FS.close = 1; FS.burstAt = null;
@@ -1850,27 +1866,16 @@ const STREET = (() => {
         FS.pex = "happy";
         hintLater("✨ Fim da noite ✨ · fica à vontade (F: câmera · Enter: levantar)", 0.8);
       });
-      const A0 = [cx - MGAP, cz], B0 = [cx + MGAP, cz], A1 = [cx - 0.5, KZ], B1 = [cx + 0.5, KZ];
       IN.cut.act = (T, u, i) => {
         if (i < 3) {
-          place2("kf", A0[0], A0[1], UPZ, SITG(T, { hy: i === 1 ? 0.5 : 0.3, hp: 0.05 }), i === 1 ? "goofy" : null);
-          place2("julie", B0[0], B0[1], UPZ, SITG(T, { hy: -0.45, hp: 0.05, lean: -0.15 }), "smile");
+          place2("kf", cx - MGAP, cz, UPZ, SITG(T, { hy: i === 1 ? 0.5 : 0.3, hp: 0.05 }), i === 1 ? "goofy" : null);
+          place2("julie", cx + MGAP, cz, UPZ, SITG(T, { hy: -0.45, hp: 0.05, lean: -0.15 }), "smile");
           return;
         }
-        if (i === 3) {
-          // ela levanta primeiro e puxa ele pela mão
-          const uj = Math.min(1, u * 1.8), uk = Math.min(1, Math.max(0, u * 1.8 - 0.35));
-          const pj = [B0[0] + (B1[0] - B0[0]) * uj, B0[1] + (B1[1] - B0[1]) * uj], pkk = [A0[0] + (A1[0] - A0[0]) * uk, A0[1] + (A1[1] - A0[1]) * uk];
-          place2("julie", pj[0], pj[1], uj < 1 ? yawTo(B0[0], B0[1], B1[0], B1[1]) : Math.PI, uj < 0.15 ? SITG(T) : uj < 1 ? walkP(T * 9) : POSE({ hp: 0.02, hF: [0.3, 1.1, 0.25], hB: [0.02, 0.95, -0.27] }), "smile");
-          place2("kf", pkk[0], pkk[1], uk < 1 ? yawTo(A0[0], A0[1], A1[0], A1[1]) : 0, uk < 0.15 ? SITG(T, { hy: 0.3 }) : uk < 1 ? walkP(T * 9) : STILL(), "goofy");
-          return;
-        }
-        let e = i === 4 ? Math.min(1, Math.max(0, (u - 0.1) / 0.75)) : 1;
+        let e = i === 3 ? Math.min(1, Math.max(0, (u - 0.08) / 0.8)) : 1;
         e = e * e * (3 - 2 * e);
-        const d = 0.5 - (0.5 - KISS.d) * e, closed = e > 0.6 || i >= 5;
-        const after = i >= 6 ? 0.55 : 1;
-        place2("kf", cx - d - (i >= 6 ? 0.02 : 0), KZ, 0, kissPose(-1, T, e * after), closed ? "happy" : "goofy");
-        place2("julie", cx + d + (i >= 6 ? 0.02 : 0), KZ, Math.PI, kissPose(1, T, e * after), closed ? (i === 7 ? "happy" : "happy") : "smile");
+        kissPlace(T, e, i >= 5 ? 0.03 : 0);
+        if (i >= 5) { const n = fNpc("julie"); if (n) n.expr = i === 6 ? "happy" : "smile"; if (FS.pk === "julie") setExpr(rig.objs[0], look.face, i === 6 ? "happy" : "smile"); }
       };
     }
     // ---- o pedido e o fim de cada versão ----
@@ -2102,8 +2107,10 @@ const STREET = (() => {
       if ((IN.cone || IN.pop || IN.cup) && !IN.sit && !IN.anim && !IN.lounge && !IN.dancing) tp.hF = [0.3, 1.22, 0.2];
       if (IN.carryB) { tp.hF = [0.36, 1.0, 0.2]; tp.hB = [0.36, 1.0, -0.2]; tp.twist = 0; }
       if (IN.snack > 0) tp.hF = IN.snack > 1.1 ? [0.22, 1.55, 0.06] : [0.3, 1.2, 0.2];
-      IN.pose = ART.lerpPose(IN.pose, tp, Math.min(1, dt * 10));
-      for (const k of ["stand", "walk", "hr", "roll"]) IN.pose[k] = tp[k];
+      if (!IN.ov) {
+        IN.pose = ART.lerpPose(IN.pose, tp, Math.min(1, dt * 10));
+        for (const k of ["stand", "walk", "hr", "roll"]) IN.pose[k] = tp[k];
+      }
       if (IN.ov) { px = IN.ov.x; pz = IN.ov.z; yaw = IN.ov.yaw; IN.pose = ART.lerpPose(IN.pose, IN.ov.pose, Math.min(1, dt * 12)); IN.pose.stand = IN.ov.pose.stand; IN.pose.walk = IN.ov.pose.walk; }
       const sk = look.skates ? Math.PI / 2 : 0;
       rig.pose(M.mul(M.T(px, (look.skates ? 0 : -0.1) + (IN.y || 0), pz), M.RY(yaw + sk + (IN.spinY || 0))), IN.pose);
@@ -2279,7 +2286,7 @@ const STREET = (() => {
     let EAR = null;
     const jSparks = Array.from({ length: 8 }, () => add(sparkG, M.I(), { hidden: true, v: [0, 0, 0], p: [0, 0, 0], life: 0 }));
     // marca no chão da pista onde a turma se encontra pra ver a chuva de meteoros (anel roxo + coluna de luz com estrela)
-    const metMark = add(Rn.upload((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0.04, 0], 1.3, 1.3, 24, hex(0xb79cff), 2); m.tube([0, 0.04, 0], [0, 0.05, 0], 1.12, 1.12, 24, hex(0x2a1f4a)); m.tube([0, 0.05, 0], [0, 2.6, 0], 0.05, 0.05, 6, hex(0xd8c8ff), 2); m.ball([0, 2.9, 0], 0.26, hex(0xffe27a), 2, 6, 4); return m; })(), { outline: false }), M.T(-14, H(-14, 10) + 0.01, 10));
+    const metMark = add(Rn.upload((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0.04, 0], 1.3, 1.3, 24, hex(0xb79cff), 2); m.tube([0, 0.04, 0], [0, 0.05, 0], 1.12, 1.12, 24, hex(0x2a1f4a)); m.tube([0, 0.05, 0], [0, 2.6, 0], 0.05, 0.05, 6, hex(0xd8c8ff), 2); m.ball([0, 2.9, 0], 0.26, hex(0xffe27a), 2, 6, 4); return m; })(), { outline: false }), M.T(MET_O[0], H(MET_O[0], MET_O[1] + 0.7) + 0.01, MET_O[1] + 0.7));
     const jMark = add(Rn.upload((() => { const m = new Mesh(); m.box(-0.07, 0.25, -0.07, 0.07, 0.75, 0.07, hex(0xff4fa3), { m: 2 }); m.box(-0.07, 0, -0.07, 0.07, 0.14, 0.07, hex(0xff4fa3), { m: 2 }); return m; })()), M.I(), { hidden: true });
     // lugar marcado em frente à rampa grande (missão do sorvete): chegando lá com a Julie, começa a cena do pôr do sol
     const SUNSPOT = [0, 23.4];
@@ -4438,7 +4445,7 @@ const STREET = (() => {
         if (MA && MA.m.deliver != null) { const n = npcOf(MA.m.deliver); out.push({ x: n.x, z: n.z, on: true }); }
         if (MA && MA.m.items) MA.m.items.forEach(([x, z], i) => { if (!MA.got[i]) out.push({ x, z, on: true }); });
         { const key = lookKey(); (DESAFIOS[key] || []).forEach((c, j) => { if (c.at && !dDone[key + j]) out.push({ x: c.at[0], z: c.at[1], on: false, c: "#ff4fa3" }); }); }
-        out.push({ x: -30, z: 42.4, on: false, c: "#3fd0ff", t: "L" }, { x: -20.5, z: 42.4, on: false, c: "#ffd23f", t: "♪" }, { x: 27, z: 42.4, on: false, c: "#b79cff", t: "A" }, { x: -14, z: 10, on: true, c: "#b79cff", t: "★" });
+        out.push({ x: -30, z: 42.4, on: false, c: "#3fd0ff", t: "L" }, { x: -20.5, z: 42.4, on: false, c: "#ffd23f", t: "♪" }, { x: 27, z: 42.4, on: false, c: "#b79cff", t: "A" }, { x: MET_O[0], z: MET_O[1] + 0.7, on: true, c: "#b79cff", t: "★" });
         if (SA && SA.def.kind === "ice" && !SA.phase && L.sorveteria) out.push({ x: L.sorveteria[0], z: L.sorveteria[1], on: true, c: "#ff4fa3" });
         if (SA && SA.def.kind === "ice" && SA.phase) out.push({ x: SUNSPOT[0], z: SUNSPOT[1], on: true, c: "#ffd23f" });
         if (lookKey() === "kf" && (stepOf("kf") < STORY.kf.length || replay != null) && !SA) out.push({ x: julie.x, z: julie.z, on: false, c: "#ff4fa3" });
