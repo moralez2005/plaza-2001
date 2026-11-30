@@ -5994,8 +5994,8 @@ const RADIO = (() => {
     ],
     lenta: { a: "3 Doors Down", t: "Here Without You (Acoustic)", id: "ZNVylYnrHsA", bpm: 72 },
   };
-  // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista)
-  // e a música do momento casal (provisória: troca aqui quando escolher a definitiva)
+  // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista);
+  // nas cenas a fita continua tocando ("lenta" fica guardada, sem uso por enquanto)
   const METEOROS = {
     set: [
       { a: "Charlie Brown Jr.", t: "Céu Azul", id: "r3ijnlHHxbA", bpm: 90 },
@@ -9198,7 +9198,6 @@ const STREET = (() => {
     function cutKiss() {
       const s = MSEAT.kj, cx = s.c[0], cz = s.c[1];
       FS.ph = 6.5;
-      ui.festa && ui.festa("slow");
       const front = (u) => ({ eye: [cx, 1.3, cz + 3.0 - u * 0.15], at: [cx, 0.8, cz], fov: 0.8 });
       const C = [cx + 0.054, 0.77, cz + 0.073];
       const prof = (u) => ({ eye: [C[0] - 0.25, C[1] + 0.1, C[2] + 1.55 - u * 0.12], at: C, fov: 0.48 });
@@ -9244,7 +9243,6 @@ const STREET = (() => {
       }[pk] || [];
       qThen(() => {
         FS.pex = pk === "kauane" || pk === "manu" ? null : "happy";
-        if (pk === "kaua" || pk === "gabi") ui.festa && ui.festa("slow");
         IN.sayQ = Qs(end);
         qThen(() => {
           FS.ph = 7; if (pk === "kaua" || pk === "gabi") FS.closeT = 1;
@@ -9478,6 +9476,7 @@ const STREET = (() => {
         let p;
         if (n.idle === "play") p = SITP(t, { hp: 0.14, hy: Math.sin(t * 0.7 + n.ph) * 0.12, hF: [0.44, 0.87 + Math.abs(Math.sin(t * 8 + n.ph)) * 0.02, 0.13], hB: [0.44, 0.86, -0.15], lean: 0.18 + Math.sin(t * 0.5 + n.ph) * 0.04 });
         else if (n.idle === "browse") p = POSE({ lean: 0.04, hp: -0.05 + Math.sin(t * 0.6) * 0.05, hy: Math.sin(t * 0.3 + 1) * 0.2, hF: [0.48, 1.3 + Math.sin(t * 1.3 + n.ph) * 0.08, 0.06], hB: [0.04, 0.95, -0.27] });
+        else if (talking && /^sitg|hug/.test(n.idle || "")) p = SITG(t + n.ph, { lean: -0.08, hp: 0.06, twist: Math.sin(t * 1.3) * 0.05, hF: [0.3 + Math.sin(t * 3.1) * 0.05, 0.72 + Math.sin(t * 2.3) * 0.06, 0.22] });
         else if (talking) p = POSE({ twist: 0.1 + Math.sin(t * 1.3) * 0.06, hp: 0.06 + Math.sin(t * 2.6) * 0.04, hF: [0.26 + Math.sin(t * 3.1) * 0.06, 1.18 + Math.sin(t * 2.3) * 0.08, 0.26] });
         else if (n.idle === "seat") p = SITP(t, { lean: 0.05, hp: 0.05 + Math.sin(t * 0.7 + n.ph) * 0.04, hy: Math.sin(t * 0.4 + n.ph) * 0.2, hF: [0.3, 1.08 + Math.max(0, Math.sin(t * 1.7 + n.ph)) * 0.12, 0.14], hB: [0.36, 0.78, -0.14] });
         else if (n.idle === "bounce") p = POSE({ py: 0.94 + Math.abs(Math.sin(t * 4)) * 0.03, hy: Math.sin(t * 1.3) * 0.4, hp: -0.06, hF: [-0.14, 0.92, 0.15], hB: [-0.14, 0.92, -0.15] });

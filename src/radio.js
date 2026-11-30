@@ -664,8 +664,8 @@ const RADIO = (() => {
     ],
     lenta: { a: "3 Doors Down", t: "Here Without You (Acoustic)", id: "ZNVylYnrHsA", bpm: 72 },
   };
-  // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista)
-  // e a música do momento casal (provisória: troca aqui quando escolher a definitiva)
+  // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista);
+  // nas cenas a fita continua tocando ("lenta" fica guardada, sem uso por enquanto)
   const METEOROS = {
     set: [
       { a: "Charlie Brown Jr.", t: "Céu Azul", id: "r3ijnlHHxbA", bpm: 90 },
