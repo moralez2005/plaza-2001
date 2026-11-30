@@ -1690,7 +1690,7 @@ const CHARS = (() => {
   // vogue, Aserejé (mão rolando), robô, pulinho eurodance, Macarena, shuffle, soquinho pro alto, balanço com o copo,
   // rebolado com mão no cabelo. E o break do K.F.: toprock, footwork, freeze e giro de costas.
   const DANCE_NAMES = ["Dois pra lá", "Running man", "Cabbage patch", "Raise the roof", "Travolta", "Vogue", "Aserejé", "Robô", "Pulinho eurodance", "Macarena", "Shuffle", "Soquinho", "Balanço com o copo", "Rebolado"];
-  const BREAK_NAMES = ["Toprock", "Footwork", "Freeze", "Giro de costas"];
+  const BREAK_NAMES = ["Toprock", "Footwork", "Freeze de uma mão", "Giro de costas", "Flare"];
   function dance(k, B, a = 1) {
     const T2 = Math.PI * 2, f = ((B % 1) + 1) % 1, on = Math.exp(-f * 7), down = 0.5 + 0.5 * Math.cos(T2 * B), side = Math.sin(Math.PI * B), side2 = Math.sin(Math.PI * B / 2);
     const P = (o) => Object.assign({ stand: 1, walk: 0, px: 0, py: 0.94, pz: 0, lean: 0.04, twist: 0, hy: 0, hp: 0.05, hr: 0, roll: 0, hF: [0.1, 0.95, 0.27], hB: [0.1, 0.95, -0.27], lf: 0, lb: 0, fxF: 0, fxB: 0, fzxF: 0.17, fzxB: -0.17, dip: 0 }, o);
@@ -1716,13 +1716,20 @@ const CHARS = (() => {
       case 11: return P({ dip: 0.06 * down * a, hp: 0.06 + on * 0.18, lean: 0.06 + on * 0.06, hF: [0.28, 1.8 + on * 0.42 * a, 0.2], hB: [0.18, 1.18, -0.3], twist: 0.1 });
       case 12: return P({ dip: 0.03 * down, pz: side2 * 0.05, roll: -side2 * 0.05, hy: side2 * 0.25, hp: 0.06 + down * 0.05, hF: [0.32, 1.4, 0.2], hB: [0.08, 1.08, -0.3], twist: side2 * 0.1 });
       case 13: { const an = Math.PI * B; return P({ dip: 0.05 * down, pz: Math.sin(an) * 0.08 * a, px: Math.cos(an) * 0.03, roll: -Math.sin(an) * 0.1, twist: Math.sin(an) * 0.12, hy: -Math.sin(an) * 0.3, hp: -0.02, hF: [0.06, 1.98, 0.14], hB: [0.04, 1.1, -0.3] }); }
-      // ---- break do K.F. ----
-      case 20: { const u = B % 4, q = Math.floor(u), x = q === 0 || q === 2, sd = q < 2 ? 1 : -1;
-        return P({ dip: 0.06 + 0.04 * down, lean: 0.12, twist: x ? sd * 0.35 : 0, hy: x ? -sd * 0.2 : 0, fzxF: x && sd > 0 ? -0.06 : 0.2, fxF: x && sd > 0 ? 0.2 : 0, fzxB: x && sd < 0 ? 0.06 : -0.2, fxB: x && sd < 0 ? 0.2 : 0,
-          hF: x ? [0.38, 1.42, 0.5] : [0.38, 1.3, 0.06], hB: x ? [0.38, 1.42, -0.5] : [0.38, 1.3, -0.06], hp: 0.12 }); }
-      case 21: case 23: { const an = Math.PI * B; return P({ stand: 0, py: 0.48, lean: 0.55, hp: -0.2, twist: Math.sin(an) * 0.25, hB: [0.32, 0.24, -0.22, 1], hF: [0.3 + Math.sin(an) * 0.1, 0.5, 0.25],
-          fxF: 0.22 + Math.cos(an) * 0.25, fzxF: 0.25 + Math.sin(an) * 0.22, fxB: 0.05 - Math.cos(an) * 0.25, fzxB: -0.25 + Math.sin(an) * 0.15, lf: 0.02, lb: 0.02 }); }
-      case 22: return P({ stand: 0, py: 0.5, lean: 0.35, roll: 0.95, hp: -0.3, hy: 0.4, hB: [0.1, 0.22, -0.38, 1], hF: [0.25, 1.1, 0.42], fxF: 0.35, fzxF: 0.3, lf: 0.35, fxB: 0.15, fzxB: 0.05, lb: 0.28 });
+      // ---- break do K.F. (tudo contínuo, sem trocar de pose aos trancos) ----
+      case 20: { const c = Math.sin(Math.PI * B), op = 0.5 + 0.5 * Math.cos(T2 * B);
+        return P({ dip: 0.05 + 0.04 * down, lean: 0.12, twist: c * 0.35, hy: -c * 0.22, hp: 0.1, fzxF: 0.18 - Math.max(0, c) * 0.28, fxF: Math.max(0, c) * 0.2, fzxB: -0.18 + Math.max(0, -c) * 0.28, fxB: Math.max(0, -c) * 0.2,
+          lf: Math.max(0, Math.sin(T2 * B)) * 0.04, hF: [0.38, 1.36 + op * 0.06, 0.08 + op * 0.42], hB: [0.38, 1.36 + op * 0.06, -0.08 - op * 0.42] }); }
+      case 21: { const an = Math.PI * B, sa = Math.sin(an), ca = Math.cos(an);
+        return P({ stand: 0, py: 0.5, lean: 0.5, hp: -0.25, twist: sa * 0.3, hB: [0.22, 0.2, -0.26, 1], hF: [0.24 + Math.max(0, ca) * 0.1, 0.2 + Math.max(0, sa) * 0.3, 0.26, 1],
+          fxF: 0.12 + ca * 0.32, fzxF: 0.12 + sa * 0.34, fxB: 0.12 - ca * 0.32, fzxB: -0.12 - sa * 0.34, lf: 0.02, lb: 0.02 }); }
+      case 22: { const br = Math.sin(T2 * B * 0.5) * 0.03;
+        return P({ stand: 0, py: 0.78 + br, lean: 0.25, roll: -1.15, hp: -0.35, hy: 0.3, hr: 0.3, hB: [0.06, 0.12, -0.5, 1], hF: [0.18, 0.95 + br, -0.12],
+          fxF: 0.3, fzxF: 0.05, lf: 0.6 + br, fxB: -0.12, fzxB: 0.2, lb: 0.4 + br }); }
+      case 23: return P({ stand: 0, py: 0.36, lean: -0.55, hp: 0.35, fxF: 0.32, fzxF: 0.12, lf: 0.3, fxB: 0.3, fzxB: -0.12, lb: 0.28, hF: [0.38, 0.62, 0.14], hB: [0.38, 0.62, -0.14] });
+      case 24: { const a2 = Math.PI * B, s2 = Math.sin(a2), c2 = Math.cos(a2);
+        return P({ stand: 0, py: 0.58, lean: 0.7, hp: -0.55, twist: s2 * 0.35, roll: c2 * 0.3, hF: [0.32, 0.12 + Math.max(0, s2) * 0.3, 0.24, 1], hB: [0.32, 0.12 + Math.max(0, -s2) * 0.3, -0.24, 1],
+          fxF: -0.2 + c2 * 0.62, fzxF: s2 * 0.62, lf: 0.3 + Math.max(0, c2) * 0.3, fxB: -0.2 - c2 * 0.62, fzxB: -s2 * 0.62, lb: 0.3 + Math.max(0, -c2) * 0.3 }); }
     }
     return P({});
   }

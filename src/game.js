@@ -1173,12 +1173,14 @@ const STREET = (() => {
         FS.slowDone = 1; FS.slowEnd = FS.t + 150;
         slowHomes();
         if (focus === "kauane") { FS.slowEnd = 0; battleStart(); }
-        else { FS.pairOk = 1; IN.sayQ = [{ t: 1.0, who: "", line: "L: dançar junto com " + WHO[PARTNER[pk]] + " · J gira · K balança · L solta" }]; }
+        else { FS.pairOk = 1; IN.sayQ = [{ t: 1.0, who: "", line: "L: dançar junto com " + WHO[PARTNER[pk]] + " · setas: rodar pela pista · J gira · K balança · L solta" }]; }
       });
       IN.cut.act = act;
     }
     // ---- batalha de dança da Kauane contra o Cabeça: ele faz 4 passos, você repete com as setas ----
-    const BMOVE = { up: 3, right: 4, down: 10, left: 5 }, BARROW = { up: "⬆", right: "➡", down: "⬇", left: "⬅" }, BKEYS = ["up", "right", "down", "left"];
+    const BROUNDS = [{ up: 3, right: 4, down: 10, left: 5 }, { up: 8, right: 1, down: 7, left: 2 }, { up: 11, right: 6, down: 21, left: 13 }];
+    const BARROW = { up: "⬆", right: "➡", down: "⬇", left: "⬅" }, BKEYS = ["up", "right", "down", "left"];
+    const bName = (k) => (k >= 20 ? CHARS.BREAK_NAMES[k - 20] : CHARS.DANCE_NAMES[k]);
     function battleStart() {
       const ring = [];
       IN.R.npcR.forEach((n, i) => { if (n.who === "fx" && !(n.y > 1) && ring.length < 14 && !n.walk) ring.push(n); });
@@ -1190,17 +1192,18 @@ const STREET = (() => {
     }
     function battleRound() {
       const Bt = IN.battle;
-      Bt.seq = Array.from({ length: 4 }, (_, k) => BKEYS[(Math.floor(Math.random() * 4) + k + Bt.round) % 4]);
+      Bt.map = BROUNDS[Bt.round];
+      Bt.seq = Array.from({ length: 4 + Bt.round }, (_, k) => BKEYS[(Math.floor(Math.random() * 4) + k * 3 + Bt.round) % 4]);
       Bt.phase = "show"; Bt.t = 0; Bt.idx = 0;
-      sayIn("batalha", "Rodada " + (Bt.round + 1) + " de 3 · Cabeça: " + Bt.seq.map((k) => BARROW[k]).join(" "), 5);
+      sayIn("batalha", "Rodada " + (Bt.round + 1) + " · " + BKEYS.map((k) => BARROW[k] + " " + bName(Bt.map[k])).join(" · "), 6);
     }
     function battleKey(k) {
       const Bt = IN.battle;
       if (!Bt || Bt.phase !== "input") return;
       const ok = Bt.seq[Bt.idx] === k;
-      Bt.hits += ok ? 1 : 0; Bt.idx++; Bt.mv = BMOVE[k]; Bt.mvT = 0.9;
+      Bt.hits += ok ? 1 : 0; Bt.idx++; Bt.mv = Bt.map[k]; Bt.mvT = 0.9;
       ui.inside && ui.inside("say", { who: "", line: ok ? "Boa! " + BARROW[k] : "Errou! " + BARROW[k], mini: 1 });
-      if (Bt.idx >= 4) { Bt.phase = "wait"; Bt.t = 0; }
+      if (Bt.idx >= Bt.seq.length) { Bt.phase = "wait"; Bt.t = 0; }
     }
     function battleFrame(dt) {
       const Bt = IN.battle; Bt.t += dt;
@@ -1208,18 +1211,19 @@ const STREET = (() => {
       Bt.mvT = (Bt.mvT || 0) - dt;
       IN.ov = { x: IN.x, z: IN.z, yaw: IN.yaw, pose: Bt.mvT > 0 ? CHARS.dance(Bt.mv, FS.B, 1.15) : CHARS.dance(12, FS.B, 0.6) };
       if (Bt.phase === "show") {
-        const q = Math.floor(Bt.t / 0.8);
-        if (cab) cab.ov = { x: cab.x, z: cab.z, yaw: cab.yaw, pose: q < 4 ? CHARS.dance(BMOVE[Bt.seq[q]], FS.B, 1.1) : STILL() };
-        if (Bt.t > 3.6) { Bt.phase = "input"; Bt.t = 0; if (cab) cab.ov = null; sayIn("batalha", "Sua vez! Repete com as setas: " + Bt.seq.map((k) => BARROW[k]).join(" "), 5); }
+        const q = Math.floor(Bt.t / 0.85);
+        if (cab) cab.ov = { x: cab.x, z: cab.z, yaw: cab.yaw, pose: q < Bt.seq.length ? CHARS.dance(Bt.map[Bt.seq[q]], FS.B, 1.1) : STILL() };
+        if (q < Bt.seq.length && q !== Bt.lastQ) { Bt.lastQ = q; ui.inside && ui.inside("say", { who: "", line: "Cabeça: " + BARROW[Bt.seq[q]] + " " + bName(Bt.map[Bt.seq[q]]), mini: 1 }); }
+        if (Bt.t > Bt.seq.length * 0.85 + 0.6) { Bt.lastQ = -1; Bt.phase = "input"; Bt.t = 0; if (cab) cab.ov = null; sayIn("batalha", "Sua vez! Repete com as setas: " + Bt.seq.map((k) => BARROW[k]).join(" "), 5); }
       } else if (Bt.phase === "wait" && Bt.t > 1.2) {
         Bt.round++;
         if (Bt.round < 3) battleRound();
         else {
-          const win = Bt.hits >= 8;
+          const win = Bt.hits >= 11;
           IN.battle = null; IN.ov = null; FS.slowEnd = FS.t + 0.1;
           for (const n of Bt.ring) Object.assign(n, { x: n.home.x, z: n.home.z, yaw: n.home.yaw, dance: n.home.dance, idle: n.home.idle });
-          IN.sayQ = (win ? [["batalha", "Kauane venceu! " + Bt.hits + " de 12"], ["cabeca", "Tá bom, tá bom... perdi de novo. Você é brabíssima."], ["kauane", "Eu avisei, hein!"], ["cabeca", "Amigos?"], ["kauane", "Amigos. Mas na próxima ladeira eu te deixo comendo poeira."], ["breno", "Hahaha! Essa eu quero ver."]]
-            : [["batalha", "Cabeça venceu! (" + Bt.hits + " de 12)"], ["cabeca", "Uhuul! Finalmente ganhei uma!"], ["kauane", "Sorte de principiante. Revanche na ladeira."], ["cabeca", "Fechou! Amigos?"], ["kauane", "...Amigos. Hmpf."]]).map(([w, l], k) => ({ t: k ? 2.9 : 0.4, who: w, line: l }));
+          IN.sayQ = (win ? [["batalha", "Kauane venceu! " + Bt.hits + " de 15"], ["cabeca", "Tá bom, tá bom... perdi de novo. Você é brabíssima."], ["kauane", "Eu avisei, hein!"], ["cabeca", "Amigos?"], ["kauane", "Amigos. Mas na próxima ladeira eu te deixo comendo poeira."], ["breno", "Hahaha! Essa eu quero ver."]]
+            : [["batalha", "Cabeça venceu! (" + Bt.hits + " de 15)"], ["cabeca", "Uhuul! Finalmente ganhei uma!"], ["kauane", "Sorte de principiante. Revanche na ladeira."], ["cabeca", "Fechou! Amigos?"], ["kauane", "...Amigos. Hmpf."]]).map(([w, l], k) => ({ t: k ? 2.9 : 0.4, who: w, line: l }));
           const cab2 = fNpc("cabeca"); if (cab2) { cab2.expr = "happy"; cab2.keepExpr = 1; }
           setExpr(rig.objs[0], look.face, "happy");
         }
@@ -1290,7 +1294,7 @@ const STREET = (() => {
       }
       if (inSt) return !(IN.z < sz0 + 0.4 && x > sx0 + r * 0.6 && x < sx1 - r * 0.6);
       for (const [x0, z0, x1, z1] of R.solids) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return true;
-      for (const n of R.npcR) if (!n.off && !n.hide && !((n.y || 0) > 1) && !n.goal && Math.hypot(x - n.x, z - n.z) < 0.5) return true;
+      for (const n of R.npcR) if (!n.off && !n.hide && !((n.y || 0) > 1) && !n.goal && !(IN.pair && n.who === IN.pair.who) && Math.hypot(x - n.x, z - n.z) < 0.5) return true;
       return false;
     }
     function festaLevel(R) {
@@ -1299,21 +1303,39 @@ const STREET = (() => {
       else if (IN.lv === 2) IN.lv = IN.z >= sz1 ? 1 : 0;
       IN.y = IN.lv === 1 ? R.MY : IN.lv === 2 ? Math.max(0, Math.min(R.MY, (R.MY * (IN.z - sz0)) / (sz1 - sz0))) : 0;
     }
-    // ---- dança a dois (depois da lenta): você conduz, o par acompanha na sua frente ----
+    // ---- dança a dois (depois da lenta): o casal roda pela pista. Setas: ⬆⬇ anda, ⬅➡ muda o rumo; parado, só balança.
+    // Quem conduz: K.F. e Kauã conduzem; jogando com a Julie ou a Gabi, quem conduz é o K.F. / o Diogo e o giro é seu.
+    const LEADS = { kf: 1, kaua: 1 };
     function pairFrame(dt, t) {
       const P = IN.pair, n = fNpc(P.who);
       if (!n) { IN.pair = null; return; }
+      if (P.cx == null) { P.cx = (IN.x + n.x) / 2; P.cz = (IN.z + n.z) / 2; P.f = IN.yaw; P.h = IN.yaw; }
       P.spin = Math.max(0, P.spin - dt); P.dip = Math.max(0, P.dip - dt);
-      const fx = Math.cos(IN.yaw), fz = -Math.sin(IN.yaw), d = 0.44;
+      const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), mv = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+      P.h += turn * dt * 1.8;
+      P.v = (P.v || 0) + (mv * 1.25 - (P.v || 0)) * Math.min(1, dt * 4);
+      const hx = Math.cos(P.h), hz = -Math.sin(P.h);
+      const nx = P.cx + hx * P.v * dt, nz = P.cz + hz * P.v * dt;
+      const R = IN.R, lim = (x, z) => Math.abs(x) < R.W - 0.6 && z > 0.8 && z < R.D - 0.6 && !R.solids.some(([x0, z0, x1, z1]) => x > x0 - 0.5 && x < x1 + 0.5 && z > z0 - 0.5 && z < z1 + 0.5);
+      if (lim(nx, nz)) { P.cx = nx; P.cz = nz; }
+      // rodando: andando o casal gira junto (valsa); parado, gira bem devagar
+      P.f += dt * (Math.abs(P.v) > 0.15 ? 2.0 * Math.sign(P.v || 1) : 0.35);
+      const fx = Math.cos(P.f), fz = -Math.sin(P.f), d = 0.22;
+      const meLead = !!LEADS[FS.pk];
+      const leadPos = [P.cx - fx * d, P.cz - fz * d], folPos = [P.cx + fx * d, P.cz + fz * d];
       const sp = P.spin > 0 ? (1 - P.spin / 1.1) * Math.PI * 2 : 0, dp = P.dip > 0 ? Math.sin((1 - P.dip / 1.4) * Math.PI) : 0;
-      const nx = IN.x + fx * d, nz = IN.z + fz * d;
-      const slowNow = FS.slowNow || FS.slowK > 0.5, B = FS.B;
-      const lead = P.spin > 0 ? POSE({ lean: 0.04, hp: 0.05, hF: [0.38, 1.95, 0.12], hB: [0.08, 1.0, -0.3] }) : dp > 0 ? POSE({ lean: 0.1 + dp * 0.25, hp: 0.25 * dp + 0.1, hF: [0.45, 1.05 - dp * 0.15, 0.15], hB: [0.4, 1.1, -0.2] }) : slowNow ? SLOW_A(t, 0) : ART.lerpPose(SLOW_A(t, 0), CHARS.dance(0, B, 0.6), 0.35);
-      const part = P.spin > 0 ? POSE({ lean: 0.02, hp: -0.05, hF: [0.1, 1.9, 0.12], hB: [0.1, 1.05, -0.28] }) : dp > 0 ? POSE({ lean: -0.35 * dp, hp: -0.35 * dp, hF: [0.25, 1.45, 0.17], hB: [0.1, 1.0 + dp * 0.3, -0.45] }) : slowNow ? SLOW_B(t, 0) : ART.lerpPose(SLOW_B(t, 0), CHARS.dance(0, B + 0.5, 0.6), 0.35);
-      IN.ov = { x: IN.x, z: IN.z, yaw: IN.yaw, pose: lead };
-      n.ov = { x: nx, z: nz, yaw: IN.yaw + Math.PI + sp, pose: part };
-      n.expr = "happy";
-      setExpr(rig.objs[0], look.face, FS.pk === "kaua" ? "happy" : FS.pk === "kf" ? "goofy" : "happy");
+      const slowNow = FS.slowNow || FS.slowK > 0.5, B = FS.B, step = Math.abs(P.v) > 0.15 ? Math.sin(t * 8) : 0;
+      const walkMix = (p) => { if (!step) return p; p.fxF = (p.fxF || 0) + step * 0.12; p.fxB = (p.fxB || 0) - step * 0.12; p.lf = Math.max(0, step) * 0.05; p.lb = Math.max(0, -step) * 0.05; return p; };
+      const lead = walkMix(P.spin > 0 ? POSE({ lean: 0.04, hp: 0.05, hF: [0.32, 1.95, 0.12], hB: [0.08, 1.0, -0.3] }) : dp > 0 ? POSE({ lean: 0.1 + dp * 0.25, hp: 0.25 * dp + 0.1, hF: [0.42, 1.05 - dp * 0.15, 0.15], hB: [0.38, 1.1, -0.2] }) : slowNow ? SLOW_A(t, 0) : ART.lerpPose(SLOW_A(t, 0), CHARS.dance(0, B, 0.6), 0.35));
+      const fol = walkMix(P.spin > 0 ? POSE({ lean: 0.02, hp: -0.05, hF: [0.1, 1.9, 0.12], hB: [0.1, 1.05, -0.28] }) : dp > 0 ? POSE({ lean: -0.35 * dp, hp: -0.35 * dp, hF: [0.25, 1.45, 0.17], hB: [0.1, 1.0 + dp * 0.3, -0.45] }) : slowNow ? SLOW_B(t, 0) : ART.lerpPose(SLOW_B(t, 0), CHARS.dance(0, B + 0.5, 0.6), 0.35));
+      const leadO = { x: leadPos[0], z: leadPos[1], yaw: P.f, pose: lead }, folO = { x: folPos[0], z: folPos[1], yaw: P.f + Math.PI + sp, pose: fol };
+      const mine = meLead ? leadO : folO, theirs = meLead ? folO : leadO;
+      IN.x = mine.x; IN.z = mine.z; IN.yaw = mine.yaw; IN.ov = mine;
+      n.ov = theirs; n.x = theirs.x; n.z = theirs.z;
+      // quem é conduzido ri de olho fechado; quem conduz, sorriso bobo
+      const folFace = "happy", leadFace = FS.pk === "kf" || P.who === "kf" ? "goofy" : "happy";
+      n.expr = meLead ? folFace : leadFace;
+      setExpr(rig.objs[0], look.face, meLead ? leadFace : folFace);
     }
     // ---- luzes da balada: tudo no ritmo; strobo a cada 8 tempos; luz negra fixa ----
     const LCOL = [[1, 0.25, 0.7], [0.25, 0.75, 1], [0.6, 0.3, 1], [1, 0.85, 0.2], [0.3, 1, 0.5]];
@@ -1432,7 +1454,7 @@ const STREET = (() => {
         const pw = PARTNER[FS.pk], n = pw && fNpc(pw);
         if (!FS.pairOk || !n) { say1(FS.pairOk ? "Cadê o seu par?" : "Isso fica pra depois da música lenta ;)"); return; }
         if (Math.hypot(n.x - IN.x, n.z - IN.z) > 2.4) { say1("Chega mais perto de " + WHO[pw] + "!"); return; }
-        IN.dancing = null; IN.pair = { who: pw, spin: 0, dip: 0 }; n.goal = null;
+        IN.dancing = null; IN.pair = { who: pw, spin: 0, dip: 0 }; n.goal = null; n.idle = null; n.dance = null;
         sayIn(pw, { julie: "Hihi... vem!", kf: "Bora, Julie!", mila: "Só não pisa no meu pé, hein!", diogo: "Bora, Gabi!" }[pw] || "Bora!", 2.4);
         return;
       }
@@ -1440,7 +1462,7 @@ const STREET = (() => {
       if (k === "next") { const c = IN.dancing && IN.dancing.k < 14 ? IN.dancing.k : -1; IN.dancing = { k: (c + 1) % 14 }; IN.cup = null; say1("♪ " + CHARS.DANCE_NAMES[IN.dancing.k]); return; }
       if (k === "special") {
         IN.cup = null;
-        if (FS.pk === "kf") { const c = IN.dancing && IN.dancing.k >= 20 ? IN.dancing.k : 19; const n2 = c >= 23 ? 20 : c + 1; IN.dancing = { k: n2 }; say1("Break: " + CHARS.BREAK_NAMES[n2 - 20]); }
+        if (FS.pk === "kf") { const c = IN.dancing && IN.dancing.k >= 20 ? IN.dancing.k : 19; const n2 = c >= 24 ? 20 : c + 1; IN.dancing = { k: n2 }; say1("Break: " + CHARS.BREAK_NAMES[n2 - 20]); }
         else { const s2 = SIGN[FS.pk] != null ? SIGN[FS.pk] : 4; IN.dancing = { k: s2 }; say1("Passo especial: " + CHARS.DANCE_NAMES[s2]); }
       }
     }
@@ -1454,9 +1476,9 @@ const STREET = (() => {
     function inFrame(dt, t) {
       const R = IN.R;
       IN.t += dt;
-      const walk = S.running && !IN.hold && !IN.sit && IN.change == null && !IN.lounge && !IN.cut && !IN.battle;
+      const walk = S.running && !IN.hold && !IN.sit && IN.change == null && !IN.lounge && !IN.cut && !IN.battle && !IN.pair;
       if (IN.dancing && (keys.up || keys.down) && !IN.battle) IN.dancing = null;
-      if (IN.dancing && IN.dancing.k === 23) IN.yaw += dt * 7;
+      IN.spinY = IN.dancing && IN.dancing.k === 23 ? (IN.spinY || 0) + dt * 7 : IN.dancing && IN.dancing.k === 24 ? (IN.spinY || 0) + dt * 2.2 : 0;
       let mv = 0;
       if (walk) {
         const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
@@ -1545,7 +1567,7 @@ const STREET = (() => {
       for (const k of ["stand", "walk", "hr", "roll"]) IN.pose[k] = tp[k];
       if (IN.ov) { px = IN.ov.x; pz = IN.ov.z; yaw = IN.ov.yaw; IN.pose = ART.lerpPose(IN.pose, IN.ov.pose, Math.min(1, dt * 12)); }
       const sk = look.skates ? Math.PI / 2 : 0;
-      rig.pose(M.mul(M.T(px, (look.skates ? 0 : -0.1) + (IN.y || 0), pz), M.RY(yaw + sk)), IN.pose);
+      rig.pose(M.mul(M.T(px, (look.skates ? 0 : -0.1) + (IN.y || 0), pz), M.RY(yaw + sk + (IN.spinY || 0))), IN.pose);
       rig.board.hidden = true;
       // gente lá dentro
       if (IN.sayQ && IN.sayQ.length) { IN.sayQ[0].t -= dt; if (IN.sayQ[0].t <= 0) { const q = IN.sayQ.shift(); if (q.line) sayIn(q.who, q.line); if (q.fn) q.fn(); if (q.give && SA && SA.def.kind === "ice") { SA.phase = 1; IN.cone = { kf: 1, julie: 1, c: 0xf8f2e6 }; sfx.can(); } } }
@@ -1570,10 +1592,10 @@ const STREET = (() => {
         else if (n.idle === "cheer") { const b = FS ? FS.B : t * 2; p = POSE({ py: 0.94, lean: -0.02, hp: -0.08, twist: Math.sin(b * Math.PI) * 0.1, hF: [0.25, 1.7 + Math.abs(Math.sin(b * Math.PI * 2 + n.ph)) * 0.25, 0.2], hB: [0.25, 1.6 + Math.abs(Math.sin(b * Math.PI * 2 + n.ph + 1)) * 0.25, -0.2] }); }
         else if (n.idle === "bar") p = POSE({ lean: 0.2, hp: 0.15, hy: Math.sin(t * 0.5) * 0.3, hF: [0.42 + Math.sin(t * 3) * 0.08, 1.0, 0.12 + Math.cos(t * 3) * 0.08], hB: [0.4, 1.0, -0.22] });
         else if (n.dance != null) p = CHARS.dance(n.dance, (FS ? FS.B : t * 2) + (n.boff || 0), n.amp || 1);
+        else p = POSE({ lean: 0.04 + Math.sin(t * 1.1 + n.ph) * 0.02, twist: 0.1, hy: -0.3 + Math.sin(t * 0.6 + n.ph) * 0.2, hp: 0.12, hF: [0.06, 1.0, 0.2], hB: [0.02, 0.92, -0.25] });
         if (FS && FS.react && !n.goal && !n.ov && n.who === "gabi") p = SURPRISE(t);
         if (FS && FS.react && !n.goal && !n.ov && n.who === "kauane") p = NUDGE(t);
         if (n.goal) p = walkP(n.walkPh || 0);
-        else p = POSE({ lean: 0.04 + Math.sin(t * 1.1 + n.ph) * 0.02, twist: 0.1, hy: -0.3 + Math.sin(t * 0.6 + n.ph) * 0.2, hp: 0.12, hF: [0.06, 1.0, 0.2], hB: [0.02, 0.92, -0.25] });
         const dance = n.who === "vava" && IN.disco && IN.disco.vava && (IN.discoK || 0) > 0.4 && !talking;
         if (dance) {
           // passinho de discoteca: quica no tempo, gira o quadril e alterna o dedo pro alto com a mão na cintura
@@ -1610,6 +1632,7 @@ const STREET = (() => {
         if (IN.lv === 0) { const under = (Math.abs(eye[0]) > R.MX - 0.3 && eye[2] > R.MZ0 - 0.4) || eye[2] > R.MZB - 0.3 || (Math.abs(px) > R.MX - 0.2 && pz > R.MZ0 - 0.2); eye[1] = under ? Math.min(eye[1], R.MY - 0.85) : Math.min(eye[1] + 0.35, R.H - 0.3); }
         else { eye[1] = Math.min(eye[1] + y0 + 0.2, R.H - 0.25); at[1] += y0; }
         if (IN.battle) { eye = [0.4, 3.9, 4.4]; at = [0, 0.9, 8.4]; }
+        if (IN.pair && IN.pair.cx != null) { const P = IN.pair, hx = Math.cos(P.h), hz = -Math.sin(P.h); eye = [P.cx - hx * 3.0, 2.5, P.cz - hz * 3.0]; at = [P.cx + hx * 0.6, 1.2, P.cz + hz * 0.6]; }
       }
       if (IN.cutCam) { IN.cam.eye = IN.cutCam.eye.slice(); IN.cam.at = IN.cutCam.at.slice(); IN.cam.fov = IN.cutCam.fov || 0.95; }
       else {

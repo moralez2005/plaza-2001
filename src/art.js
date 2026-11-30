@@ -560,6 +560,7 @@ const ART = (() => {
     return Object.assign(p, GRABS[name] || {});
   }
   const FEET = { fzF: 0.13, fzB: -0.13, fxF: 0, fxB: 0 }; // pés dos patins (padrão quando a pose não diz)
+  const ZERO0 = { dip: 1, roll: 1, hr: 1 };
   function lerpPose(a, b, t) {
     const o = {};
     for (const k in FEET) if (k in a || k in b) o[k] = (a[k] ?? FEET[k]) + ((b[k] ?? FEET[k]) - (a[k] ?? FEET[k])) * t;
@@ -573,8 +574,10 @@ const ART = (() => {
         o[k] = a[k].map((v, i) => (i === 3 ? (t > 0.5 ? bb[3] || 0 : v) : v + ((bb[i] ?? v) - v) * t));
         if (bb.length > 3 && t > 0.5) o[k][3] = bb[3];
       } else if (k === "push") o[k] = b.push !== undefined ? b.push : undefined;
-      else o[k] = a[k] + ((b[k] ?? a[k]) - a[k]) * t;
+      else o[k] = a[k] + ((b[k] ?? (ZERO0[k] ? 0 : a[k])) - a[k]) * t;
     }
+    // chaves que só a pose nova tem (ex.: dip da dança) entram aos poucos a partir de 0
+    for (const k in b) if (!(k in o) && typeof b[k] === "number" && ZERO0[k]) o[k] = b[k] * t;
     if (b.push !== undefined && t > 0.5) o.push = b.push;
     if (b.push === undefined && t > 0.5) delete o.push;
     return o;
