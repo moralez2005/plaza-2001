@@ -1036,5 +1036,71 @@ const INSIDE = (() => {
       scene: { sun: V.norm([0.18, 0.95, 0.22]), top: hex(0x0c0820), mid: hex(0x0c0820), hz: hex(0x0c0820), fog: hex(0x120a2a), fogd: 0.022, shade: hex(0x2a1a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.46, 0.38, 0.7], night: 0.9, wet: 0, winc: [9, 9, 9], uv: 0.85 },
     };
   }
-  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
+  // ---------- noite da chuva de meteoros na pista ----------
+  // a pista de skate à noite, sem paredes: chão de cimento, rampa grande no fundo, funbox, corrimão, grama em volta,
+  // postes fracos, a cidade acesa lá longe e um céu cheio de estrelas. Os panos de cada grupinho ficam no chão.
+  function buildMeteoros(Rn, tex) {
+    const st = new Mesh(), fl = new Mesh(), thin = new Mesh(), sky = new Mesh();
+    const W = 12, D = 20, H = 40, solids = [];
+    const S = (x0, z0, x1, z1) => solids.push([x0, z0, x1, z1]);
+    const conc = hex(0x7a7a86), concL = hex(0x8a8a96), grass = hex(0x2a4a32), grassD = hex(0x1f3a28), metal = hex(0xb8bcc4), wood = hex(0x6a4a2a);
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 10; j++) { const x = -9 + i * 1.5, z = -0.5 + j * 1.5; fl.quad([x, 0, z], [x, 0, z + 1.5], [x + 1.5, 0, z + 1.5], [x + 1.5, 0, z], (i + j) % 2 ? conc : concL); }
+    fl.quad([-60, -0.02, -40], [-60, -0.02, 80], [60, -0.02, 80], [60, -0.02, -40], grass);
+    for (let k = 0; k < 40; k++) { const x = -40 + ((k * 37) % 80), z = -20 + ((k * 53) % 90); if (Math.abs(x) < 10 && z > -1 && z < 15) continue; fl.quad([x, -0.01, z], [x, -0.01, z + 2.5], [x + 3, -0.01, z + 2.5], [x + 3, -0.01, z], grassD); }
+    // rampa grande (quarter) no fundo, com deck em cima
+    const rz0 = 15.0, rz1 = 18.0, RH = 2.4;
+    for (let i = 0; i < 10; i++) { const a0 = (i / 10) * Math.PI / 2, a1 = ((i + 1) / 10) * Math.PI / 2, z0 = rz0 + Math.sin(a0) * 3, z1 = rz0 + Math.sin(a1) * 3, y0 = (1 - Math.cos(a0)) * RH, y1 = (1 - Math.cos(a1)) * RH; st.quad([-6, y0, z0], [-6, y1, z1], [6, y1, z1], [6, y0, z0], i % 2 ? hex(0x6a6e7a) : hex(0x747886)); }
+    st.box(-6, 0, rz1, 6, RH, rz1 + 1.5, hex(0x5a5e6a), { top: wood });
+    st.tube([-6, RH + 0.05, rz1 + 0.02], [6, RH + 0.05, rz1 + 0.02], 0.05, 0.05, 6, metal, 1);
+    for (const sx of [-1, 1]) st.box(sx * 6 - (sx > 0 ? 0 : 0.2), 0, rz0, sx * 6 + (sx > 0 ? 0.2 : 0), RH, rz1 + 1.5, hex(0x4a4e5a));
+    S(-6.2, rz0 + 0.4, 6.2, rz1 + 1.5);
+    // funbox e corrimão
+    st.box(-8.2, 0, 3.0, -6.4, 0.55, 6.0, hex(0x5a5e6a), { top: hex(0x6a6e7a) }); S(-8.2, 3.0, -6.4, 6.0);
+    st.tube([7.2, 0.6, 2.0], [7.2, 0.6, 6.5], 0.04, 0.04, 6, metal, 1); for (const z of [2.2, 6.3]) st.tube([7.2, 0, z], [7.2, 0.6, z], 0.03, 0.03, 4, metal, 1);
+    // postes fracos e bancos
+    for (const [x, z] of [[-9.5, 1.0], [9.5, 1.0], [-9.5, 13.0], [9.5, 13.0]]) { st.tube([x, 0, z], [x, 3.6, z], 0.06, 0.05, 6, hex(0x2f5a46)); thin.ball([x, 3.7, z], 0.16, hex(0xffe6a8), 2, 7, 5); S(x - 0.15, z - 0.15, x + 0.15, z + 0.15); }
+    for (const [x, z] of [[-10.5, 7], [10.5, 7]]) { st.box(x - 0.3, 0.38, z - 1.0, x + 0.3, 0.45, z + 1.0, wood); for (const dz of [-0.85, 0.85]) st.box(x - 0.25, 0, z + dz - 0.05, x + 0.25, 0.38, z + dz + 0.05, metal); S(x - 0.3, z - 1.0, x + 0.3, z + 1.0); }
+    // árvores e a cidade acesa lá longe
+    for (const [x, z, s2] of [[-12, 16, 1.3], [12.5, 15, 1.1], [-13, 3, 1.0], [13, 4, 1.2], [-6, 24, 1.4], [7, 25, 1.2]]) { st.tube([x, 0, z], [x, 2.4 * s2, z], 0.18 * s2, 0.12 * s2, 6, hex(0x3a2a1a)); st.ball([x, 3.2 * s2, z], 1.4 * s2, hex(0x1f4a2a), 0, 7, 5); }
+    for (let k = 0; k < 26; k++) {
+      const a = -1.2 + (k / 25) * 2.4, r = 62 + (k % 3) * 6, x = Math.sin(a) * r, z = 8 + Math.cos(a) * r, h = 6 + ((k * 17) % 9) * 2.2, w = 4 + (k % 4) * 1.5;
+      st.tf = M.mul(M.T(x, 0, z), M.RY(-a)); st.box(-w / 2, 0, -2, w / 2, h, 2, hex(0x14172e)); for (let j = 0; j < 8; j++) if ((j * 7 + k) % 3) thin.tf = st.tf, thin.box(-w / 2 + 0.6 + (j % 3) * (w / 3.2), 1.5 + Math.floor(j / 3) * 2.4, -2.05, -w / 2 + 1.2 + (j % 3) * (w / 3.2), 2.2 + Math.floor(j / 3) * 2.4, -2.02, hex(0xffd27a), { m: 2 });
+      st.tf = null; thin.tf = null;
+    }
+    // estrelas (cúpula bem longe) e a Via Láctea em faixa
+    for (let k = 0; k < 420; k++) {
+      const u = ((k * 0.618034) % 1), v = ((k * 0.7548777) % 1), az = u * Math.PI * 2, el = 0.12 + v * 1.35, R0 = 110;
+      const p2 = [Math.cos(az) * Math.cos(el) * R0, Math.sin(el) * R0, 8 + Math.sin(az) * Math.cos(el) * R0], sz = k % 13 === 0 ? 0.55 : k % 5 === 0 ? 0.38 : 0.24;
+      sky.ball(p2, sz, k % 17 === 0 ? hex(0xbfd8ff) : k % 11 === 0 ? hex(0xffe0b8) : hex(0xffffff), 2, 4, 2);
+    }
+    for (let k = 0; k < 160; k++) { const t2 = k / 160, az = 0.3 + t2 * 2.6, el = 0.5 + Math.sin(t2 * Math.PI) * 0.75 + (((k * 37) % 10) - 5) * 0.02, R0 = 108; sky.ball([Math.cos(az) * Math.cos(el) * R0, Math.sin(el) * R0, 8 + Math.sin(az) * Math.cos(el) * R0], 1.6 + (k % 3), hex(0x2a2a5a), 2, 4, 2); }
+    // panos de cada grupinho (o do Kauã aparece quando você estende) e a cesta de lanche
+    const blanket = (m, x, z, c1, c2, r = 0) => { m.tf = M.mul(M.T(x, 0.012, z), M.RY(r)); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) m.quad([-1.0 + i * 0.34, 0, -0.65 + j * 0.33], [-1.0 + i * 0.34, 0, -0.32 + j * 0.33], [-0.66 + i * 0.34, 0, -0.32 + j * 0.33], [-0.66 + i * 0.34, 0, -0.65 + j * 0.33], (i + j) % 2 ? hex(c1) : hex(c2)); m.tf = null; };
+    blanket(fl, 0, 6.2, 0xe0302b, 0xf5f1e6, 0.1); blanket(fl, -4.0, 11.0, 0x8c5cff, 0xffd6ee, -0.15); blanket(fl, -1.4, 13.8, 0x2fae6a, 0xffd23f, 0.2); blanket(fl, 4.8, 13.9, 0x1b1530, 0xff4fa3, -0.1);
+    st.box(0.7, 0, 6.6, 1.1, 0.25, 6.9, hex(0xc8955a)); st.tube([0.75, 0.25, 6.75], [1.05, 0.25, 6.75], 0.03, 0.03, 4, hex(0x8a5a2a));
+    for (let k = 0; k < 4; k++) st.tube([-0.6 + k * 0.12, 0, 6.9], [-0.6 + k * 0.12, 0.2, 6.9], 0.035, 0.04, 6, hex([0x3a1a10, 0x2fae6a, 0xff8a1f, 0x3a1a10][k]), 3);
+    // lanterninha em cada pano (é ela que ilumina os rostos)
+    const lant = (x, z) => { st.tube([x, 0, z], [x, 0.05, z], 0.07, 0.07, 8, hex(0x2a2a32)); thin.tube([x, 0.05, z], [x, 0.2, z], 0.055, 0.055, 8, hex(0xffd88a), 2); st.tube([x, 0.2, z], [x, 0.24, z], 0.07, 0.04, 8, hex(0x2a2a32)); st.tube([x - 0.05, 0.27, z], [x + 0.05, 0.27, z], 0.008, 0.008, 3, hex(0x8a8a92)); };
+    for (const [x, z] of [[-5.2, 11.5], [-2.55, 14.3], [6.0, 14.4], [-1.2, 6.7], [5.2, 11.0]]) lant(x, z);
+    const kbl = new Mesh(); blanket(kbl, 0, 0, 0x2457c8, 0xffffff);
+    const radioG = new Mesh(); radioG.box(-0.22, 0, -0.08, 0.22, 0.24, 0.08, hex(0x2a2a32)); for (const sx of [-0.12, 0.12]) radioG.tube([sx, 0.12, -0.081], [sx, 0.12, -0.09], 0.065, 0.065, 10, hex(0x4a4a52), 1); radioG.box(-0.05, 0.16, -0.085, 0.05, 0.2, -0.08, hex(0x7dff9a), { m: 2 }); radioG.tube([-0.18, 0.24, 0], [0.18, 0.24, 0], 0.015, 0.015, 4, metal, 1);
+    const pileG = new Mesh(); pileG.box(-0.3, 0, -0.2, 0.3, 0.18, 0.2, hex(0x2457c8)); pileG.box(-0.28, 0.18, -0.18, 0.28, 0.3, 0.18, hex(0xffffff)); radioG.tf = null;
+    const markG = new Mesh(); markG.tube([0, 0, 0], [0, 0.02, 0], 0.7, 0.7, 20, hex(0xffd23f), 2); markG.tube([0, 0.02, 0], [0, 0.03, 0], 0.58, 0.58, 20, hex(0x1b1530));
+    // meteoros: risco brilhante (a cauda é um cone esticado)
+    const metG = new Mesh(); metG.tube([0, 0, 0], [0, 0, -1], 0.18, 0.01, 6, hex(0xe8f0ff), 2); metG.ball([0, 0, 0], 0.32, hex(0xffffff), 2, 6, 4);
+    const up = (m, o) => Rn.upload(m, o);
+    const KB = [4.0, 10.5];
+    const spots = [{ id: "door", x: 0, z: 0.0, r: 0.7, act: "door", label: "Ir embora" }];
+    const lights = [[-9.5, 3.4, 1.0], [9.5, 3.4, 1.0], [-9.5, 3.4, 13.0], [9.5, 3.4, 13.0], [0, 0.6, 6.4], [-4.6, 0.9, 12.1], [-2.0, 0.9, 14.6], [5.4, 0.9, 14.5], [4.6, 0.9, 11.4]];
+    return {
+      id: "meteoros", name: "CHUVA DE METEOROS", W, D, H, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }, { g: up(sky, { outline: false }), tex }],
+      dyn: { kbl: { g: up(kbl, { outline: false }), mo: M.T(KB[0], 0.014, KB[1]), hidden: true }, radio: { g: up(radioG), mo: M.T(KB[0] + 0.5, 0.02, KB[1] + 0.3), hidden: true }, pile: { g: up(pileG), mo: M.T(2.0, 0, 4.4), hidden: false },
+        mark: { g: up(markG, { outline: false }), mo: M.T(KB[0], 0.02, KB[1]), hidden: true }, mets: Array.from({ length: 10 }, () => ({ g: up(metG, { outline: false }), mo: M.I(), hidden: true })) },
+      decks: [], solids, spots, lights, KB, tables: [],
+      npcs: [],
+      spawn: [0, 1.2, 0],
+      scene: { sun: V.norm([0.3, 0.8, -0.4]), top: hex(0x03051a), mid: hex(0x0c1236), hz: hex(0x26285a), fog: hex(0x0c1236), fogd: 0.0022, shade: hex(0x232a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.42, 0.45, 0.72], night: 1, wet: 0, winc: [9, 9, 9] },
+    };
+  }
+  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
 })();

@@ -664,6 +664,23 @@ const RADIO = (() => {
     ],
     lenta: { a: "3 Doors Down", t: "Here Without You (Acoustic)", id: "ZNVylYnrHsA", bpm: 72 },
   };
+  // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista)
+  // e a música do momento casal (provisória: troca aqui quando escolher a definitiva)
+  const METEOROS = {
+    set: [
+      { a: "Charlie Brown Jr.", t: "Céu Azul", id: "r3ijnlHHxbA", bpm: 90 },
+      { a: "Coldplay", t: "Yellow", id: "9qnqYL0eNNI", bpm: 87 },
+      { a: "Natiruts", t: "Andei Só", id: "JbWmtQ9bLw8", bpm: 80 },
+      { a: "Tribalistas", t: "Velha Infância", id: "iyJDuJggiEM", bpm: 94 },
+      { a: "Weezer", t: "Island in the Sun", id: "beX-9wW5rL0", bpm: 116 },
+      { a: "Skank", t: "Dois Rios", id: "jGjFRQ8afLY", bpm: 86 },
+      { a: "Bob Marley & The Wailers", t: "Three Little Birds", id: "MUNNRAdizz0", bpm: 74 },
+      { a: "Los Hermanos", t: "Último Romance", id: "LiDNSfVg3SU", bpm: 92 },
+      { a: "Vanessa Carlton", t: "A Thousand Miles", id: "60XiWvuj1hI", bpm: 95 },
+      { a: "Jota Quest", t: "Dias Melhores", id: "PChZWswp004", bpm: 90 },
+    ],
+    lenta: { a: "The Calling", t: "Wherever You Will Go", id: "iGbPR36zGx4", bpm: 56 },
+  };
   const SPECIAL = { juntos: { id: "iGbPR36zGx4", t: "Wherever You Will Go", a: "The Calling", s: 0 } };
   let spec = null, ALB_CACHE = null, holdOn = false;
   const VOLUME = 60;
@@ -810,6 +827,7 @@ const RADIO = (() => {
   }
   return {
     festa: () => FESTA,
+    meteoros: () => METEOROS,
     has: (look) => !!STATIONS[look],
     station: (look) => STATIONS[look] || null,
     get active() {

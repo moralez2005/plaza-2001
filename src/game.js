@@ -492,6 +492,7 @@ const STREET = (() => {
       { id: "lan", at: [-30, 42.4], who: "Dudu da Lan", line: "E aí, mano! Bora jogar um pouco? Pra vocês a ficha é por minha conta... só não conta pro meu chefe, kkkk.", title: "Entrar na Lan House" },
       { id: "sorveteria", at: [15.5, 42.4], who: "Neide da Sorveteria", line: "Entra que tá fresquinho aqui dentro! Hoje o flocos tá caprichado.", title: "Entrar na Sorveteria Pinguim" },
       { id: "festa", at: [27, 42.4], who: "Lucas (DJ Luskinha)", line: "Chega mais! A festa tá começando... hoje o som vai ser pesado, só pedrada dos anos 90!", title: "Entrar no Aloha Club" },
+      { id: "meteoros", at: [-14, 10], who: "Recado da turma", line: "Hoje à noite tem chuva de meteoros aqui na pista! Cada grupinho traz um pano. O Lucas leva o rádio com a fita que o Vavá gravou.", title: "Ver a chuva de meteoros com a turma" },
       { id: "discos", at: [-20.5, 42.4], who: "Seu Vavá dos Discos", line: "Chegou coisa nova! Pode escutar à vontade na cabine, só não risca meus vinis, hein.", title: "Entrar na Vavá Discos" },
     ];
     let poffer = null;
@@ -529,8 +530,9 @@ const STREET = (() => {
         inCv = INSIDE.makeTex(shopAlbums(), (cv) => { inTex = Rn.texture(cv, inTex); });
         inTex = Rn.texture(inCv, inTex);
       }
-      const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
+      const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : id === "meteoros" ? INSIDE.buildMeteoros(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
       if (id === "festa") R.npcs = FESTA_CAST.map((c) => Object.assign({}, c));
+      if (id === "meteoros") R.npcs = MET_CAST.map((c) => Object.assign({}, c));
       R.npcR = R.npcs.map((d, i) => Object.assign({ rig: ART.makeRig(Rn, ART.LOOKS[d.look] || ART.LOOKS.npc0), ph: i * 1.9 }, d));
       R.scene.lights = new Float32Array(R.lights.flat());
       R.notes = Array.from({ length: 8 }, (_, i) => ({ g: noteG, mo: M.I(), hidden: true, t: i * 0.45, sp: i % 2 }));
@@ -549,13 +551,16 @@ const STREET = (() => {
       if (music && music.playing) { music.stop(); IN.synth = true; }
       // patins não entram na loja de discos: a Manu tira na porta e calça o chinelo
       const ck = lookKey() + "_chinelo";
-      if ((id === "discos" || id === "sorveteria") && look.skates && ART.LOOKS[ck]) { IN.skates = { prev: lookKey(), key: ck }; setLook(ck); IN.change = 0; }
+      if ((id === "discos" || id === "sorveteria" || id === "meteoros") && look.skates && ART.LOOKS[ck]) { IN.skates = { prev: lookKey(), key: ck }; setLook(ck); IN.change = 0; }
       ui.inside && ui.inside("enter", { id, name: R.name, skates: !!IN.skates });
       if (id === "festa") festaEnter(R);
+      if (id === "meteoros") metEnter(R);
       return true;
     }
     function exitPlace() {
       if (!IN) return;
+      if (FS && FS.met) { metView(false); FS = null; }
+      rig.objs[0].hidden = false;
       const p = PLACES.find((q) => q.id === IN.id);
       // sai na calçada olhando pro lado (a câmera fica na calçada, não dentro da loja)
       Object.assign(S, { x: p.at[0] + 0.6, z: p.at[1] - 1.0, head: Math.PI / 2, camYaw: Math.PI / 2, speed: 0, vy: 0, mode: "ground", air: null, grind: null, man: null, hop: null });
@@ -598,6 +603,7 @@ const STREET = (() => {
       if (IN && IN.cut) { cutEnd(); return true; }
       if (!IN || IN.hold || IN.sit || !S.running) return false;
       const s = IN.spot;
+      if (IN.R.id === "meteoros" && FS && FS.met) { if (FS.view) return metShoot(); if (!(s && s.act === "door")) return metAct(s); }
       if (!s) return false;
       if (IN.R.id === "festa" && s.act !== "door") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); return festaAct(s); }
       if (s.act === "door") {
@@ -1453,6 +1459,7 @@ const STREET = (() => {
     }
     // teclas da festa: Espaço dança/para, J troca o passo, K passo especial (K.F.: break), L dança a dois
     function festaKey(k) {
+      if (IN && IN.R.id === "meteoros") return metKey(k);
       if (!FS || !IN || IN.R.id !== "festa" || IN.cut || (IN.battle && k !== "cam")) return;
       const say1 = (line) => ui.inside && ui.inside("say", { who: "", line, mini: 1 });
       if (IN.pair) {
@@ -1485,10 +1492,529 @@ const STREET = (() => {
       if (s.act === "drink") { IN.cup = true; IN.snack = 0; sayIn("kiko", "Refri geladinho saindo! Por conta da casa hoje.", 2.6); return true; }
       return false;
     }
+    // ================= chuva de meteoros: a turma toda na pista, de noite, cada grupinho no seu pano =================
+    // panos: turma (Lucas, Manu e o rádio com a fita do Vavá), K.F. e Julie (roxo), Gabi e Diogo (verde),
+    // Kauane com a Ana Lívia e os primos (preto e rosa) e o do Kauã (azul), que o K.F. ajuda a estender pra ele chamar a Mila
+    const UPZ = -Math.PI / 2;
+    const MSEAT = {
+      turma: { c: [0, 6.2], A: "lucas", B: "manu" }, kj: { c: [-4.0, 11.0], A: "kf", B: "julie" }, kb: { c: [4.0, 10.5], A: "kaua", B: "mila" },
+      gd: { c: [-1.4, 13.8], A: "diogo", B: "gabi" }, kn: { c: [4.8, 13.9], A: "kauane", B: "analivia" },
+    };
+    const MGAP = 0.3;
+    const MET_CAST = (() => {
+      const C = [];
+      for (const k in MSEAT) { const s = MSEAT[k]; C.push({ who: s.A, x: s.c[0] - MGAP, z: s.c[1] }, { who: s.B, x: s.c[0] + MGAP, z: s.c[1] }); }
+      C.push({ who: "cabeca", x: 3.75, z: 13.2 }, { who: "breno", x: 5.9, z: 13.25 });
+      return C.map((c) => Object.assign({ look: c.who === "manu" ? "manu_chinelo" : c.who, yaw: UPZ, idle: "sitg" }, c));
+    })();
+    const seatOf = (who) => { for (const k in MSEAT) { const s = MSEAT[k]; if (s.A === who) return { k, side: -1, x: s.c[0] - MGAP, z: s.c[1] }; if (s.B === who) return { k, side: 1, x: s.c[0] + MGAP, z: s.c[1] }; } return null; };
+    const MGROUP = { kf: "kj", julie: "kj", kaua: "kb", mila: "kb", gabi: "gd", diogo: "gd", kauane: "kn", analivia: "kn", cabeca: "kn", breno: "kn", lucas: "turma", manu: "turma" };
+    Object.assign(WHO, { manu: "Manu", lucas: "Lucas", mila: "Mila", diogo: "Diogo", cabeca: "Cabeça", breno: "Breno", analivia: "Ana Lívia", kaua: "Kauã", gabi: "Gabi", kauane: "Kauane" });
+    // sentado no chão: apoiado nas mãos pra trás, pernas esticadas e cabeça pro céu
+    const SITG = (t, o) => POSE(Object.assign({ stand: 0, walk: 0, px: -0.1, py: 0.27, lean: -0.2 + Math.sin(t * 0.8) * 0.012, twist: 0, hy: 0, hp: 0.3, hF: [-0.3, 0.13, 0.27, 1], hB: [-0.3, 0.13, -0.27, 1], fxF: 0.78, fxB: 0.66, fzxF: 0.13, fzxB: -0.13, lf: 0, lb: 0, fpF: 0.6, fpB: 0.45 }, o));
+    // abraçando os joelhos (Kauã nervoso, Manu)
+    const HUGP = (t, o) => POSE(Object.assign({ stand: 0, walk: 0, px: -0.1, py: 0.27, lean: 0.16 + Math.sin(t * 0.9) * 0.012, hy: 0, hp: -0.12, hF: [0.36, 0.5, 0.1], hB: [0.36, 0.5, -0.1], fxF: 0.38, fxB: 0.36, fzxF: 0.11, fzxB: -0.11, lf: 0, lb: 0 }, o));
+    // fazendo o pedido: mãos juntinhas na frente do peito
+    const WISHP = (t, o) => SITG(t, Object.assign({ lean: 0.02, hp: -0.18, hF: [0.3, 0.72, 0.03], hB: [0.3, 0.72, -0.03] }, o));
+    // segurando a câmera digital na frente do rosto, apontada pro céu
+    const CAMP = (t, o) => SITG(t, Object.assign({ lean: -0.05, hp: 0.5, hF: [0.26, 0.98, 0.07], hB: [0.26, 0.98, -0.07] }, o));
+    const NERV = (t) => POSE({ lean: 0.08, twist: Math.sin(t * 2.3) * 0.08, hy: Math.sin(t * 0.9) * 0.3, hp: 0.12, py: 0.94 + Math.abs(Math.sin(t * 5)) * 0.012, hF: [0.24, 1.6, 0.05], hB: [0.08, 1.0, -0.28] });
+    const MLINES = {
+      lucas: ["Essa fita o Vavá gravou especialmente pra hoje. Seleção de primeira!", "Aperta N que eu passo a faixa.", "Olha pra cima, não pra mim! Hahaha."],
+      manu: ["Trouxe picolé pra todo mundo!", "Já fiz uns três pedidos. Ou quatro.", "Olha, olha! Ali! ...ah, passou."],
+      julie: ["Ué, o que você e o Kauã tão aprontando?", "Olha quantas estrelas... na cidade nunca dá pra ver assim.", "Trouxe minha câmera. Vou pegar um meteoro, você vai ver."],
+      kf: ["Esse céu tá surreal, né?", "Fica de olho, o pico é daqui a pouco.", "Já tirou foto de algum?"],
+      kaua: ["Tá... tá tudo certo. Eu acho.", "O céu tá bonito hoje, né?", "Valeu de novo pela força."],
+      mila: ["Eu adoro olhar estrela.", "Que noite linda.", "Tô contando os meteoros... já vi sete!"],
+      gabi: ["Que noite massa!", "Dá até vontade de compor uma música.", "Viu aquele? Foi enorme!"],
+      diogo: ["Noite boa pra um violão, hein.", "Céu limpinho, sem uma nuvem.", "Faz um pedido, faz um pedido!"],
+      kauane: ["Hmpf. Até que tá bonito.", "Se o Cabeça falar alto de novo, eu jogo ele da rampa.", "Já vi uns cinco."],
+      analivia: ["Ai, que romântico tudo isso!", "Trouxe repelente, quer?", "Você viu a Kauane? Ela fingindo que não tá curtindo. Hihi."],
+      cabeca: ["Firmeza? Noite brabíssima.", "Esse aí foi meu, eu vi primeiro!", "Ó a estrela cadente... não, era avião."],
+      breno: ["Fala aí. Pegou uma câmera?", "Meu primo jura que viu um disco voador.", "Noite boa, hein."],
+    };
+    // ---- céu: meteoros riscando (cabeça brilhante + cauda); a foto vale se tiver um no quadro ----
+    const metDir = (a, p) => [Math.cos(a) * Math.cos(p), Math.sin(p), -Math.sin(a) * Math.cos(p)];
+    function metSpawn(at) {
+      const eye = [IN.x, 1.0, IN.z], R0 = 70;
+      let a, p;
+      if (at) { a = at.a + (Math.random() - 0.5) * 0.45; p = Math.max(0.3, Math.min(1.3, at.p + 0.05 + (Math.random() - 0.4) * 0.25)); }
+      else { a = UPZ + (Math.random() - 0.5) * 2.4; p = 0.45 + Math.random() * 0.6; }
+      const s = metDir(a + 0.12, p + 0.14), e = metDir(a - 0.2 - Math.random() * 0.15, p - 0.2 - Math.random() * 0.12), dir = Math.random() < 0.5 ? 1 : -1;
+      const sx = dir > 0 ? s : metDir(a - 0.12, p + 0.14), ex = dir > 0 ? e : metDir(a + 0.2 + Math.random() * 0.15, p - 0.2 - Math.random() * 0.12);
+      const p0 = V.add(eye, V.mul(sx, R0)), p1 = V.add(eye, V.mul(ex, R0)), life = 0.7 + Math.random() * 0.4;
+      FS.mets.push({ p: p0, v: V.mul(V.sub(p1, p0), 1 / life), u: 0, life, big: Math.random() < 0.25 ? 1.5 : 1 });
+      if (FS.mets.length > 10) FS.mets.shift();
+    }
+    function metSky(D, dt) {
+      FS.nextMet -= dt;
+      const rate = FS.burst > 0 ? 0.3 : FS.view ? 1.1 + Math.random() * 1.2 : FS.ph >= 5 ? 1.6 + Math.random() * 2.2 : 2.6 + Math.random() * 3;
+      if (FS.burst > 0) FS.burst -= dt;
+      if (FS.nextMet <= 0) { FS.nextMet = rate; metSpawn(FS.view && Math.random() < 0.6 ? FS.view : FS.burstAt && FS.burst > 0 ? FS.burstAt : null); }
+      if (FS.view) { FS.view.dry = (FS.view.dry || 0) + dt; if (FS.view.dry > 3.2) { FS.view.dry = 0; metSpawn(FS.view); } }
+      for (const m of FS.mets) { m.u += dt / m.life; m.p = V.add(m.p, V.mul(m.v, dt)); }
+      FS.mets = FS.mets.filter((m) => m.u < 1);
+      D.mets.forEach((o, i) => {
+        const m = FS.mets[i];
+        o.hidden = !m;
+        if (!m) return;
+        const env = Math.sin(Math.min(1, m.u) * Math.PI), k = 2.6 * m.big * (0.35 + env * 0.65), sp = Math.hypot(...m.v), d = V.mul(m.v, -1 / sp), L = sp * 0.22 * env + 0.5;
+        const up = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
+        o.mo = [ax[0] * k, ax[1] * k, ax[2] * k, 0, ay[0] * k, ay[1] * k, ay[2] * k, 0, -d[0] * L, -d[1] * L, -d[2] * L, 0, m.p[0], m.p[1], m.p[2], 1];
+      });
+    }
+    function metInView() {
+      if (!FS.view) return false;
+      const eye = [IN.x, 1.0, IN.z], f = metDir(FS.view.a, FS.view.p);
+      const m = FS.mets.find((q) => !q.shot && q.u > 0.08 && q.u < 0.95 && V.dot(V.norm(V.sub(q.p, eye)), f) > Math.cos(0.42));
+      return m || null;
+    }
+    // ---- entrada: cada protagonista chega com a noite num ponto diferente ----
+    const PREP = { kf: 1, kaua: 1, julie: 1 };
+    function metEnter(R) {
+      const pk = pkey();
+      FS = { met: 1, pk, t: 0, B: 0, bpm: 96, ph: 0, mets: [], nextMet: 1.2, good: 0, shots: 0, cam: 0, keys: {}, close: 0, pex: null };
+      for (const n of R.npcR) {
+        if (!n.home) n.home = { x: n.x, z: n.z, yaw: n.yaw, idle: n.idle };
+        Object.assign(n, n.home); n.ov = null; n.goal = null; n.expr = null; n.keepExpr = 0; n.hide = n.who === pk; n.off = n.hide; n.carry = 0;
+        setExpr(n.rig.objs[0], null, null);
+      }
+      Object.assign(IN, { ov: null, cut: null, cutCam: null, gsit: null, carryB: 0, lock: 0, y: 0, lv: 0, sayQ: null });
+      const D = R.dyn;
+      D.radio.hidden = false; D.radio.mo = M.mul(M.T(0.0, 0.02, 6.62), M.RY(Math.PI / 2));
+      D.mark.hidden = true; D.pile.mo = M.T(2.0, 0, 4.4);
+      const prep = !!PREP[pk];
+      D.kbl.hidden = prep; D.pile.hidden = !prep;
+      FS.ph = 0;
+      if (prep) {
+        const mila = fNpc("mila"); Object.assign(mila, { hide: true, off: true, away: 1 });
+        const helper = pk === "kaua" ? "kf" : "kaua";
+        if (pk === "julie") { npcAt("kf", 2.75, 3.75, yawTo(2.75, 3.75, 1.55, 4.0), "talk2"); npcAt("kaua", 1.55, 4.0, yawTo(1.55, 4.0, 2.75, 3.75), "nervous"); }
+        else npcAt(helper, 2.8, 3.7, yawTo(2.8, 3.7, 0, 1.2), helper === "kaua" ? "nervous" : null);
+      }
+      const hint = { kf: "O Kauã tá ali do lado das coisas, com cara de quem quer contar alguma coisa...", kaua: "O K.F. tá ali perto das coisas. Respira... e conta pra ele.", julie: "O K.F. tá cochichando com o Kauã... o que esses dois tão aprontando?", gabi: "O Diogo guardou lugar no pano verde, lá no fundo.", kauane: "A Ana Lívia e os primos tão no pano preto e rosa, perto da rampa.", manu: "O Lucas tá no pano da turma, com o rádio. Vai lá!" }[pk] || "Olha pra cima!";
+      IN.sayQ = [{ t: 1.2, who: "", line: hint }, { t: 4.4, who: "", line: "F: câmera (fotografa meteoro) · C: muda a câmera · N: próxima música da fita do Vavá" }];
+      ui.festa && ui.festa("on", { i: 0, src: "met" });
+    }
+    function npcAt(who, x, z, yaw, idle) { const n = fNpc(who); if (n && !n.hide) Object.assign(n, { x, z, yaw, idle: idle || null }); }
+    function npcSeat(who) { const n = fNpc(who), s = seatOf(who); if (n && s) Object.assign(n, { x: s.x, z: s.z, yaw: UPZ, idle: "sitg", goal: null, ov: null }); }
+    // gente andando até um ponto (Mila chegando, o K.F. levando o pano, quem vai sentar)
+    function npcGoals(R, dt) {
+      for (const n of R.npcR) {
+        if (n.hide || !n.goal) continue;
+        const dx = n.goal.x - n.x, dz = n.goal.z - n.z, dd = Math.hypot(dx, dz);
+        if (dd < 0.08) { const g = n.goal; n.goal = null; if (g.face) n.yaw = yawTo(n.x, n.z, g.face[0], g.face[1]); if (g.then) g.then(); }
+        else { const sp = Math.min(dd, dt * 1.35); n.x += (dx / dd) * sp; n.z += (dz / dd) * sp; n.yaw = Math.atan2(-dz, dx); n.walkPh = (n.walkPh || 0) + dt * 9; }
+      }
+    }
+    // ---- sentar no pano (o par senta junto, lado a lado) ----
+    function sitDown(key, then) {
+      const s = MSEAT[key], me = FS.pk, side = s.A === me ? -1 : 1;
+      IN.gsit = { k: key, side, t: 0, from: [IN.x, IN.z, IN.yaw] };
+      IN.lock = 1; IN.ov = null;
+      if (then) then();
+    }
+    function standUp() {
+      const G = IN.gsit; if (!G) return;
+      IN.gsit = null; IN.lock = 0; IN.ov = null;
+      const s = MSEAT[G.k]; IN.x = s.c[0] + G.side * MGAP; IN.z = s.c[1] - 1.0; IN.yaw = UPZ;
+      const pw = G.side < 0 ? s.B : s.A, n = fNpc(pw); if (n) { n.ov = null; npcSeat(pw); }
+    }
+    // pose do casal sentado: com o tempo (e as fotos) quem tá do lado B chega mais perto e deita a cabeça no ombro
+    function seatPoses(T, dt) {
+      const G = IN.gsit; if (!G || IN.cut) return;
+      G.t += dt;
+      const s = MSEAT[G.k], couple = G.k !== "turma" && G.k !== "kn";
+      const cl = couple ? FS.close : 0, e = cl * cl * (3 - 2 * cl), g = MGAP - e * 0.08;
+      const xA = s.c[0] - g, xB = s.c[0] + g, z = s.c[1];
+      const pw = G.side < 0 ? s.B : s.A;
+      const mine = G.side < 0 ? [xA, z] : [xB, z], theirs = G.side < 0 ? [xB, z] : [xA, z];
+      // o lado A (esquerda) é quem recebe a cabeça no ombro; B se inclina
+      const poseA = (tt) => SITG(tt, { twist: 0.06 * e, hy: Math.sin(tt * 0.2) * 0.2 * (1 - e) + 0.25 * e, hp: 0.3 - 0.08 * e });
+      const poseB = (tt) => SITG(tt, { lean: -0.2 + 0.1 * e, twist: -0.12 * e, roll: 0.16 * e, hy: Math.sin(tt * 0.23 + 1) * 0.2 * (1 - e) - 0.15 * e, hr: 0.3 * e, hp: 0.3 - 0.12 * e, hF: [-0.3 + 0.12 * e, 0.13 + 0.25 * e, 0.27 - 0.1 * e, 1] });
+      let myPose = G.side < 0 ? poseA(T) : poseB(T);
+      if (FS.view) myPose = CAMP(T);
+      else if (FS.wishing > 0) myPose = WISHP(T);
+      const k = Math.min(1, G.t / 0.7);
+      const px = G.from[0] + (mine[0] - G.from[0]) * k, pz = G.from[1] + (mine[1] - G.from[1]) * k;
+      IN.ov = { x: px, z: pz, yaw: k < 1 ? yawTo(G.from[0], G.from[1], mine[0], mine[1]) * (1 - k) + UPZ * k : UPZ, pose: k < 0.6 ? walkP(T * 9) : myPose };
+      IN.x = px; IN.z = pz; IN.yaw = UPZ;
+      const n = fNpc(pw);
+      if (n && !n.goal && !n.hide) {
+        let p = G.side < 0 ? poseB(T + 3) : poseA(T + 3);
+        if (FS.wishing > 0 && couple) p = WISHP(T + 0.5);
+        n.ov = { x: theirs[0], z: theirs[1], yaw: UPZ, pose: p };
+      }
+    }
+    // ---- pontos de interação: gente (falar), o pano do Kauã, o círculo, a cesta de picolé, sentar ----
+    function metSpots(R) {
+      R.spots = R.spots.filter((s) => s.act === "door");
+      const pk = FS.pk;
+      if (FS.view && !IN.gsit) { R.spots.push({ id: "gv", x: IN.x, z: IN.z, r: 3, act: "gsit", label: "Enter: bater a foto · setas: mirar · F: sair" }); return; }
+      if (IN.gsit) { R.spots.push({ id: "gs", x: IN.x, z: IN.z, r: 3, act: "gsit", label: FS.view ? "Enter: bater a foto · setas: mirar · F: sair" : FS.wish === 1 ? "Fazer um pedido ✨ (Enter) · F: câmera" : FS.ph >= 5 ? "F: câmera · Enter: levantar" : "Enter: levantar" }); return; }
+      if (FS.ph === 1 && pk !== "julie") R.spots.push({ id: "pile", x: 2.0, z: 4.4, r: 1.0, act: "pile", label: "Pegar o pano azul do Kauã", face: [2.0, 4.4] });
+      if (FS.ph === 2 && IN.carryB) R.spots.push({ id: "mark", x: R.KB[0], z: R.KB[1], r: 1.1, act: "mark", label: "Estender o pano aqui" });
+      if (pk === "manu" && FS.ph === 1) R.spots.push({ id: "pops", x: 0.9, z: 6.75, r: 0.9, act: "pops", label: "Pegar os picolés da caixa de isopor", face: [0.9, 6.75] });
+      const own = seatOf(pk);
+      if (own && FS.ph >= 5 && FS.sitOk) R.spots.push({ id: "sit", x: own.x, z: own.z - 0.2, r: 1.0, act: "sit", label: "Sentar no pano" });
+      for (const n of R.npcR) {
+        if (n.hide || n.goal) continue;
+        R.spots.push({ id: "t_" + n.who, npc: 1, x: n.x, z: n.z, r: 0.9, act: "mtalk", who: n.who, label: "Falar com " + (WHO[n.who] || n.who), face: [n.x, n.z] });
+      }
+    }
+    // ---- conversas e o roteiro de cada um ----
+    const Qs = (arr, gap = 2.9) => arr.map(([w, line], k) => ({ t: k ? gap : 0.05, who: w, line }));
+    function qThen(fn, t = 2.9) { (IN.sayQ = IN.sayQ || []).push({ t, who: "", line: "", fn }); }
+    function hintLater(line, t = 2.4) { (IN.sayQ = IN.sayQ || []).push({ t, who: "", line }); }
+    function metTalk(who) {
+      const pk = FS.pk;
+      if (IN.sayQ && IN.sayQ.some((q) => q.who || q.fn)) return true;
+      IN.sayQ = null;
+      // K.F. / Kauã: o Kauã conta que vai chamar a Mila
+      if (FS.ph === 0 && ((pk === "kf" && who === "kaua") || (pk === "kaua" && who === "kf"))) {
+        FS.ph = 0.5;
+        IN.sayQ = Qs([["kaua", "Mano... preciso te contar uma coisa."], ["kf", "Fala, Kauã."], ["kaua", "Eu decidi. Vou chamar a Mila pra ver os meteoros comigo."], ["kf", "Aí sim, garoto! Até que enfim!"], ["kaua", "Mas eu tô nervoso pra caramba. Trouxe um pano, mas nem sei onde estender..."], ["kf", "Relaxa que eu te ajudo. Ali perto da rampa, ó: de frente pro céu. Lugar perfeito."]]);
+        qThen(() => { FS.ph = 1; ui.inside && ui.inside("say", { who: "", line: "Pega o pano azul do Kauã (do lado das coisas) e leva até o círculo amarelo.", mini: 1 }); fNpc(pk === "kf" ? "kaua" : "kf").idle = pk === "kf" ? "nervous" : null; });
+        return true;
+      }
+      // Julie: o K.F. tá em missão secreta
+      if (pk === "julie" && FS.ph === 0 && (who === "kf" || who === "kaua")) {
+        FS.ph = 0.5;
+        IN.sayQ = Qs([["kf", "Oi, Julie! Já vou aí, tô numa missão secreta."], ["kaua", "Shhh! Fala baixo, mano!"], ["julie", "Missão secreta? Hmm... tô de olho em vocês, hein."], ["kf", "Guarda o nosso lugar no pano roxo? Prometo que já volto."], ["julie", "Tá bom. Mas não demora, garoto tubarão."]]);
+        qThen(() => autoPrep());
+        return true;
+      }
+      // K.F.: depois do convite, a Julie
+      if (pk === "kf" && who === "julie" && FS.ph === 4) {
+        FS.ph = 4.5;
+        IN.sayQ = Qs([["julie", "Achei que você não vinha mais, garoto tubarão."], ["kf", "Tava numa missão. O Kauã chamou a Mila!"], ["julie", "Eu vi tudo daqui! Você é um ótimo cupido, sabia?"], ["kf", "Cupido nas horas vagas. Hehe."], ["julie", "Senta aqui. O céu tá começando a pegar fogo."]]);
+        qThen(() => sitDown("kj", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Mira no céu e espera um risco passar!", 1.2); }), 2.6);
+        return true;
+      }
+      // Gabi: o Diogo guardou lugar
+      if (pk === "gabi" && who === "diogo" && FS.ph === 0) {
+        FS.ph = 4.5;
+        IN.sayQ = Qs([["diogo", "Opa, Gabi! Guardei seu lugar, ó. Pano oficial da Raízes."], ["gabi", "Hahaha, tem até as cores do reggae."], ["diogo", "Claro! Verde, amarelo... e o vermelho tá aqui, no coração."], ["gabi", "Hahaha, essa foi péssima."], ["diogo", "Mas funcionou: você riu. Senta aí!"]]);
+        qThen(() => sitDown("gd", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Fotografa um meteoro e faz um pedido!", 1.2); }), 2.6);
+        return true;
+      }
+      // Kauane: aposta com o Cabeça (só amigos!)
+      if (pk === "kauane" && (who === "cabeca" || who === "breno" || who === "analivia") && FS.ph === 0) {
+        FS.ph = 5; FS.sitOk = 1;
+        IN.sayQ = Qs([["cabeca", "E aí, rainha da ladeira. Bora uma aposta?"], ["kauane", "Fala."], ["cabeca", "Quem fotografar três meteoros primeiro ganha. Quem perder paga o açaí."], ["kauane", "Fechou. Pode ir separando o dinheiro."], ["analivia", "Eu sou a juíza! Hihi."]]);
+        qThen(() => { FS.bet = { me: 0, him: 0, next: FS.t + 22 + Math.random() * 8 }; ui.inside && ui.inside("say", { who: "", line: "Aposta: 3 meteoros na foto (F: câmera). Senta no pano se quiser.", mini: 1 }); });
+        return true;
+      }
+      // Manu: entrega de picolé
+      if (pk === "manu" && who === "lucas" && FS.ph === 0) {
+        FS.ph = 0.5;
+        IN.sayQ = Qs([["lucas", "Manu! Me ajuda? Trouxe picolé pra galera, mas não posso largar o rádio."], ["manu", "Deixa comigo! Entrega expressa... de chinelo."], ["lucas", "Hahaha. Tá na caixa de isopor, do lado da cesta."]]);
+        qThen(() => { FS.ph = 1; });
+        return true;
+      }
+      if (pk === "manu" && FS.ph === 2 && MGROUP[who] && MGROUP[who] !== "turma" && !FS.pops[MGROUP[who]]) {
+        const g = MGROUP[who]; FS.pops[g] = 1;
+        const L = { kj: [["julie", "Picolé de uva! Meu preferido. Valeu, Manu!"], ["kf", "Opa! Entrega VIP, hein."]], kb: [["kaua", "V-valeu, Manu."], ["mila", "Que fofa! Obrigada."]], gd: [["diogo", "Aí sim! Serviço de primeira."], ["gabi", "Manu, você é um anjo."]], kn: [["kauane", "Limão? Hmm. Serve."], ["analivia", "Ai, obrigadaaa!"], ["cabeca", "Não tem de chocolate?"], ["kauane", "Pega o que tem, Cabeça."]] }[g];
+        IN.sayQ = Qs(L, 2.6);
+        const left = ["kj", "kb", "gd", "kn"].filter((q) => !FS.pops[q]).length;
+        if (!left) qThen(() => { FS.ph = 3; ui.inside && ui.inside("say", { who: "", line: "Entregou tudo! Volta pro pano da turma: o Lucas guardou seu lugar.", mini: 1 }); }, 2.4);
+        else hintLater(left > 1 ? "Faltam " + left + " grupinhos" : "Falta só 1 grupinho", 2.2);
+        return true;
+      }
+      if (pk === "manu" && who === "lucas" && FS.ph === 3) {
+        FS.ph = 4.5;
+        IN.sayQ = Qs([["lucas", "Valeu, Manu! Senta aqui que agora começa o show."], ["manu", "Quero ver um gigante!"]]);
+        qThen(() => sitDown("turma", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Pega um meteoro e faz um pedido!", 1.2); }), 2.4);
+        return true;
+      }
+      const L = MLINES[who] || ["Olha o céu!"];
+      sayIn(who, L[IN.li++ % L.length], 3.5);
+      return true;
+    }
+    // Julie: o K.F. leva o pano sozinho, o Kauã atrás
+    function autoPrep() {
+      const kf = fNpc("kf"), ka = fNpc("kaua"), D = IN.R.dyn, KB = IN.R.KB;
+      FS.ph = 1;
+      kf.idle = null; ka.idle = null;
+      walkTo("kf", 2.0, 4.0, [2.0, 4.4], () => {
+        kf.carry = 1; D.pile.hidden = false;
+        walkTo("kf", KB[0] - 0.9, KB[1] - 0.6, KB, () => { FS.npcSpread = 1.2; });
+        walkTo("kaua", 2.8, 10.0, KB);
+      });
+    }
+    function spreadDone() {
+      const D = IN.R.dyn;
+      D.kbl.hidden = false; D.mark.hidden = true; D.pile.hidden = true; IN.carryB = 0;
+      const kf = fNpc("kf"); if (kf) kf.carry = 0;
+      FS.ph = 3;
+      const pk = FS.pk;
+      if (pk !== "kaua") npcAt("kaua", 2.8, 10.0, yawTo(2.8, 10.0, 0, 1), "nervous");
+      if (pk !== "kf") { const kf2 = fNpc("kf"); if (kf2) Object.assign(kf2, { x: 1.6, z: 10.6, yaw: yawTo(1.6, 10.6, 2.8, 10.0), idle: null }); }
+      IN.sayQ = Qs([["kaua", "Ficou perfeito... valeu, mano."], ["kf", "Agora é com você. Se travar, fala qualquer bobeira. Se ela rir, já era."], ["kaua", "Bobeira eu sei falar. Isso é fácil."], ["kf", "Ó lá... é ela chegando!"]]);
+      qThen(() => {
+        const mila = fNpc("mila");
+        Object.assign(mila, { hide: false, off: false, away: 0, x: 0.2, z: 0.6, idle: null, expr: "smile" });
+        walkTo("mila", 2.8, 8.9, [2.8, 10.0], () => cutInvite());
+      }, 2.6);
+    }
+    // ---- cena: o Kauã chama a Mila (e conta a piada) ----
+    function cutInvite() {
+      const K0 = [2.8, 10.0], M0 = [2.8, 8.9], s = MSEAT.kb, KA = [s.c[0] - MGAP, s.c[1]], MA2 = [s.c[0] + MGAP, s.c[1]], KFp = [1.6, 10.6];
+      const two = (u) => ({ eye: [s.c[0] + 0.05, 0.98, s.c[1] + 1.75 - u * 0.12], at: [s.c[0], 0.72, s.c[1]], fov: 0.9 });
+      const onM = () => ({ eye: [s.c[0] - 0.25, 0.95, s.c[1] + 1.05], at: [MA2[0], 0.78, s.c[1]], fov: 0.8 });
+      const onK = () => ({ eye: [s.c[0] + 0.3, 0.95, s.c[1] + 1.05], at: [KA[0], 0.78, s.c[1]], fov: 0.8 });
+      const pk = FS.pk;
+      const shots = [
+        { dur: 2.6, who: "mila", text: "Oi, Kauã! Cheguei.", cam: () => ({ eye: [K0[0] + 0.7, 1.65, K0[1] + 0.85], at: [M0[0], 1.45, M0[1]] }) },
+        { dur: 3.0, who: "kaua", text: "M-Mila! Que bom que você veio.", cam: () => ({ eye: [M0[0] + 0.65, 1.62, M0[1] - 0.8], at: [K0[0], 1.5, K0[1]] }) },
+        { dur: 3.6, who: "mila", text: "Você me chamou pra ver estrela cadente... como é que eu ia perder?", cam: () => ({ eye: [K0[0] + 0.7, 1.65, K0[1] + 0.85], at: [M0[0], 1.45, M0[1]] }) },
+        { dur: 4.4, who: "kaua", text: "Eu... estendi um pano ali. Quer ver comigo? Quer dizer, com a gente. Quer dizer... comigo.", cam: () => ({ eye: [M0[0] + 0.65, 1.62, M0[1] - 0.8], at: [K0[0], 1.5, K0[1]] }) },
+        { dur: 2.6, who: "mila", text: "Hihi. Quero sim.", cam: () => ({ eye: [K0[0] + 0.55, 1.6, K0[1] + 0.7], at: [M0[0], 1.5, M0[1]], fov: 0.8 }) },
+        { dur: 3.0, who: "", text: "", cam: (u) => ({ eye: [s.c[0] - 2.4, 1.8 - u * 0.4, s.c[1] - 1.6], at: [s.c[0], 0.6, s.c[1]] }) },
+        { dur: 3.6, who: "kaua", text: "Sabe por que a estrela cadente nunca chega atrasada?", cam: two },
+        { dur: 1.8, who: "mila", text: "Por quê?", cam: onM },
+        { dur: 3.2, who: "kaua", text: "Porque ela chega num piscar de olhos!", cam: onK },
+        { dur: 2.0, who: "", text: "...", cam: onM },
+        { dur: 3.4, who: "mila", text: "Hahahaha! Que piada horrível!", cam: onM },
+        { dur: 2.4, who: "kaua", text: "Mas você riu!", cam: onK },
+        { dur: 3.0, who: "mila", text: "Ri. Hihi... você é bobo, Kauã.", cam: two },
+        { dur: 2.8, who: "kf", text: "(Esse é o meu garoto.)", cam: () => ({ eye: [KFp[0] - 0.8, 1.65, KFp[1] - 0.9], at: [KFp[0], 1.5, KFp[1]], fov: 0.85 }) },
+      ];
+      cutStart(shots, () => {
+        FS.ph = 4;
+        const mila = fNpc("mila"); if (mila) { mila.keepExpr = 1; mila.expr = "smile"; }
+        if (pk !== "kaua") { npcSeat("kaua"); const ka = fNpc("kaua"); ka.expr = "happy"; ka.keepExpr = 1; }
+        npcSeat("mila");
+        if (pk === "kaua") { IN.x = KA[0]; IN.z = KA[1] - 0.6; sitDown("kb", () => { FS.ph = 5; FS.sitOk = 1; FS.close = 0.15; }); hintLater("F: câmera. Pega um meteoro e faz um pedido!", 1.4); }
+        if (pk === "kf") { IN.x = KFp[0]; IN.z = KFp[1]; IN.yaw = yawTo(KFp[0], KFp[1], -4, 11); hintLater("A Julie tá te esperando no pano roxo...", 1.0); }
+        if (pk === "julie") {
+          // a Julie já tava no pano: o K.F. chega e senta do lado
+          IN.x = MSEAT.kj.c[0] + MGAP; IN.z = MSEAT.kj.c[1] - 0.7; IN.yaw = UPZ;
+          sitDown("kj", () => { FS.sitOk = 1; });
+          const kf = fNpc("kf"); kf.x = -2.2; kf.z = 9.6; kf.idle = null;
+          walkTo("kf", MSEAT.kj.c[0] - MGAP, MSEAT.kj.c[1] - 0.05, null, () => {
+            npcSeat("kf");
+            IN.sayQ = Qs([["kf", "Missão cumprida. O Kauã tá lá todo bobo."], ["julie", "Eu vi! Que fofo... e você, hein? Virou cupido agora?"], ["kf", "Cupido nas horas vagas. Hehe."]]);
+            qThen(() => { FS.ph = 5; hintLater("F: câmera. Mira no céu e espera um risco passar!", 0.6); });
+          });
+        }
+        if (pk !== "kf" && pk !== "julie" && pk !== "kaua") npcSeat("kf");
+        if (pk !== "julie") npcSeat("julie");
+      });
+      IN.cut.act = (T, u, i) => {
+        const sit = i >= 5, e5 = i === 5 ? Math.min(1, u * 1.6) : 1;
+        let kp, mp, kx = K0[0], kz = K0[1], mx = M0[0], mz = M0[1], ky = yawTo(K0[0], K0[1], M0[0], M0[1]), my = yawTo(M0[0], M0[1], K0[0], K0[1]);
+        if (!sit) { kp = i === 3 ? NERV(T) : i === 4 ? POSE({ twist: 0.1, hp: 0.05, hF: [0.3, 1.2, 0.22], hB: [0.02, 0.95, -0.27] }) : NERV(T * 0.6); mp = i === 4 ? GIGGLE(T) : POSE({ lean: 0.03, twist: 0.12, hp: 0.04, hy: 0.1, hF: [0.12, 1.0, 0.28], hB: [0.05, 1.0, -0.26] }); }
+        else if (i === 5) {
+          kx = K0[0] + (KA[0] - K0[0]) * e5; kz = K0[1] + (KA[1] - K0[1]) * e5; mx = M0[0] + (MA2[0] - M0[0]) * e5; mz = M0[1] + (MA2[1] - M0[1]) * e5;
+          if (u < 0.6) { ky = yawTo(K0[0], K0[1], KA[0], KA[1]); my = yawTo(M0[0], M0[1], MA2[0], MA2[1]); kp = walkP(T * 9); mp = walkP(T * 9 + 1); } else { ky = my = UPZ; kp = HUGP(T); mp = SITG(T); }
+        } else {
+          kx = KA[0]; kz = KA[1]; mx = MA2[0]; mz = MA2[1]; ky = my = UPZ;
+          kp = i === 6 || i === 8 ? HUGP(T, { hy: 0.5, lean: 0.1, hF: [0.36, 0.55 + (i === 8 ? Math.abs(Math.sin(T * 6)) * 0.08 : 0), 0.1] }) : i === 11 ? HUGP(T, { hy: 0.45, hp: 0.15, lean: 0.05 }) : HUGP(T, { hy: 0.35 });
+          mp = i === 10 ? SITG(T, { lean: -0.1 + Math.abs(Math.sin(T * 9)) * 0.06, hp: 0.1, hy: -0.4, hF: [0.24, 0.66, 0.12] }) : i === 9 ? SITG(T, { hy: -0.5, hp: 0.05 }) : SITG(T, { hy: -0.4, hp: 0.05 });
+        }
+        place2("kaua", kx, kz, ky, kp, i === 1 || i === 3 || i === 7 ? "nervous" : i >= 8 && i !== 9 ? "happy" : null);
+        place2("mila", mx, mz, my, mp, i === 10 || i === 12 ? "happy" : i === 9 ? null : "smile");
+        place2("kf", KFp[0], KFp[1], yawTo(KFp[0], KFp[1], (kx + mx) / 2, (kz + mz) / 2), i === 13 ? POSE({ twist: 0.15, hF: [0.25, 1.2 + Math.sin(T * 6) * 0.05, 0.25], hB: [0.02, 0.95, -0.27] }) : STILL(), i === 13 ? "goofy" : null);
+      };
+    }
+    // ---- cena: o primeiro beijo do K.F. e da Julie: levantam do pano, de frente um pro outro, de perfil contra a cidade ----
+    // as cabeças param encostando de leve (inclinadas pra lados opostos), sem atravessar uma na outra
+    const KISS = { d: 0.2, hpA: -0.42, hpB: 0.36, hr: 0.15, leanA: 0.22, leanB: 0.06, dipA: 0.04, dipB: -0.05 };
+    function kissPose(side, T, e) {
+      const K = KISS, A = side < 0;
+      return POSE({ lean: 0.04 + ((A ? K.leanA : K.leanB) - 0.04) * e, twist: 0, hy: 0, hp: 0.04 + ((A ? K.hpA : K.hpB) - 0.04) * e, hr: K.hr * e, py: 0.94, dip: (A ? K.dipA : K.dipB) * e,
+        hF: A ? [0.04 + 0.28 * e, 0.95 + 0.1 * e, 0.27 - 0.06 * e] : [0.04 + 0.26 * e, 0.95 + 0.52 * e, 0.27 - 0.08 * e],
+        hB: A ? [0.02 + 0.3 * e, 0.95 + 0.1 * e, -0.27 + 0.06 * e] : [0.02 + 0.26 * e, 0.95 + 0.52 * e, -0.27 + 0.08 * e] });
+    }
+    function cutKiss() {
+      const s = MSEAT.kj, cx = s.c[0], cz = s.c[1], KZ = cz + 1.25;
+      FS.ph = 6.5;
+      ui.festa && ui.festa("slow");
+      const front = (u) => ({ eye: [cx, 1.3, cz + 3.0 - u * 0.15], at: [cx, 0.8, cz], fov: 0.8 });
+      const prof = (u) => ({ eye: [cx + 0.03, 1.5, KZ + 1.5 - u * 0.2], at: [cx, 1.8, KZ], fov: 0.5 });
+      const shots = [
+        { dur: 3.0, who: "julie", text: "O que você pediu?", cam: front },
+        { dur: 2.8, who: "kf", text: "Se eu contar, não vale.", cam: () => ({ eye: [cx + 0.45, 1.05, cz + 1.6], at: [cx - MGAP, 0.85, cz], fov: 0.8 }) },
+        { dur: 3.4, who: "julie", text: "Então deixa que eu adivinho...", cam: () => ({ eye: [cx - 0.45, 1.05, cz + 1.6], at: [cx + MGAP, 0.85, cz], fov: 0.8 }) },
+        { dur: 2.8, who: "", text: "", cam: (u) => ({ eye: [cx + 0.2, 1.3, KZ + 2.6], at: [cx, 1.0, KZ - 0.3], fov: 0.95 }) },
+        { dur: 4.6, who: "", text: "", cam: prof },
+        { dur: 4.4, who: "", text: "", on: () => { FS.burst = 4.4; FS.burstAt = { a: Math.PI / 2, p: 0.22 }; }, cam: (u) => ({ eye: [cx + 0.03, 1.6 - u * 0.1, KZ + 1.3 + u * 1.3], at: [cx, 1.72 + u * 0.2, KZ], fov: 0.55 + u * 0.3 }) },
+        { dur: 3.8, who: "kf", text: "...acho que meu pedido acabou de se realizar.", cam: (u) => ({ eye: [cx - 0.05, 1.62, KZ + 1.3 - u * 0.1], at: [cx, 1.72, KZ], fov: 0.62 }) },
+        { dur: 3.0, who: "julie", text: "Bobo. Hihi.", cam: (u) => ({ eye: [cx - 0.05, 1.62, KZ + 1.2 - u * 0.1], at: [cx, 1.72, KZ], fov: 0.62 }) },
+      ];
+      cutStart(shots, () => {
+        FS.ph = 7; FS.close = 1; FS.burstAt = null;
+        const me = FS.pk; IN.x = me === "kf" ? cx - MGAP : cx + MGAP; IN.z = cz;
+        sitDown("kj"); IN.gsit.t = 1;
+        FS.pex = "happy";
+        hintLater("✨ Fim da noite ✨ · fica à vontade (F: câmera · Enter: levantar)", 0.8);
+      });
+      const A0 = [cx - MGAP, cz], B0 = [cx + MGAP, cz], A1 = [cx - 0.5, KZ], B1 = [cx + 0.5, KZ];
+      IN.cut.act = (T, u, i) => {
+        if (i < 3) {
+          place2("kf", A0[0], A0[1], UPZ, SITG(T, { hy: i === 1 ? 0.5 : 0.3, hp: 0.05 }), i === 1 ? "goofy" : null);
+          place2("julie", B0[0], B0[1], UPZ, SITG(T, { hy: -0.45, hp: 0.05, lean: -0.15 }), "smile");
+          return;
+        }
+        if (i === 3) {
+          // ela levanta primeiro e puxa ele pela mão
+          const uj = Math.min(1, u * 1.8), uk = Math.min(1, Math.max(0, u * 1.8 - 0.35));
+          const pj = [B0[0] + (B1[0] - B0[0]) * uj, B0[1] + (B1[1] - B0[1]) * uj], pkk = [A0[0] + (A1[0] - A0[0]) * uk, A0[1] + (A1[1] - A0[1]) * uk];
+          place2("julie", pj[0], pj[1], uj < 1 ? yawTo(B0[0], B0[1], B1[0], B1[1]) : Math.PI, uj < 0.15 ? SITG(T) : uj < 1 ? walkP(T * 9) : POSE({ hp: 0.02, hF: [0.3, 1.1, 0.25], hB: [0.02, 0.95, -0.27] }), "smile");
+          place2("kf", pkk[0], pkk[1], uk < 1 ? yawTo(A0[0], A0[1], A1[0], A1[1]) : 0, uk < 0.15 ? SITG(T, { hy: 0.3 }) : uk < 1 ? walkP(T * 9) : STILL(), "goofy");
+          return;
+        }
+        let e = i === 4 ? Math.min(1, Math.max(0, (u - 0.1) / 0.75)) : 1;
+        e = e * e * (3 - 2 * e);
+        const d = 0.5 - (0.5 - KISS.d) * e, closed = e > 0.6 || i >= 5;
+        const after = i >= 6 ? 0.55 : 1;
+        place2("kf", cx - d - (i >= 6 ? 0.02 : 0), KZ, 0, kissPose(-1, T, e * after), closed ? "happy" : "goofy");
+        place2("julie", cx + d + (i >= 6 ? 0.02 : 0), KZ, Math.PI, kissPose(1, T, e * after), closed ? (i === 7 ? "happy" : "happy") : "smile");
+      };
+    }
+    // ---- o pedido e o fim de cada versão ----
+    function makeWish() {
+      FS.wish = 2; FS.wishing = 3.2; FS.pex = "happy";
+      const pk = FS.pk;
+      ui.inside && ui.inside("say", { who: WHO[pk] || "", line: "(pedido secreto ✨)" });
+      if (pk === "kf" || pk === "julie") { qThen(() => { FS.pex = null; cutKiss(); }, 3.4); return; }
+      const end = {
+        kaua: [["mila", "Fez um pedido?"], ["kaua", "Fiz. Mas se eu contar, não realiza."], ["mila", "Então eu também não conto o meu."], ["mila", "...Mas acho que é parecido com o seu. Hihi."], ["kaua", "S-sério?"]],
+        gabi: [["diogo", "Pediu o quê?"], ["gabi", "Segredo. E você?"], ["diogo", "Que a Raízes toque no Aloha um dia. E que você esteja lá na frente."], ["gabi", "Hahaha, bobo. Vou estar."]],
+        kauane: [["analivia", "Pediu o quê, Kauane?"], ["kauane", "Segredo. Mas envolve uma ladeira e uma manobra nova."], ["cabeca", "Ih, lá vem."], ["breno", "Hahaha! Essa eu quero ver."]],
+        manu: [["lucas", "Pediu o quê, Manu?"], ["manu", "Se eu falar não vale! ...Mas tem luzinha. E rodinha."], ["lucas", "Hahaha! Patins novos?"], ["manu", "Eu não falei nada!"]],
+      }[pk] || [];
+      qThen(() => {
+        FS.pex = pk === "kauane" || pk === "manu" ? null : "happy";
+        if (pk === "kaua" || pk === "gabi") ui.festa && ui.festa("slow");
+        IN.sayQ = Qs(end);
+        qThen(() => {
+          FS.ph = 7; if (pk === "kaua" || pk === "gabi") FS.closeT = 1;
+          hintLater("✨ Fim da noite ✨ · fica à vontade" + (IN.gsit ? " (F: câmera · Enter: levantar)" : " (F: câmera)"), 0.4);
+        });
+      }, 3.4);
+    }
+    // ---- câmera digital apontada pro céu: F liga/desliga, setas miram, Enter/Espaço bate a foto ----
+    function metView(on) {
+      if (on && !FS.view) { FS.view = { a: IN.gsit ? UPZ : IN.yaw, p: 0.62, dry: 0 }; IN.lock = 1; ui.media && ui.media("met-view", { on: true }); }
+      else if (!on && FS.view) { FS.view = null; IN.lock = IN.gsit ? 1 : 0; IN.cutCam = null; ui.media && ui.media("met-view", { on: false }); }
+    }
+    function metShoot() {
+      if (FS.t - (FS.lastShot || -9) < 0.6) return true;
+      FS.lastShot = FS.t;
+      const hit = metInView(), ok = !!hit;
+      if (hit) hit.shot = 1;
+      FS.shots++;
+      ui.media && ui.media("met-shot", { ok });
+      if (!ok) { ui.inside && ui.inside("say", { who: "", line: "Só estrela... espera um risco passar e aperta de novo!", mini: 1 }); return true; }
+      FS.good++;
+      FS.close = Math.min(1, FS.close + 0.25);
+      const pk = FS.pk;
+      if (FS.bet) {
+        FS.bet.me++;
+        ui.inside && ui.inside("say", { who: "", line: "📸 Meteoro! Kauane " + FS.bet.me + " × " + FS.bet.him + " Cabeça", mini: 1 });
+        if (FS.bet.me >= 3) betEnd(true);
+        return true;
+      }
+      ui.inside && ui.inside("say", { who: "", line: "📸 Pegou um meteoro! (" + FS.good + ")", mini: 1 });
+      if (FS.ph === 5 && !FS.wish && (IN.gsit || pk === "kauane")) {
+        FS.wish = 1;
+        setTimeout(() => { if (FS && FS.view) metView(false); }, 700);
+        hintLater(pk === "kf" ? "A Julie tá olhando pra você... faz um pedido! (Enter)" : pk === "julie" ? "O K.F. tá olhando pra você... faz um pedido! (Enter)" : pk === "kaua" ? "A Mila tá sorrindo pra você... faz um pedido! (Enter)" : "Faz um pedido! (Enter)", 0.9);
+      }
+      return true;
+    }
+    function betEnd(win) {
+      const B = FS.bet; FS.bet = null; FS.wish = 1;
+      metView(false);
+      IN.sayQ = Qs(win ? [["analivia", "E a vencedora é... Kauane!"], ["cabeca", "Ah, não! Era minha vez de ganhar alguma coisa!"], ["kauane", "Açaí com granola, hein. Capricha."], ["cabeca", "Tá bom, tá bom. Amigos?"], ["kauane", "Amigos. Agora quieto que eu vou fazer um pedido."]] : [["cabeca", "TRÊS! Ganhei! Finalmente ganhei uma!"], ["kauane", "Sorte de principiante."], ["analivia", "Foi justo, Kauane. Hihi."], ["kauane", "Tá. Eu pago o açaí. Mas agora quieto que eu vou fazer um pedido."]], 2.8);
+      const cab = fNpc("cabeca"); if (cab) { cab.expr = "happy"; cab.keepExpr = 1; }
+      hintLater("Faz um pedido! (Enter)", 2.6);
+    }
+    function metAct(s) {
+      const pk = FS.pk;
+      if (FS.wish === 1 && (IN.gsit || pk === "kauane") && !(IN.sayQ && IN.sayQ.some((q) => q.who || q.fn))) return makeWish(), true;
+      if (!s) return false;
+      if (s.act === "gsit") { if (FS.wishing > 0 || (IN.sayQ && IN.sayQ.some((q) => q.fn))) return true; standUp(); return true; }
+      if (s.act === "mtalk") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); return metTalk(s.who); }
+      if (s.act === "pile") { IN.carryB = 1; FS.ph = 2; IN.R.dyn.mark.hidden = false; const h = fNpc(pk === "kf" ? "kaua" : "kf"); if (h) walkTo(h.who, 2.8, 9.6, IN.R.KB, () => (h.idle = pk === "kf" ? "nervous" : null)); ui.inside && ui.inside("say", { who: "", line: "Leva até o círculo amarelo perto da rampa", mini: 1 }); return true; }
+      if (s.act === "mark") { FS.spread = 1.3; IN.lock = 1; IN.yaw = yawTo(IN.x, IN.z, IN.R.KB[0], IN.R.KB[1]); return true; }
+      if (s.act === "pops") { FS.ph = 2; FS.pops = {}; sayIn("manu", "Uva, limão, morango e chocolate... ops, chocolate já era.", 3); hintLater("Entrega pros 4 grupinhos (fala com alguém de cada pano)", 3.2); return true; }
+      if (s.act === "sit") { const own = seatOf(pk); sitDown(own.k); return true; }
+      return false;
+    }
+    // teclas: F câmera, C ângulo
+    function metKey(k) {
+      if (!FS || !FS.met || IN.cut) return;
+      const say1 = (line) => ui.inside && ui.inside("say", { who: "", line, mini: 1 });
+      if (k === "photo") { if (FS.wishing > 0 || FS.spread > 0 || IN.carryB) return; metView(!FS.view); return; }
+      if (k === "cam") { if (FS.view) return; FS.cam = ((FS.cam || 0) + 1) % 4; say1("Câmera: " + ["atrás", "olhando o céu", "de frente", "de cima"][FS.cam]); }
+    }
+    function metFrame(R, D, dt, t) {
+      if (!FS || !FS.met) return;
+      const pkNow = pkey();
+      if (pkNow !== FS.pk && !IN.cut) { metView(false); metEnter(R); }
+      FS.t += dt; FS.B += (dt * FS.bpm) / 60;
+      npcGoals(R, dt);
+      metSky(D, dt);
+      // apostando com o Cabeça: ele também vai pegando os dele
+      if (FS.bet && FS.t > FS.bet.next) {
+        FS.bet.him++; FS.bet.next = FS.t + 24 + Math.random() * 14;
+        sayIn("cabeca", FS.bet.him >= 3 ? "TRÊS!" : ["Peguei um! Um a zero pra mim... ou sei lá quanto.", "Mais um! Tá ficando difícil pra você, hein!"][FS.bet.him - 1] || "Peguei!", 2.6);
+        if (FS.bet.him >= 3) betEnd(false);
+      }
+      // estendendo o pano: agacha e abre
+      if (FS.spread > 0) {
+        FS.spread -= dt;
+        const k = Math.sin(Math.min(1, 1 - FS.spread / 1.3) * Math.PI);
+        IN.ov = { x: IN.x, z: IN.z, yaw: IN.yaw, pose: POSE({ lean: 0.2 + 0.5 * k, hp: 0.3 + 0.3 * k, py: 0.94 - 0.32 * k, stand: k > 0.05 ? 0 : 1, hF: [0.42, 0.9 - 0.55 * k, 0.25], hB: [0.42, 0.9 - 0.55 * k, -0.25], fxF: 0.12 * k }) };
+        if (FS.spread <= 0) { IN.ov = null; IN.lock = 0; spreadDone(); }
+      }
+      if (FS.npcSpread > 0) {
+        FS.npcSpread -= dt;
+        const kf = fNpc("kf"), k = Math.sin(Math.min(1, 1 - FS.npcSpread / 1.2) * Math.PI);
+        if (kf) kf.ov = { x: kf.x, z: kf.z, yaw: kf.yaw, pose: POSE({ lean: 0.2 + 0.5 * k, hp: 0.3 + 0.3 * k, py: 0.94 - 0.32 * k, stand: k > 0.05 ? 0 : 1, hF: [0.42, 0.9 - 0.55 * k, 0.25], hB: [0.42, 0.9 - 0.55 * k, -0.25], fxF: 0.12 * k }) };
+        if (FS.npcSpread <= 0) { if (kf) kf.ov = null; spreadDone(); }
+      }
+      // o pano do Kauã na mão (de quem estiver carregando)
+      const holder = IN.carryB ? { r: rig, l: look } : (() => { const n = fNpc("kf"); return n && n.carry ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })();
+      if (holder) { const a = handOf(holder.r, holder.l, "F"), b = handOf(holder.r, holder.l, "B"); if (a && b) D.pile.mo = M.T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.16, (a[2] + b[2]) / 2); }
+      // pedido de olhos fechados
+      if (FS.wishing > 0) { FS.wishing -= dt; if (FS.wishing <= 0) FS.pex = FS.pk === "kf" || FS.pk === "julie" ? FS.pex : null; }
+      // chegando mais perto com o tempo (casal sentado)
+      if (IN.gsit && FS.ph >= 5 && FS.ph < 6.5) FS.close = Math.min(FS.closeT ? 1 : 0.75, FS.close + dt / 70);
+      if (FS.closeT) FS.close = Math.min(1, FS.close + dt / 3);
+      for (const n of R.npcR) { if (n.hide) continue; setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr); }
+      rig.objs[0].hidden = !!FS.view;
+      if (IN.cut) { cutTick(dt); return; }
+      if (!IN.gsit && !(FS.spread > 0)) IN.ov = null;
+      seatPoses(t, dt);
+      if (!IN.gsit && FS.view && !(FS.spread > 0)) IN.ov = { x: IN.x, z: IN.z, yaw: IN.yaw, pose: POSE({ lean: -0.04, hp: -0.4, hF: [0.3, 1.5, 0.07], hB: [0.3, 1.5, -0.07] }) };
+      setExpr(rig.objs[0], look.face, FS.pex || null);
+      metSpots(R);
+      // câmera digital: mira com as setas
+      if (FS.view) {
+        const V2 = FS.view;
+        V2.a += ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * dt * 1.1;
+        V2.p = Math.max(0.12, Math.min(1.35, V2.p + ((keys.up ? 1 : 0) - (keys.down ? 1 : 0)) * dt * 0.8));
+        const eye = [IN.x, 1.0 + (IN.gsit ? 0 : 0.55), IN.z], f = metDir(V2.a, V2.p);
+        IN.cutCam = { eye, at: V.add(eye, V.mul(f, 10)), fov: 0.85 };
+      }
+    }
+    // câmera do jogo lá fora: sentado, olha o céu; C troca o ângulo
+    function metCam(px, pz, yaw, eye, at) {
+      const fx = Math.cos(yaw), fz = -Math.sin(yaw), cm = FS ? FS.cam || 0 : 0;
+      if (cm === 1) return { eye: [px - fx * 1.3 + 0.5, 0.55, pz - fz * 1.3], at: [px + fx * 4, 4.2, pz + fz * 4], fov: 1.2 };
+      if (cm === 2) return { eye: [px + fx * 2.3, 1.2, pz + fz * 2.3], at: [px, 0.85, pz], fov: 1.0 };
+      if (cm === 3) return { eye: [px * 0.6, 8.5, pz - 6.5], at: [px, 0.2, pz + 1.5], fov: 1.0 };
+      if (IN.gsit) return { eye: [px - fx * 2.1 + 0.45, 1.3, pz - fz * 2.1], at: [px + fx * 4, 3.0, pz + fz * 4], fov: 1.1 };
+      return { eye, at, fov: 1.08 };
+    }
     function inFrame(dt, t) {
       const R = IN.R;
       IN.t += dt;
-      const walk = S.running && !IN.hold && !IN.sit && IN.change == null && !IN.lounge && !IN.cut && !IN.battle && !IN.pair;
+      const walk = S.running && !IN.hold && !IN.sit && IN.change == null && !IN.lounge && !IN.cut && !IN.battle && !IN.pair && !IN.lock;
       if (IN.dancing && (keys.up || keys.down) && !IN.battle) IN.dancing = null;
       IN.spinY = IN.dancing && IN.dancing.k === 23 ? (IN.spinY || 0) + dt * 7 : IN.dancing && IN.dancing.k === 24 ? (IN.spinY || 0) + dt * 2.2 : 0;
       let mv = 0;
@@ -1574,10 +2100,11 @@ const STREET = (() => {
       if (IN.carry && !IN.sit && !(IN.hold && IN.spot && IN.spot.act === "dig")) { tp.hF = IN.carry.fmt === "cd" ? [0.04, 1.0, 0.3] : [0.04, 0.88, 0.3]; tp.twist = 0; }
       if (IN.anim || IN.needle) { tp = POSE({ lean: 0.2, hp: 0.36, hF: [0.5, 1.0 + Math.sin(t * 2) * 0.02, 0.08], hB: [0.1, 0.95, -0.27] }); if (IN.anim && IN.anim.t < 1.4) { const w = IN.anim.kind === "cd" ? 0.075 : 0.16; tp.hF = [0.5, 1.12, w]; tp.hB = [0.5, 1.1, -w]; } }
       if ((IN.cone || IN.pop || IN.cup) && !IN.sit && !IN.anim && !IN.lounge && !IN.dancing) tp.hF = [0.3, 1.22, 0.2];
+      if (IN.carryB) { tp.hF = [0.36, 1.0, 0.2]; tp.hB = [0.36, 1.0, -0.2]; tp.twist = 0; }
       if (IN.snack > 0) tp.hF = IN.snack > 1.1 ? [0.22, 1.55, 0.06] : [0.3, 1.2, 0.2];
       IN.pose = ART.lerpPose(IN.pose, tp, Math.min(1, dt * 10));
       for (const k of ["stand", "walk", "hr", "roll"]) IN.pose[k] = tp[k];
-      if (IN.ov) { px = IN.ov.x; pz = IN.ov.z; yaw = IN.ov.yaw; IN.pose = ART.lerpPose(IN.pose, IN.ov.pose, Math.min(1, dt * 12)); }
+      if (IN.ov) { px = IN.ov.x; pz = IN.ov.z; yaw = IN.ov.yaw; IN.pose = ART.lerpPose(IN.pose, IN.ov.pose, Math.min(1, dt * 12)); IN.pose.stand = IN.ov.pose.stand; IN.pose.walk = IN.ov.pose.walk; }
       const sk = look.skates ? Math.PI / 2 : 0;
       rig.pose(M.mul(M.T(px, (look.skates ? 0 : -0.1) + (IN.y || 0), pz), M.RY(yaw + sk + (IN.spinY || 0))), IN.pose);
       rig.board.hidden = true;
@@ -1603,6 +2130,9 @@ const STREET = (() => {
         else if (n.idle === "slowB") p = SLOW_B(t, 0);
         else if (n.idle === "cheer") { const b = FS ? FS.B : t * 2; p = POSE({ py: 0.94, lean: -0.02, hp: -0.08, twist: Math.sin(b * Math.PI) * 0.1, hF: [0.25, 1.7 + Math.abs(Math.sin(b * Math.PI * 2 + n.ph)) * 0.25, 0.2], hB: [0.25, 1.6 + Math.abs(Math.sin(b * Math.PI * 2 + n.ph + 1)) * 0.25, -0.2] }); }
         else if (n.idle === "bar") p = POSE({ lean: 0.2, hp: 0.15, hy: Math.sin(t * 0.5) * 0.3, hF: [0.42 + Math.sin(t * 3) * 0.08, 1.0, 0.12 + Math.cos(t * 3) * 0.08], hB: [0.4, 1.0, -0.22] });
+        else if (n.idle === "sitg") p = SITG(t + n.ph, { hy: Math.sin(t * 0.21 + n.ph) * 0.35, hp: 0.3 + Math.sin(t * 0.17 + n.ph * 2) * 0.1 });
+        else if (n.idle === "hug") p = HUGP(t + n.ph, { hy: Math.sin(t * 0.3 + n.ph) * 0.3 });
+        else if (n.idle === "nervous") p = NERV(t + n.ph);
         else if (n.dance != null) p = CHARS.dance(n.dance, (FS ? FS.B : t * 2) + (n.boff || 0), n.amp || 1);
         else p = POSE({ lean: 0.04 + Math.sin(t * 1.1 + n.ph) * 0.02, twist: 0.1, hy: -0.3 + Math.sin(t * 0.6 + n.ph) * 0.2, hp: 0.12, hF: [0.06, 1.0, 0.2], hB: [0.02, 0.92, -0.25] });
         if (FS && FS.react && !n.goal && !n.ov && n.who === "gabi") p = SURPRISE(t);
@@ -1616,7 +2146,7 @@ const STREET = (() => {
             hF: up ? [0.2, 1.78, 0.34] : [0.06, 0.98, 0.3], hB: [0.04, 0.98, -0.3], lf: Math.max(0, Math.sin(b)) * 0.05, lb: Math.max(0, -Math.sin(b)) * 0.05 });
         }
         if (n.julie && IN.cone && IN.cone.julie && !talking) p.hF = [0.28, 1.2, 0.2];
-        if (!dance && (near || talking) && n.idle !== "play" && n.idle !== "browse" && n.idle !== "seat") p.hy = Math.max(-1, Math.min(1, -(Math.atan2(-(IN.z - n.z), IN.x - n.x) - n.yaw)));
+        if (!dance && (near || talking) && n.idle !== "play" && n.idle !== "browse" && n.idle !== "seat" && (!/^sitg|hug/.test(n.idle || "") || talking)) p.hy = Math.max(-1, Math.min(1, -(Math.atan2(-(IN.z - n.z), IN.x - n.x) - n.yaw)));
         if (n.ov) { n.x = n.ov.x; n.z = n.ov.z; n.yaw = n.ov.yaw; p = n.ov.pose; }
         if ((n.dance != null || /^slow|dj|rail/.test(n.idle || "")) && !talking && !n.ov) { /* dançando: não vira pra olhar */ } else if (!n.ov && (near || talking) && !dance && n.idle !== "play" && n.idle !== "browse" && n.idle !== "seat" && R.id === "festa") p.hy = Math.max(-1, Math.min(1, -(Math.atan2(-(IN.z - n.z), IN.x - n.x) - n.yaw)));
         n.pose = n.pose ? ART.lerpPose(n.pose, p, Math.min(1, dt * 8)) : p;
@@ -1630,6 +2160,8 @@ const STREET = (() => {
       if (R.id === "sorveteria") iceFrame(R, D);
       if (R.id === "discos") { discosFrame(R, D, dt, t, fx, fz, px, pz, yaw); discoFx(R, D, dt, t); }
       if (R.id === "festa") festaFrame(R, D, dt, t);
+      if (R.id === "meteoros") metFrame(R, D, dt, t);
+      IN.tLast = t;
       // câmera: atrás e acima; quando mexe em alguma coisa, chega perto por cima do ombro
       let eye, at;
       const sx = -fz, sz = fx;
@@ -1655,6 +2187,7 @@ const STREET = (() => {
         if (IN.battle) { eye = [0.4, 3.9, 4.4]; at = [0, 0.9, 8.4]; }
         if (IN.pair && IN.pair.cx != null) { const P = IN.pair, hx = Math.cos(P.h), hz = -Math.sin(P.h); eye = [P.cx - hx * 3.0, 2.5, P.cz - hz * 3.0]; at = [P.cx + hx * 0.6, 1.2, P.cz + hz * 0.6]; }
       }
+      if (R.id === "meteoros" && !IN.cutCam) { const c = metCam(px, pz, yaw, eye, at); eye = c.eye; at = c.at; IN.cam.fov = c.fov; }
       if (IN.cutCam) { IN.cam.eye = IN.cutCam.eye.slice(); IN.cam.at = IN.cutCam.at.slice(); IN.cam.fov = IN.cutCam.fov || 0.95; }
       else {
       if (IN.t < 0.05) { IN.cam.eye = eye.slice(); IN.cam.at = at.slice(); }
@@ -3720,7 +4253,7 @@ const STREET = (() => {
     function snap() {
       const prev = LOWS[lowIdx];
       Rn.size(Math.max(prev, 720));
-      render(0);
+      if (IN) inFrame(0, IN.tLast || 0); else render(0);
       const url = canvas.toDataURL("image/png");
       const withJ = julie.state === "pose" && julie.posed;
       if (withJ && PH && PH.view === "selfie") { jSelfies++; try { localStorage.setItem("plaza-selfies-julie", jSelfies); } catch (e) {} }
