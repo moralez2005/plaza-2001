@@ -1,58 +1,47 @@
-# PLAZA 2001
+# neo4j-loja-virtual
 
-Jogo de skate 3D low-poly, com cara de PS2, numa cidade do interior. A turma (K.F., Manu, Kauã,
-Gabi, Kauane e a Julie) anda pela pista, pela cidade e pela ladeira. Tem missões dos moradores,
-desafios de cada skatista e a história do K.F. com a Julie. Dá pra entrar na lan house e na loja
-de discos a pé. Tem também câmera digital, filmadora e a rádio de cada skatista.
+Banco de dados em grafos de uma **loja virtual**, feito em Neo4j para um trabalho acadêmico sobre bancos de dados orientados a grafos.
 
-## Jogar
+O banco tem milhares de nós e relacionamentos: clientes, pedidos, produtos, categorias, marcas, fornecedores, cidades, cupons e avaliações.
 
-Precisa do [Node.js](https://nodejs.org) instalado. Na pasta do projeto:
+## Arquivos
 
-```
-npm run dev
-```
+| Arquivo | O que faz |
+|---|---|
+| `loja-virtual.cypher` | Cria o banco inteiro: restrições, catálogo, clientes, pedidos, itens, cupons, avaliações e indicações |
+| `consultas-demo.cypher` | 10 consultas prontas para explorar o banco (recomendações, faturamento, rede de indicações etc.) |
 
-Depois abra **http://localhost:3000** no navegador. Abrir o `index.html` direto (dando dois
-cliques) também funciona, mas aí a rádio e os discos não tocam, porque o YouTube só toca por
-`http://`.
-
-## Como o projeto é organizado
+## Modelo de dados
 
 ```
-src/            código do jogo (um arquivo pra cada parte)
-  page.html     a página: menus, HUD, telas da loja e da lan
-  engine2.js    motor 3D (WebGL 1, contorno preto, sombra em faixas)
-  art.js        atlas de grafites, placas e letreiros
-  chars.js      personagens: corpo, roupas, cabelos, rostos, poses
-  city.js       a cidade: ruas, prédios, ladeira, estação, feira
-  level.js      a pista e o que junta tudo
-  game.js       física do skate, manobras, missões, história, NPCs, lojas por dentro
-  inside.js     a loja de discos e a lan house por dentro
-  radio.js      rádio dos skatistas e os discos da loja (YouTube)
-  music.js      trilha sintetizada (quando não tem rádio)
-  discman.js    o discman 3D do canto da tela
-build.js        junta tudo de src/ no index.html
-server.js       servidor local simples (porta 3000)
-index.html      o jogo pronto (gerado pelo build)
+(Cliente)-[:COMPROU]->(Pedido)-[:CONTEM]->(Produto)-[:PERTENCE_A]->(Categoria)
+(Produto)-[:DA_MARCA]->(Marca)
+(Produto)-[:FORNECIDO_POR]->(Fornecedor)
+(Cliente)-[:MORA_EM]->(Cidade)-[:EM]->(Estado)
+(Cliente)-[:AVALIOU {nota, comentario}]->(Produto)
+(Pedido)-[:USOU_CUPOM]->(Cupom)
+(Cliente)-[:INDICOU]->(Cliente)
 ```
 
-Pra mudar o jogo: edite os arquivos de `src/` e rode `npm run build` (ou `npm run dev`).
+## Como rodar
 
-## Discos da loja
+1. Crie uma conta gratuita em [console.neo4j.io](https://console.neo4j.io) e uma instância **AuraDB Free**.
+2. Abra a ferramenta **Query** (em português: **Consulta**).
+3. Cole o conteúdo de `loja-virtual.cypher` e execute. Os comandos são separados por `;`.
+4. Se só o primeiro comando rodar, execute um bloco de cada vez, na ordem do arquivo.
+5. Teste as consultas de `consultas-demo.cypher`.
 
-Os discos ficam em `src/radio.js`, na lista `ALBUNS`. Cada um tem artista, título, ano, a capa
-(foto) e as faixas. Um disco toca de um destes jeitos: por uma playlist oficial do álbum (`pl`),
-por um vídeo só com o álbum inteiro (`um`, com o segundo em que cada faixa começa) ou por um
-vídeo pra cada faixa (`id` na faixa). Um disco sem nenhum desses aparece na loja, mas avisa
-que ainda está sem som. Com `auto: 1`, os nomes das faixas vêm do próprio YouTube quando o disco
-ganha uma playlist.
+## Exemplo
 
-`fmt` diz se é vinil (`["lp"]`), CD (`["cd"]`) ou os dois. Os discos com `parede: 1` ficam na
-parede da loja; os outros vinis vão pras gôndolas e os CDs, pra estante.
+Quais produtos a Ana comprou?
 
-## Controles
+```cypher
+MATCH (c:Cliente {nome: 'Ana'})-[:COMPROU]->(:Pedido)-[:CONTEM]->(p:Produto)
+RETURN p.nome
+```
 
-Setas ou WASD movem. Espaço segura e solta o ollie. J faz flip, K faz grind, L faz grab e E solta
-o especial. C troca a câmera, F abre a câmera digital, R liga a filmadora e Enter aceita missões.
-Dentro das lojas: as setas andam, Enter mexe nas coisas e F põe o fone nas cabines.
+## Observações
+
+- Os dados são fictícios e gerados por fórmulas, então o resultado é sempre o mesmo.
+- O plano gratuito do Aura aceita até 200 mil nós e 400 mil relacionamentos, e este banco usa uma pequena parte disso.
+- Para recomeçar do zero, rode `MATCH (n) DETACH DELETE n;` (apaga tudo).
