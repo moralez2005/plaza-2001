@@ -18,6 +18,7 @@ const CHARS = (() => {
   FACE.lucas = [0, 2048];
   FACE.mila = [512, 2048];
   FACE.diogo = [1024, 2048]; FACE.breno = [1280, 2048]; FACE.cabeca = [1536, 2048]; FACE.analivia = [1792, 2048];
+  FACE.betao = [1536, 2432, 128];
   for (let i = 0; i < 28; i++) FACE["fx" + i] = [(i % 16) * 128, 2304 + Math.floor(i / 16) * 128, 128];
   const SPR = { cloud: R(1920, 256, 128, 128), dollar: R(1920, 384, 128, 128), checker: R(1024, 960, 64, 64), cat: R(1088, 960, 64, 64), nerd: R(512, 1920, 128, 128), shark: R(1536, 256, 128, 384), lion: R(1664, 256, 128, 384), crown: R(1792, 256, 128, 384), eq: R(256, 2048, 256, 128), reggae: R(768, 2048, 128, 128), num: R(896, 2048, 128, 128), hib: R(768, 2176, 128, 128), star: R(896, 2176, 128, 128) };
 
@@ -143,6 +144,15 @@ const CHARS = (() => {
     shoe: 0xfafafa, shoeToe: 0xfafafa, sole: 0xf4f1ea, lace: 0xfafafa, sleeve: "short", shells: 0xf6efe0, collarShades: true, hoop: 0xe8c860, tee: "loose",
     len: { thigh: 0.5, shin: 0.5, torso: 0.5, up: 0.31, fore: 0.29 }, headScale: 0.92, shoulder: 1.06, pantsR: 0.85, flare: 0.2,
     npc: { mouth: "smile", brow: 0x5a3a20, iris: "#5a7a4a", blush: 0 }, idle: "calm",
+  };
+  // Betão: primo do Diogo, 25 anos, dono da garagem onde a Raízes ensaia. Loiro de cabelo comprido repartido no meio,
+  // cavanhaque, camisa xadrez aberta por cima da regata, bermuda jeans e chinelo: o mesmo jeito desencanado do Diogo
+  LOOKS.betao = {
+    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xe2c070, hairStyle: "long", part: "center", top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
+    pants: 0x5a7aa8, bermuda: true, socks: 0xe8b894, chinelo: 0x2a2a30, strap: 0xffd23f, shoe: 0x2a2a30, shoeToe: 0x2a2a30, sole: 0x2a2a30, lace: 0x2a2a30,
+    tee: "loose", sleeve: "short", rasta: true, flare: 0.2, pantsR: 0.95,
+    len: { thigh: 0.51, shin: 0.51, torso: 0.52, up: 0.32, fore: 0.3 }, headScale: 0.92, shoulder: 1.12,
+    npc: { mouth: "smile", brow: 0xb8903a, iris: "#4a6a8a", blush: 0.08, mustache: 0xc89a48, goatee: 0xc89a48 }, idle: "calm",
   };
   // Ana Lívia: amiga da Kauane, estilo parecido mas de patricinha. Loira, olhos verdes, óculos de aro fino, jaqueta
   // felpuda rosa-bebê, blusinha branca, jeans claro boca de sino e tênis branco de plataforma
@@ -556,6 +566,7 @@ const CHARS = (() => {
       else { g.moveTo(X + 104, my - 10); g.quadraticCurveTo(X + 128, my + 8, X + 152, my - 10); }
       g.stroke();
       if (o.mustache) { g.fillStyle = "#" + o.mustache.toString(16).padStart(6, "0"); g.beginPath(); g.moveTo(X + 96, my - 10); g.quadraticCurveTo(X + 112, my - 30, X + 128, my - 20); g.quadraticCurveTo(X + 144, my - 30, X + 160, my - 10); g.quadraticCurveTo(X + 128, my - 16, X + 96, my - 10); g.fill(); }
+      if (o.goatee) { g.fillStyle = "#" + o.goatee.toString(16).padStart(6, "0"); g.globalAlpha = 0.92; g.beginPath(); g.moveTo(X + 110, my + 10); g.quadraticCurveTo(X + 112, my + 46, X + 128, my + 52); g.quadraticCurveTo(X + 144, my + 46, X + 146, my + 10); g.quadraticCurveTo(X + 128, my + 20, X + 110, my + 10); g.fill(); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X + 128 + sd * 30, my - 12); g.quadraticCurveTo(X + 128 + sd * 34, my + 8, X + 128 + sd * 20, my + 16); g.lineTo(X + 128 + sd * 16, my + 12); g.quadraticCurveTo(X + 128 + sd * 26, my + 2, X + 128 + sd * 24, my - 10); g.fill(); } g.globalAlpha = 1; }
       if (o.beard) { g.fillStyle = "#" + o.beard.toString(16).padStart(6, "0"); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(X + 70, my - 30); g.quadraticCurveTo(X + 80, my + 50, X + 128, my + 56); g.quadraticCurveTo(X + 176, my + 50, X + 186, my - 30); g.quadraticCurveTo(X + 170, my + 18, X + 128, my + 20); g.quadraticCurveTo(X + 86, my + 18, X + 70, my - 30); g.fill(); g.globalAlpha = 1; }
       if (o.glasses) { g.strokeStyle = "#" + o.glasses.toString(16).padStart(6, "0"); g.lineWidth = 7; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(ex(sd), ey, 34, 28, 0, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(ex(-1) + 34, ey - 4); g.lineTo(ex(1) - 34, ey - 4); g.stroke(); }
     } else {
@@ -577,7 +588,7 @@ const CHARS = (() => {
   // happy: olhos fechados rindo; goofy: sorriso bobo; nervous: olho arregalado, boca tremida e gotinha de suor;
   // smile: olhar suave e sorriso; surprise: boca em "o"; sing: olhos fechados e boca aberta (curtindo a música)
   const EXPR_LIST = { kf: ["goofy", "happy"], julie: ["happy", "smile"], kaua: ["nervous", "happy"], mila: ["smile", "happy"], gabi: ["happy", "surprise"], kauane: ["happy", "surprise"],
-    diogo: ["happy"], cabeca: ["happy"], breno: ["happy"], analivia: ["happy"], lucas: ["happy"] };
+    diogo: ["happy"], cabeca: ["happy"], breno: ["happy"], analivia: ["happy"], lucas: ["happy"], betao: ["happy"] };
   const EXPR = {};
   {
     let k = 0;

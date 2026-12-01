@@ -22,6 +22,7 @@ const INSIDE = (() => {
     neonD: RR(0, 896, 512, 64), semana: RR(512, 896, 256, 64), neonL: RR(768, 896, 256, 64),
     tags: Array.from({ length: 8 }, (_, i) => RR(i * 128 + 2, 962, 124, 60)),
     fNeon: RR(0, 1024, 1024, 192), fBar: RR(1024, 1024, 512, 256), fDJ: RR(1536, 1024, 512, 128), fSnack: RR(1536, 1152, 512, 64), fWelcome: RR(1536, 1216, 512, 64),
+    gBanner: RR(0, 1300, 1024, 160), gShow: RR(1024, 1300, 256, 360), gSkate: RR(1280, 1300, 256, 360), gSet: RR(1536, 1300, 256, 360),
     sMenu: RR(1024, 832, 512, 192), sNeon: RR(1536, 832, 512, 64), sPicole: RR(1536, 896, 512, 64), sSabor: RR(1536, 960, 512, 64),
   };
   const FONT = (px, w = 900) => `${w} ${px}px Rubik, "Arial Black", Arial, sans-serif`;
@@ -214,6 +215,38 @@ const INSIDE = (() => {
     { const [x, y, w, h] = P(T.fDJ); g.fillStyle = "#14121c"; g.fillRect(x, y, w, h); sign(g, x, y, w, h, "DJ LUSKINHA", null, "#f0ecff", 70, "#8c5cff"); }
     { const [x, y, w, h] = P(T.fSnack); sign(g, x, y, w, h, "SALGADINHOS · PODE PEGAR", "#ffd23f", "#1b1530", 30); }
     { const [x, y, w, h] = P(T.fWelcome); sign(g, x, y, w, h, "ALOHA! ✿ BEM-VINDOS", "#2fae6a", "#ffffff", 32); }
+    // garagem do Betão: faixa da Raízes, cartaz do show, cartaz de skate e o setlist colado na parede
+    {
+      const [x, y, w, h] = P(T.gBanner);
+      ["#d8282c", "#ffd23f", "#2fae6a"].forEach((c, i) => { g.fillStyle = c; g.fillRect(x, y + (i * h) / 3, w, h / 3 + 1); });
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = FONT(118); g.lineWidth = 16; g.strokeStyle = "#1b1530"; g.strokeText("RAÍZES", x + w / 2, y + h * 0.47); g.fillStyle = "#fff8e8"; g.fillText("RAÍZES", x + w / 2, y + h * 0.47);
+      g.font = FONT(24, 800); g.fillStyle = "#1b1530"; g.fillText("REGGAE · ROCK · MPB · DESDE 1999", x + w / 2, y + h * 0.88);
+    }
+    {
+      const [x, y, w, h] = P(T.gShow);
+      g.fillStyle = "#1b1530"; g.fillRect(x, y, w, h); g.fillStyle = "#2fae6a"; g.beginPath(); g.arc(x + w / 2, y + 120, 70, 0, 7); g.fill();
+      g.fillStyle = "#ffd23f"; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.32; g.beginPath(); g.ellipse(x + w / 2 + Math.cos(a) * 36, y + 120 + Math.sin(a) * 36, 9, 34, a + Math.PI / 2, 0, 7); g.fill(); }
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8e8"; fit(g, "RAÍZES", w * 0.86, 52); g.fillText("RAÍZES", x + w / 2, y + 230);
+      g.fillStyle = "#ffd23f"; fit(g, "AO VIVO · SÁBADO", w * 0.86, 24, 800); g.fillText("AO VIVO · SÁBADO", x + w / 2, y + 278);
+      g.fillStyle = "#d8282c"; fit(g, "BAR DO ZÉ · 21H", w * 0.86, 22, 800); g.fillText("BAR DO ZÉ · 21H", x + w / 2, y + 316);
+    }
+    {
+      const [x, y, w, h] = P(T.gSkate);
+      g.fillStyle = "#ffd23f"; g.fillRect(x, y, w, h); g.fillStyle = "#1b1530"; g.fillRect(x + 12, y + 12, w - 24, h - 24); g.fillStyle = "#ff4fa3";
+      g.save(); g.translate(x + w / 2, y + 140); g.rotate(-0.4); g.beginPath(); g.roundRect ? g.roundRect(-90, -22, 180, 44, 22) : g.rect(-90, -22, 180, 44); g.fill(); g.fillStyle = "#fff"; for (const sx of [-58, 58]) { g.beginPath(); g.arc(sx, 30, 14, 0, 7); g.fill(); } g.restore();
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8e8"; fit(g, "CAMPEONATO", w * 0.8, 36); g.fillText("CAMPEONATO", x + w / 2, y + 250);
+      g.fillStyle = "#3fd0ff"; fit(g, "DE SKATE 2001", w * 0.8, 30); g.fillText("DE SKATE 2001", x + w / 2, y + 292);
+    }
+    {
+      const [x, y, w, h] = P(T.gSet);
+      g.fillStyle = "#f6f2e4"; g.fillRect(x, y, w, h); g.fillStyle = "rgba(60,120,200,.25)"; for (let k = 0; k < 14; k++) g.fillRect(x, y + 52 + k * 22, w, 2);
+      g.fillStyle = "#c8282c"; g.fillRect(x + 22, y, 3, h);
+      g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#1b1530"; g.font = "italic 900 28px Rubik, Arial, sans-serif"; g.fillText("SETLIST ♪", x + 34, y + 28);
+      g.font = "italic 700 15px Rubik, Arial, sans-serif"; g.fillStyle = "#1f3a8a";
+      ["Céu Azul", "Anjos", "Como Tudo Deve Ser", "Zóio de Lula", "Garota Nacional", "Pacato Cidadão", "Ainda Gosto Dela", "Tão Seu", "Jackie Tequila", "A Mais Pedida", "Ainda Bem", "Velha Infância"].forEach((t, k) => g.fillText((k + 1) + ". " + t, x + 32, y + 64 + k * 22));
+      g.fillStyle = "rgba(255,210,60,.55)"; g.fillRect(x + w * 0.35, y - 4, 60, 18);
+    }
     // fotos de capa chegam depois (decodificar a imagem é assíncrono)
     albs.forEach((a, i) => {
       if (!a.capa || a.img) return;
@@ -1039,6 +1072,76 @@ const INSIDE = (() => {
   // ---------- noite da chuva de meteoros na pista ----------
   // a pista de skate à noite, sem paredes: chão de cimento, rampa grande no fundo, funbox, corrimão, grama em volta,
   // postes fracos, a cidade acesa lá longe e um céu cheio de estrelas. Os panos de cada grupinho ficam no chão.
+  // ---------- garagem do Betão: onde a Raízes ensaia (à tarde, portão aberto pra rua) ----------
+  // a banda fica de frente pro portão: Diogo (guitarra), Betão (voz e violão), Gabi (vocais), K.F. (baixo) e o Cabeça na bateria
+  const STAGE = { diogo: [-1.7, 4.25], betao: [-0.5, 4.35], gabi: [0.55, 4.35], kf: [1.8, 4.25], cabeca: [0, 6.32] };
+  function buildGaragem(Rn, tex) {
+    const st = new Mesh(), fl = new Mesh(), thin = new Mesh();
+    const W = 3.6, D = 7.2, H = 2.9, solids = [];
+    const S = (x0, z0, x1, z1) => solids.push([x0, z0, x1, z1]);
+    const concA = hex(0x9a968c), concB = hex(0xa39f95), wallLo = hex(0x7a8a7a), wallHi = hex(0xe2d8bc), metal = hex(0xb8bcc4), dark = hex(0x24222a), wood = hex(0x8a5a32), woodD = hex(0x5a3a22);
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const x = -W + i * 0.6, z = j * 0.6; fl.quad([x, 0, z], [x, 0, z + 0.6], [x + 0.6, 0, z + 0.6], [x + 0.6, 0, z], (i + j) % 2 ? concA : concB); }
+    fl.quad([1.6, 0.004, 1.0], [1.6, 0.004, 1.9], [2.7, 0.004, 1.9], [2.7, 0.004, 1.0], hex(0x6a665e));
+    for (const sx of [-1, 1]) { st.box(sx < 0 ? -W - 0.12 : W, 0, 0, sx < 0 ? -W : W + 0.12, 1.1, D, wallLo); st.box(sx < 0 ? -W - 0.12 : W, 1.1, 0, sx < 0 ? -W : W + 0.12, H, D, wallHi); }
+    st.box(-W, 0, D, W, 1.1, D + 0.12, wallLo); st.box(-W, 1.1, D, W, H, D + 0.12, wallHi);
+    // portão de enrolar lá em cima, colunas e a rua (fim de tarde)
+    st.box(-W - 0.12, 2.45, -0.15, W + 0.12, H, 0.05, wallHi); st.tube([-W, 2.62, 0.12], [W, 2.62, 0.12], 0.17, 0.17, 10, metal, 1);
+    for (const sx of [-1, 1]) st.box(sx * W - 0.12, 0, -0.15, sx * W + 0.12, 2.45, 0.05, wallLo);
+    fl.quad([-W - 6, -0.005, -6], [-W - 6, -0.005, 0], [W + 6, -0.005, 0], [W + 6, -0.005, -6], hex(0xb4ac9c));
+    fl.quad([-W - 30, -0.01, -14], [-W - 30, -0.01, -6], [W + 30, -0.01, -6], [W + 30, -0.01, -14], hex(0x6a6672));
+    for (let k = 0; k < 7; k++) { const x = -14 + k * 4.6, h2 = 2.8 + ((k * 37) % 5) * 0.6, c = [0xf0b48a, 0xc8d8a0, 0xf4d58a, 0xb8c8e8, 0xe8a0a8, 0xf0e0c0, 0xa8d8c8][k]; st.box(x, 0, -19, x + 3.8, h2, -15, hex(c), { top: hex(0x8a5a4a) }); thin.box(x + 0.6, 1.0, -15.02, x + 1.4, 1.8, -15.0, hex(0xfff0c0), { m: 2 }); thin.box(x + 2.2, 1.0, -15.02, x + 3.0, 1.8, -15.0, hex(0xfff0c0), { m: 2 }); }
+    fl.quad([-60, 0, -40], [60, 0, -40], [60, 30, -40], [-60, 30, -40], hex(0xffb070), 2);
+    fl.quad([-60, -1, -39.9], [60, -1, -39.9], [60, 6, -39.9], [-60, 6, -39.9], hex(0xffd29a), 2);
+    // tapete listrado, sofá velho, geladeirinha, bancada de ferramentas
+    for (let k = 0; k < 6; k++) fl.quad([-2.1 + k * 0.7, 0.006, 2.7], [-2.1 + k * 0.7, 0.006, 6.0], [-1.4 + k * 0.7, 0.006, 6.0], [-1.4 + k * 0.7, 0.006, 2.7], hex([0xc83a2a, 0xe8b830, 0x2f9a4a][k % 3]));
+    st.box(-W + 0.05, 0, 1.0, -W + 0.85, 0.42, 2.9, hex(0x8a4a2a)); st.box(-W + 0.05, 0.42, 1.0, -W + 0.3, 0.95, 2.9, hex(0x7a3e22));
+    for (const z of [1.0, 2.75]) st.box(-W + 0.05, 0.42, z, -W + 0.85, 0.62, z + 0.15, hex(0x6a3418));
+    st.box(-W + 0.35, 0.42, 1.2, -W + 0.8, 0.5, 2.7, hex(0xb86a3a)); S(-W, 1.0, -W + 0.9, 2.9);
+    st.box(W - 0.6, 0, 0.5, W - 0.05, 0.9, 1.1, hex(0xf2f2ee)); st.box(W - 0.62, 0.55, 0.52, W - 0.6, 0.6, 0.7, metal); thin.box(W - 0.61, 0.25, 0.75, W - 0.6, 0.4, 0.95, hex(0xff4fa3)); S(W - 0.6, 0.5, W, 1.1);
+    st.box(W - 0.55, 0, 2.2, W - 0.05, 0.85, 3.9, woodD, { top: wood }); st.box(W - 0.45, 0.85, 2.4, W - 0.25, 0.97, 2.9, hex(0xc8282c)); st.box(W - 0.5, 0.85, 3.1, W - 0.2, 0.92, 3.6, metal); S(W - 0.55, 2.2, W, 3.9);
+    // bateria do Cabeça (de frente pro portão), banquinho atrás
+    const DK = [0, 5.75];
+    st.tube([DK[0], 0.32, DK[1] - 0.2], [DK[0], 0.32, DK[1] + 0.2], 0.32, 0.32, 14, hex(0xc8282c), 0);
+    st.tube([DK[0], 0.32, DK[1] - 0.205], [DK[0], 0.32, DK[1] - 0.2], 0.3, 0.3, 14, hex(0xf6f2e4), 0);
+    thin.tube([DK[0], 0.32, DK[1] - 0.21], [DK[0], 0.32, DK[1] - 0.205], 0.1, 0.1, 10, hex(0x2fae6a), 2);
+    st.tube([0.42, 0.62, 6.1], [0.42, 0.76, 6.1], 0.17, 0.17, 12, hex(0xd8d8d0)); st.tube([0.42, 0, 6.1], [0.42, 0.62, 6.1], 0.015, 0.015, 4, metal);
+    st.tube([-0.12, 0.72, 5.6], [-0.12, 0.88, 5.62], 0.13, 0.13, 12, hex(0xc8282c)); st.tube([0.16, 0.72, 5.6], [0.16, 0.88, 5.62], 0.13, 0.13, 12, hex(0xc8282c));
+    st.tube([-0.5, 0.0, 6.0], [-0.5, 0.58, 6.0], 0.2, 0.2, 12, hex(0xc8282c));
+    for (const [x, y, z, r] of [[0.72, 0.98, 6.0, 0.17], [-0.62, 1.3, 5.6, 0.24], [0.78, 1.22, 5.55, 0.22]]) { st.tube([x, 0, z], [x, y, z], 0.014, 0.014, 4, metal); thin.tube([x, y, z], [x, y + 0.012, z], r, r, 14, hex(0xe8c860), 1); }
+    st.tube([0.72, 0.95, 6.0], [0.72, 0.962, 6.0], 0.17, 0.17, 14, hex(0xe8c860), 1);
+    st.tube([0, 0, 6.42], [0, 0.48, 6.42], 0.03, 0.03, 5, metal); st.tube([0, 0.48, 6.42], [0, 0.55, 6.42], 0.18, 0.18, 12, dark);
+    S(-0.85, 5.25, 0.95, 6.75);
+    // amplificadores
+    const amp = (x, z, w, h, d, c) => { st.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, dark); fl.quad([x - w / 2 + 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, h - 0.14, z - d / 2 - 0.005], [x - w / 2 + 0.04, h - 0.14, z - d / 2 - 0.005], hex(0x4a4650)); for (let k = 0; k < 4; k++) thin.ball([x - w / 2 + 0.1 + k * 0.08, h - 0.07, z - d / 2 - 0.01], 0.018, hex(c), 1, 5, 3); S(x - w / 2, z - d / 2, x + w / 2, z + d / 2); };
+    amp(-2.5, 5.2, 0.62, 0.62, 0.34, 0xe8c860); amp(2.5, 5.2, 0.7, 0.92, 0.45, 0xd8dce4); amp(-2.5, 6.2, 0.5, 0.5, 0.3, 0xe8c860);
+    // pedestais de microfone (Betão e Gabi)
+    for (const [w2, hm] of [["betao", 1.6], ["gabi", 1.47]]) {
+      const [x, z] = STAGE[w2], z0 = z - 0.55, mz = z - 0.3;
+      st.tube([x, 0, z0], [x, 0.03, z0], 0.14, 0.14, 8, dark); st.tube([x, 0, z0], [x, hm - 0.12, z0], 0.014, 0.014, 4, metal);
+      st.tube([x, hm - 0.12, z0], [x, hm, mz], 0.012, 0.012, 4, metal); st.tube([x, hm, mz - 0.02], [x, hm - 0.03, mz + 0.06], 0.022, 0.026, 6, dark); st.ball([x, hm + 0.012, mz + 0.07], 0.034, hex(0x9aa0aa), 1, 6, 4);
+      S(x - 0.15, z0 - 0.15, x + 0.15, z0 + 0.15);
+    }
+    // varal de lâmpadas e a lâmpada pendurada
+    for (let k = 0; k < 16; k++) { const t2 = k / 15, x = -W + 0.2 + t2 * (2 * W - 0.4), y = 2.62 - Math.sin(t2 * Math.PI) * 0.22; thin.ball([x, y, D - 0.25], 0.04, hex([0xffd23f, 0xff6a5a, 0x5fe08a, 0x3fd0ff][k % 4]), 2, 5, 3); }
+    st.tube([0, H, 3.3], [0, 2.35, 3.3], 0.008, 0.008, 3, dark); thin.ball([0, 2.3, 3.3], 0.07, hex(0xfff0c0), 2, 7, 5);
+    // faixa, cartazes e setlist
+    dec(fl, [0, 2.05, D - 0.02], [-1, 0, 0], [0, 1, 0], 3.4, 0.53, T.gBanner, [1.1, 1.1, 1.1]);
+    dec(fl, [-W + 0.02, 1.55, 4.2], [0, 0, -1], [0, 1, 0], 0.62, 0.87, T.gShow, [1.05, 1.05, 1.05]);
+    dec(fl, [W - 0.02, 1.6, 5.0], [0, 0, 1], [0, 1, 0], 0.62, 0.87, T.gSkate, [1.05, 1.05, 1.05]);
+    dec(fl, [1.75, 1.45, D - 0.02], [-1, 0, 0], [0, 1, 0], 0.4, 0.56, T.gSet, [1.05, 1.05, 1.05]);
+    const up = (m, o) => Rn.upload(m, o);
+    const spots = [
+      { id: "door", x: 0, z: 0.35, r: 0.6, act: "door", label: "Sair da garagem" },
+      { id: "band", x: 0, z: 2.85, r: 0.95, act: "band", label: "Tocar com a Raízes ♪", face: [0, 4.3] },
+    ];
+    const lights = [[0, 2.3, 3.3], [0, 2.2, 1.0], [-2.4, 1.6, 5.4], [2.4, 1.6, 5.4], [0, 1.6, 6.4]];
+    return {
+      id: "garagem", name: "GARAGEM DO BETÃO", W, D, H, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
+      dyn: {}, decks: [], solids, spots, lights, STAGE, npcs: [],
+      spawn: [0, 1.0, 0],
+      scene: { sun: V.norm([-0.35, 0.55, -0.75]), top: hex(0xff9a6a), mid: hex(0xffc08a), hz: hex(0xffe0b0), fog: hex(0xffd8b0), fogd: 0.006, shade: hex(0x8a6a8a), ink: hex(0x1b1530), ink_w: 1.5, amb: [1.0, 0.9, 0.82], night: 0.3, wet: 0, winc: [9, 9, 9] },
+    };
+  }
   function buildMeteoros(Rn, tex) {
     // a pista é a da cidade (o jogo desenha a cidade por baixo, deslocada); aqui só entram os panos, as lanterninhas e o céu
     const st = new Mesh(), fl = new Mesh(), thin = new Mesh(), sky = new Mesh();
@@ -1079,5 +1182,5 @@ const INSIDE = (() => {
       scene: { sun: V.norm([0.3, 0.8, -0.4]), top: hex(0x03051a), mid: hex(0x0c1236), hz: hex(0x26285a), fog: hex(0x0c1236), fogd: 0.0022, shade: hex(0x232a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.36, 0.4, 0.66], night: 1, wet: 0, winc: [9, 9, 9], lightCols: new Float32Array(Array.from({ length: 24 }, () => [0.55, 0.42, 0.26]).flat()) },
     };
   }
-  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
+  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, buildGaragem, STAGE, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
 })();

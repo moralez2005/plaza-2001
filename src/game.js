@@ -490,11 +490,14 @@ const STREET = (() => {
     // lugares onde dá pra entrar: lan house (minigames) e loja de discos (ouvir álbuns)
     // onde a turma se encontra na pista (a cena da chuva de meteoros usa a pista da cidade com essa origem)
     const MET_O = [2, 10.5];
+    // garagem do Betão (ensaio da Raízes): na calçada do leste, do lado da pista
+    const GAR_AT = [32.8, -18];
     const PLACES = [
       { id: "lan", at: [-30, 42.4], who: "Dudu da Lan", line: "E aí, mano! Bora jogar um pouco? Pra vocês a ficha é por minha conta... só não conta pro meu chefe, kkkk.", title: "Entrar na Lan House" },
       { id: "sorveteria", at: [15.5, 42.4], who: "Neide da Sorveteria", line: "Entra que tá fresquinho aqui dentro! Hoje o flocos tá caprichado.", title: "Entrar na Sorveteria Pinguim" },
       { id: "festa", at: [27, 42.4], who: "Lucas (DJ Luskinha)", line: "Chega mais! A festa tá começando... hoje o som vai ser pesado, só pedrada dos anos 90!", title: "Entrar no Aloha Club" },
       { id: "meteoros", at: [MET_O[0], MET_O[1] + 0.7], who: "Recado da turma", line: "Hoje à noite tem chuva de meteoros aqui na pista! Cada grupinho traz um pano. O Lucas leva o rádio com a fita que o Vavá gravou.", title: "Ver a chuva de meteoros com a turma" },
+      { id: "garagem", at: GAR_AT, who: "Betão (Raízes)", line: "Ensaio da Raízes rolando aqui na garagem! Só entra quem é da banda.", title: "Entrar na garagem do Betão" },
       { id: "discos", at: [-20.5, 42.4], who: "Seu Vavá dos Discos", line: "Chegou coisa nova! Pode escutar à vontade na cabine, só não risca meus vinis, hein.", title: "Entrar na Vavá Discos" },
     ];
     let poffer = null;
@@ -502,7 +505,8 @@ const STREET = (() => {
       const iceOn = SA && SA.def.kind === "ice";
       if ((SA && !iceOn) || soffer || PH || REC || CUT || offer) { if (poffer && (offer || soffer)) poffer = null; return; }
       const manu = /^manu/.test(lookKey() || "");
-      const p = PLACES.find((q) => (!iceOn || q.id === "sorveteria") && !(manu && q.id === "festa") && Math.hypot(S.x - q.at[0], S.z - q.at[1]) < 2.4) || null;
+      const band = /^(kf|gabi)$/.test((lookKey() || "").replace(/_.*/, ""));
+      const p = PLACES.find((q) => (!iceOn || q.id === "sorveteria") && !(manu && q.id === "festa") && !(q.id === "garagem" && !band) && Math.hypot(S.x - q.at[0], S.z - q.at[1]) < 2.4) || null;
       if (manu && Math.hypot(S.x - 27, S.z - 42.4) < 2.4 && S.speed < 4) { if (!placeFrame.mn) { placeFrame.mn = 1; say("A MANU PREFERE FICAR EM CASA (VIDEOGAME E SORVETE)", 2.6, true); } } else placeFrame.mn = 0;
       if (p && S.speed < 4 && poffer !== p) { poffer = p; ui.mission && ui.mission("offer", { who: p.who, line: p.line, title: p.title, place: 1 }); }
       if (!p && poffer) { poffer = null; ui.mission && ui.mission("hide"); if (MA) ui.mission && ui.mission("start", { title: MA.m.title }); }
@@ -532,8 +536,9 @@ const STREET = (() => {
         inCv = INSIDE.makeTex(shopAlbums(), (cv) => { inTex = Rn.texture(cv, inTex); });
         inTex = Rn.texture(inCv, inTex);
       }
-      const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : id === "meteoros" ? INSIDE.buildMeteoros(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
+      const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : id === "meteoros" ? INSIDE.buildMeteoros(Rn, inTex) : id === "garagem" ? INSIDE.buildGaragem(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
       if (id === "festa") R.npcs = FESTA_CAST.map((c) => Object.assign({}, c));
+      if (id === "garagem") R.npcs = GAR_CAST.map((c) => Object.assign({}, c));
       if (id === "meteoros") {
         R.npcs = MET_CAST.map((c) => Object.assign({}, c));
         // a pista de verdade: a cidade inteira desenhada por baixo, deslocada pra origem da cena (MET_O)
@@ -552,6 +557,7 @@ const STREET = (() => {
     const POSE = (o) => Object.assign({ stand: 1, walk: 1, px: 0, py: 0.94, pz: 0, lean: 0.04, twist: 0, hy: 0, hp: 0.04, hr: 0, roll: 0, hF: [0.04, 0.95, 0.27], hB: [0.02, 0.95, -0.27], lf: 0, lb: 0, fxF: 0, fxB: 0, fzF: 0.1, fzB: -0.1 }, o);
     const SITP = (t, o) => POSE(Object.assign({ stand: 0, walk: 0, px: -0.06, py: 0.68, lean: 0.14, hp: 0.12, hF: [0.42, 0.86, 0.13], hB: [0.42, 0.86, -0.13], fxF: 0.36, fxB: 0.36, fzF: 0.1, fzB: -0.1 }, o));
     function enterPlace(id) {
+      if (id === "garagem" && !/^(kf|gabi)$/.test((lookKey() || "").replace(/_.*/, ""))) { say("O ENSAIO É SÓ PRA BANDA (K.F. E GABI)", 2.6, true); return false; }
       if (id === "festa" && /^manu/.test(lookKey() || "")) { say("A MANU PREFERE FICAR EM CASA (VIDEOGAME E SORVETE)", 2.6, true); return false; }
       const R = roomOf(id);
       if (REC) recStop();
@@ -565,11 +571,13 @@ const STREET = (() => {
       ui.inside && ui.inside("enter", { id, name: R.name, skates: !!IN.skates });
       if (id === "festa") festaEnter(R);
       if (id === "meteoros") metEnter(R);
+      if (id === "garagem") garEnter(R);
       return true;
     }
     function exitPlace() {
       if (!IN) return;
       if (FS && FS.met) { metView(false); FS = null; }
+      if (FS && FS.gar) { if (FS.play) ui.band && ui.band("stop"); FS = null; }
       rig.objs[0].hidden = false;
       const p = PLACES.find((q) => q.id === IN.id);
       // sai na calçada olhando pro lado (a câmera fica na calçada, não dentro da loja)
@@ -613,6 +621,7 @@ const STREET = (() => {
       if (IN && IN.cut) { cutEnd(); return true; }
       if (!IN || IN.hold || IN.sit || !S.running) return false;
       const s = IN.spot;
+      if (IN.R.id === "garagem" && FS && FS.gar && s && s.act !== "door") return garAct(s);
       if (IN.R.id === "meteoros" && FS && FS.met) { if (FS.view) return metShoot(); if (!(s && s.act === "door")) return metAct(s); }
       if (!s) return false;
       if (IN.R.id === "festa" && s.act !== "door") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); return festaAct(s); }
@@ -1701,10 +1710,22 @@ const STREET = (() => {
         qThen(() => sitDown("kj", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Mira no céu e espera um risco passar!", 1.2); }), 2.6);
         return true;
       }
-      // Gabi: o Diogo guardou lugar
+      // Gabi: o Diogo guardou lugar e conta que a banda ficou sem baixista; ela corre contar pro primo
       if (pk === "gabi" && who === "diogo" && FS.ph === 0) {
+        FS.ph = 0.5;
+        IN.sayQ = Qs([["diogo", "Opa, Gabi! Guardei seu lugar, ó. Pano oficial da Raízes."], ["gabi", "Hahaha, tem até as cores do reggae."], ["diogo", "Pior que a Raízes tá meio sem rumo... o Marquinhos, nosso baixista, se mudou pra Curitiba."], ["gabi", "Sério? Peraí... meu primo toca baixo! O K.F.!"], ["diogo", "O K.F. da pista? Mentira! Chama ele pro ensaio de sábado, na garagem do Betão."], ["gabi", "Deixa comigo. Já volto!"]]);
+        qThen(() => { FS.ph = 1; ui.inside && ui.inside("say", { who: "", line: "Conta pro K.F. (ele tá no pano roxo com a Julie)", mini: 1 }); });
+        return true;
+      }
+      if (pk === "gabi" && who === "kf" && FS.ph === 1) {
+        FS.ph = 1.5;
+        IN.sayQ = Qs([["gabi", "Primo! O Diogo tá sem baixista na banda."], ["kf", "E...?"], ["gabi", "E eu falei que você toca! Ensaio sábado à tarde, na garagem do Betão."], ["kf", "Você falou O QUÊ? Faz tempo que eu não pego no baixo..."], ["julie", "Ah, vai sim! Eu quero ver."], ["kf", "...Tá bom. Mas se eu errar, a culpa é sua, prima."], ["gabi", "Fechou! Hehe."]]);
+        qThen(() => { FS.ph = 2; RZH.conv = 1; saveRZH(); ui.inside && ui.inside("say", { who: "", line: "Volta pro pano verde: o Diogo tá esperando", mini: 1 }); });
+        return true;
+      }
+      if (pk === "gabi" && who === "diogo" && FS.ph === 2) {
         FS.ph = 4.5;
-        IN.sayQ = Qs([["diogo", "Opa, Gabi! Guardei seu lugar, ó. Pano oficial da Raízes."], ["gabi", "Hahaha, tem até as cores do reggae."], ["diogo", "Claro! Verde, amarelo... e o vermelho tá aqui, no coração."], ["gabi", "Hahaha, essa foi péssima."], ["diogo", "Mas funcionou: você riu. Senta aí!"]]);
+        IN.sayQ = Qs([["gabi", "Pronto! O K.F. topou. Sábado ele tá lá."], ["diogo", "Aí sim! A Raízes tá de volta. Senta aí, vai."]]);
         qThen(() => sitDown("gd", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Fotografa um meteoro e faz um pedido!", 1.2); }), 2.6);
         return true;
       }
@@ -1796,7 +1817,7 @@ const STREET = (() => {
         if (pk !== "kaua") { npcSeat("kaua"); const ka = fNpc("kaua"); ka.expr = "happy"; ka.keepExpr = 1; }
         npcSeat("mila");
         if (pk === "kaua") { IN.x = KA[0]; IN.z = KA[1] - 0.6; sitDown("kb", () => { FS.ph = 5; FS.sitOk = 1; FS.close = 0.15; }); hintLater("F: câmera. Pega um meteoro e faz um pedido!", 1.4); }
-        if (pk === "kf") { IN.x = KFp[0]; IN.z = KFp[1]; IN.yaw = yawTo(KFp[0], KFp[1], -4, 11); hintLater("A Julie tá te esperando no pano roxo...", 1.0); }
+        if (pk === "kf") { IN.x = KFp[0]; IN.z = KFp[1]; IN.yaw = yawTo(KFp[0], KFp[1], -4, 11); hintLater("A Julie tá te esperando no pano roxo...", 1.0); FS.gabiAt = FS.t + 5; }
         if (pk === "julie") {
           // a Julie já tava no pano: o K.F. chega e senta do lado
           IN.x = MSEAT.kj.c[0] + MGAP; IN.z = MSEAT.kj.c[1] - 0.7; IN.yaw = UPZ;
@@ -1983,6 +2004,18 @@ const STREET = (() => {
       // o pano do Kauã na mão (de quem estiver carregando)
       const holder = IN.carryB ? { r: rig, l: look } : (() => { const n = fNpc("kf"); return n && n.carry ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })();
       if (holder) { const a = handOf(holder.r, holder.l, "F"), b = handOf(holder.r, holder.l, "B"); if (a && b) D.pile.mo = M.T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.16, (a[2] + b[2]) / 2); }
+      // K.F.: a prima passa por ele na pista e conta do ensaio da Raízes
+      if (FS.pk === "kf" && FS.ph === 4 && FS.gabiAt && FS.t > FS.gabiAt && !IN.cut && !(IN.sayQ && IN.sayQ.length)) {
+        FS.gabiAt = 0;
+        const ga = fNpc("gabi"), tx = IN.x + 0.7, tz = IN.z - 0.5;
+        if (ga) {
+          ga.idle = null;
+          walkTo("gabi", tx, tz, [IN.x, IN.z], () => {
+            IN.sayQ = Qs([["gabi", "Ô primo! Rapidinho: o baixista da banda do Diogo se mudou."], ["kf", "Hm?"], ["gabi", "E eu falei que você toca baixo. Ensaio sábado à tarde, na garagem do Betão!"], ["kf", "Peraí, você falou O QUÊ? Faz tempo que eu não pego no baixo..."], ["gabi", "Relaxa, primo. Vai ser massa! Agora vai lá que a Julie tá te esperando. Hihi."]]);
+            qThen(() => { RZH.conv = 1; saveRZH(); const s = seatOf("gabi"); walkTo("gabi", s.x, s.z - 0.05, null, () => npcSeat("gabi")); });
+          });
+        }
+      }
       // pedido de olhos fechados
       if (FS.wishing > 0) { FS.wishing -= dt; if (FS.wishing <= 0) FS.pex = FS.pk === "kf" || FS.pk === "julie" ? FS.pex : null; }
       // chegando mais perto com o tempo (casal sentado)
@@ -2013,6 +2046,172 @@ const STREET = (() => {
       if (cm === 3) return { eye: [px * 0.6, 8.5, pz - 6.5], at: [px, 0.2, pz + 1.5], fov: 1.0 };
       if (IN.gsit) return { eye: [px - fx * 2.1 + 0.45, 1.3, pz - fz * 2.1], at: [px + fx * 4, 3.0, pz + fz * 4], fov: 1.1 };
       return { eye, at, fov: 1.08 };
+    }
+    // ================= Raízes: o ensaio na garagem do Betão (à tarde) =================
+    // a banda: Diogo (guitarra), Betão (voz e violão), Gabi (vocais), K.F. (baixo) e o Cabeça na bateria.
+    // o jogo de ritmo fica na página (pistas de notas no tempo da música); aqui é a banda tocando, as câmeras e as falas
+    const RZH_KEY = "plaza-raizes-hist";
+    let RZH = { conv: 0, intro: 0 };
+    try { Object.assign(RZH, JSON.parse(localStorage.getItem(RZH_KEY) || "{}")); } catch (e) {}
+    const saveRZH = () => { try { localStorage.setItem(RZH_KEY, JSON.stringify(RZH)); } catch (e) {} };
+    const BANDM = ["diogo", "betao", "gabi", "kf", "cabeca"];
+    const GAR_CAST = BANDM.map((who) => ({ look: who, who, x: INSIDE.STAGE[who][0], z: INSIDE.STAGE[who][1], yaw: Math.PI / 2, idle: who === "cabeca" ? "drum" : "band" }));
+    Object.assign(WHO, { betao: "Betão" });
+    const GLINES = {
+      betao: ["Fica à vontade, a garagem é de todo mundo.", "Na Raízes ninguém é estrela. Só o som.", "Quando a gente tocar no Bar do Zé, você vai ver a galera."],
+      diogo: ["O segredo do reggae é tocar no contratempo, sacou?", "Essa guitarra é velha, mas tem alma.", "Valeu por topar, de verdade."],
+      cabeca: ["Pode falar: eu sou o melhor batera da cidade.", "A Kauane não pode saber que eu toco. Ela ia me zoar pra sempre.", "Um, dois, três, quatro! Hehe, treinando."],
+      gabi: ["Primo, você manda bem demais!", "Eu canto, mas quem manda no vocal é o Betão.", "Essa garagem tem cheiro de ensaio, né? Hihi."],
+      kf: ["Faz tempo que eu não pegava no baixo...", "O Cabeça na batera, quem diria.", "Bora mais uma!"],
+    };
+    // instrumentos, montados no espaço do tronco de quem toca (x pra frente, y pra cima, z pro lado do braço)
+    const instG = (() => {
+      // corpo em dois "bojos" achatados de frente, braço comprido subindo pro lado da mão que faz os acordes
+      const NECK0 = [0.18, 0.15, -0.08], ND = [0.02, 0.35, -0.94];
+      const body = (m, c, big) => {
+        const k = big ? 1.18 : 1, sx = big ? 0.42 : 0.26;
+        m.ball([0.17, 0.06, 0.1 * k], 0.17 * k, hex(c), 0, 12, 7, { sx }); m.ball([0.17, 0.15, -0.04 * k], 0.12 * k, hex(c), 0, 12, 7, { sx });
+      };
+      const neck = (m, L, w) => {
+        const e = V.add(NECK0, V.mul(ND, L));
+        m.tube(NECK0, e, w, w * 0.85, 6, hex(0x5a3416)); m.tube(V.add(e, [0, -0.01, 0.03]), V.add(e, V.mul(ND, 0.17)), w * 1.6, w * 1.3, 4, hex(0x2a1a10));
+        for (let i = 1; i < 9; i++) { const p = V.add(NECK0, V.mul(ND, L * (i / 9))); m.tube(V.add(p, [w * 0.9, 0, 0]), V.add(p, [w * 1.05, 0, 0]), w * 0.95, w * 0.95, 4, hex(0xd8d4c8)); }
+      };
+      const front = (m, x) => { m.ball([x, 0.04, 0.06], 0.075, hex(0xf6f2e4), 0, 10, 5, { sx: 0.15 }); for (const y of [0.02, 0.1]) m.box(x + 0.004, y - 0.012, -0.03, x + 0.012, y + 0.012, 0.07, hex(0x1b1530)); };
+      const bass = new Mesh(); body(bass, 0xb8201a); front(bass, 0.212); neck(bass, 0.8, 0.026);
+      const guit = new Mesh(); body(guit, 0x2457c8); front(guit, 0.212); neck(guit, 0.62, 0.023);
+      const viol = new Mesh(); body(viol, 0xd8a060, true); viol.tube([0.25, 0.12, 0.02], [0.262, 0.12, 0.02], 0.055, 0.055, 12, hex(0x2a1a10)); viol.box(0.24, -0.05, -0.02, 0.262, -0.03, 0.12, hex(0x5a3416)); neck(viol, 0.6, 0.024);
+      const stick = new Mesh(); stick.tube([0, 0, 0], [0, 0, 0.36], 0.012, 0.009, 4, hex(0xe8d0a0));
+      return { kf: Rn.upload(bass), diogo: Rn.upload(guit), betao: Rn.upload(viol), stick: Rn.upload(stick) };
+    })();
+    const rigOfW = (who) => (who === FS.pk ? { r: rig, l: look } : (() => { const n = fNpc(who); return n && !n.hide ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })());
+    function garEnter(R) {
+      const pk = pkey();
+      FS = { gar: 1, pk, t: 0, B: 0, per: 0.5, ph: 0, play: null, cam: 0, keys: {}, pex: null, react: 0 };
+      for (const n of R.npcR) {
+        if (!n.home) n.home = { x: n.x, z: n.z, yaw: n.yaw, idle: n.idle };
+        Object.assign(n, n.home); n.ov = null; n.goal = null; n.expr = null; n.keepExpr = 0; n.hide = n.who === pk; n.off = n.hide;
+        setExpr(n.rig.objs[0], null, null);
+      }
+      Object.assign(IN, { ov: null, cut: null, cutCam: null, lock: 0, y: 0, lv: 0, sayQ: null });
+      const D = R.dyn;
+      if (!D.inst) { D.inst = BANDM.filter((w) => instG[w]).map((w) => ({ who: w, g: instG[w], mo: M.I(), hidden: true })); D.sticks = [0, 1].map(() => ({ g: instG.stick, mo: M.I(), hidden: true })); }
+      if (!RZH.intro) {
+        RZH.intro = 1; saveRZH();
+        const L = pk === "kf"
+          ? [["betao", "E aí! Você que é o famoso K.F., primo da Gabi?"], ["kf", "Eu mesmo. Prazer, Betão."], ["betao", "Seja bem-vindo à garagem da Raízes! Pode chegar, a casa é sua."], ["diogo", "Valeu por topar, mano. Sem baixo a gente não vive."], ["cabeca", "E aí, K.F.! Eu sou da banda também. Na batera."], ["kf", "Cabeça?! Você toca bateria?"], ["cabeca", "Desde os 12. Só não conta pra sua irmã, senão ela me zoa pro resto da vida."], ["gabi", "Bora, primo! Começa com Céu Azul, que é tranquila."]]
+          : [["betao", "Gabi! E aí, trouxe o primo?"], ["gabi", "Trouxe! Betão, esse é o K.F."], ["kf", "Prazer, Betão. Valeu pelo convite."], ["diogo", "Valeu por topar, mano. Sem baixo a gente não vive."], ["cabeca", "E aí, K.F.! Eu sou da banda também. Na batera."], ["kf", "Cabeça?! Você toca bateria?"], ["cabeca", "Desde os 12. Só não conta pra Kauane, senão ela me zoa pro resto da vida."], ["gabi", "Bora, primo! Começa com Céu Azul, que é tranquila."]];
+        IN.sayQ = L.map(([w, line], k) => ({ t: k ? 2.9 : 1.0, who: w, line }));
+        IN.sayQ.push({ t: 2.6, who: "", line: "", fn: () => ui.band && ui.band("menu", { pk }) });
+      } else IN.sayQ = [{ t: 1.0, who: "", line: "Fala com a banda ou vai pro meio da garagem pra tocar ♪" }];
+    }
+    // a página manda o tempo da música (segundo do vídeo, período da batida e fase) e os acertos
+    function bandCmd(ev, d) {
+      if (!FS || !FS.gar || !IN) return;
+      if (ev === "start") {
+        FS.play = { who: d.who, song: d.song, hits: 0, miss: 0, streak: 0, t0: FS.t };
+        FS.per = d.per || 0.5; FS.ph = d.ph || 0; IN.lock = 1; IN.dancing = null;
+        for (const n of IN.R.npcR) { n.expr = null; n.keepExpr = 0; }
+      } else if (ev === "tick") {
+        if (d.per) { FS.per = d.per; FS.ph = d.ph; }
+        if (d.t != null) FS.B = (d.t - FS.ph) / FS.per;
+      } else if (ev === "hit" && FS.play) { FS.play.hits++; FS.play.streak++; FS.react = 0.5; }
+      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = -0.6; }
+      else if (ev === "end") garEnd(d || {});
+    }
+    function garEnd(d) {
+      const P = FS.play; FS.play = null; IN.lock = 0; IN.ov = null; IN.cutCam = null;
+      for (const n of IN.R.npcR) n.ov = null;
+      const say = (arr) => { IN.sayQ = arr.map(([w, line], k) => ({ t: k ? 2.8 : 0.4, who: w, line })); };
+      if (d.quit) { say([["betao", "Tranquilo, depois a gente volta nessa."]]); return; }
+      if (d.fail) { say([["cabeca", "Opa, opa, para tudo! Desandou!"], ["betao", "Relaxa, ensaio é pra isso. Bora de novo?"]]); return; }
+      const who = d.who || (P && P.who) || "kf";
+      if (d.first) {
+        say([["betao", "É isso aí! Bem-vindo à Raízes, K.F.!"], ["diogo", "Falei que o primo da Gabi era brabo."], ["cabeca", "Segurou o tempo comigo, hein. Respeito."], ["gabi", "Esse é o meu primo! Hehe."], ["", "Agora dá pra escolher qualquer integrante e qualquer música."]]);
+        for (const w of ["betao", "diogo", "cabeca", "gabi"]) { const n = fNpc(w); if (n && !n.hide) { n.expr = "happy"; n.keepExpr = 1; } }
+        return;
+      }
+      const good = (d.stars || 0) >= 4;
+      const pool = good
+        ? [["betao", "Que som! Assim a gente lota o Bar do Zé."], ["diogo", "Aí sim! Essa ficou redondinha."], ["cabeca", "Pancada! Ninguém segura a Raízes."], ["gabi", "Arrepiei! Hihi."]]
+        : [["betao", "Tá ficando bom. Mais uma passada e fica liso."], ["diogo", "Deu pra tirar onda. Bora de novo?"], ["cabeca", "Eu acertei tudo, tá? Só pra constar."]];
+      say([pool[Math.floor(Math.random() * pool.length)].filter(Boolean)].filter((x) => x[0] !== who));
+    }
+    // poses da banda: cada um no seu instrumento, no tempo (B = batida da música)
+    function bandPose(who, B, t, on) {
+      const ph = B * Math.PI, bob = on ? Math.abs(Math.sin(ph)) * 0.018 : 0, sway = on ? Math.sin(ph / 2) * 0.07 : Math.sin(t * 0.6) * 0.03;
+      const e8 = (((B * 2) % 1) + 1) % 1, strum = on ? Math.cos(e8 * Math.PI * 2) * 0.07 : Math.sin(t * 1.3) * 0.02;
+      if (who === "cabeca") {
+        const hit = (f) => (on ? (1 - Math.cos(f * Math.PI * 2)) * 0.5 * 0.16 : 0.05 + Math.sin(t * 2) * 0.02);
+        const q = (((B % 1) + 1) % 1), beat = Math.floor(B) % 4;
+        const hh = [0.4, 0.98 + hit(e8), 0.62], sn = beat === 1 || beat === 3 ? [0.32, 0.82 + hit(q), 0.32] : [0.34, 0.95 + hit(q) * 0.5, 0.24];
+        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04, hy: sway, hF: hh, hB: sn, fxF: 0.34, fxB: 0.32, lf: on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0 });
+      }
+      if (who === "gabi") return POSE({ py: 0.94 - bob, twist: sway, hy: sway * 0.6, hp: on ? 0.08 : 0.04, lean: 0.03, hF: [0.24, 1.38, 0.05], hB: on ? [0.12 + Math.sin(ph / 2) * 0.06, 1.08 + Math.abs(Math.sin(ph)) * 0.06, -0.3] : [0.02, 0.95, -0.27] });
+      // cordas: mão do braço no braço do instrumento, a outra palhetando
+      const L = who === "kf" ? 0.8 : 0.62, f = who === "kf" ? 0.62 : 0.66, nx = 0.18 + 0.02 * L * f + 0.03, ny = 0.15 + 0.35 * L * f + 0.94, nz = -(0.08 + 0.94 * L * f);
+      return POSE({ py: 0.94 - bob, twist: sway * 0.6, hy: who === "betao" && on ? -0.1 : sway, hp: who === "betao" ? 0.06 : -0.12, lean: 0.05,
+        hB: [nx, ny + (on ? Math.sin(t * 1.7) * 0.015 : 0), nz], hF: [0.27, 1.03 + strum, 0.08] });
+    }
+    function garSpots(R) {
+      R.spots = R.spots.filter((s) => s.act === "door" || s.act === "band");
+      if (FS.play) { R.spots = []; return; }
+      for (const n of R.npcR) { if (n.hide) continue; R.spots.push({ id: "t_" + n.who, npc: 1, x: n.x, z: n.z - 0.45, r: 0.75, act: "gtalk", who: n.who, label: "Falar com " + (WHO[n.who] || n.who), face: [n.x, n.z] }); }
+    }
+    function garAct(s) {
+      if (s.act === "band") { if (IN.sayQ && IN.sayQ.some((q) => q.who || q.fn)) return true; ui.band && ui.band("menu", { pk: FS.pk }); return true; }
+      if (s.act === "gtalk") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); const L = GLINES[s.who] || ["♪"]; sayIn(s.who, L[IN.li++ % L.length], 3.2); return true; }
+      return false;
+    }
+    function garFrame(R, D, dt, t) {
+      if (!FS || !FS.gar) return;
+      const pkNow = pkey();
+      if (pkNow !== FS.pk && !FS.play) { if (!/^(kf|gabi)$/.test(pkNow)) { ui.inside && ui.inside("leave"); return; } garEnter(R); }
+      FS.t += dt;
+      if (!FS.play) FS.B += dt * 1.6;
+      FS.react *= Math.pow(0.2, dt);
+      const on = !!FS.play, B = FS.B;
+      // a banda no palco (quem você joga também sobe quando a música começa)
+      for (const n of R.npcR) {
+        if (n.hide) continue;
+        const st = INSIDE.STAGE[n.who];
+        n.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
+        if (!n.keepExpr) n.expr = on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
+        setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr);
+      }
+      if (on) {
+        const st = INSIDE.STAGE[FS.pk];
+        IN.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(FS.pk, B, t, true) };
+        FS.pex = FS.react > 0.2 ? "happy" : FS.react < -0.2 ? null : FS.play.streak > 8 ? "happy" : null;
+      } else { IN.ov = null; FS.pex = null; }
+      setExpr(rig.objs[0], look.face, FS.pex);
+      // instrumentos presos no tronco; baquetas nas mãos do Cabeça
+      for (const o of D.inst) {
+        const w = o.who, rr = rigOfW(w);
+        const show = rr && rr.r.F && (w !== FS.pk || on);
+        o.hidden = !show;
+        if (show) o.mo = rr.r.F[CHARS.BONE.torso];
+      }
+      const cab = rigOfW("cabeca");
+      D.sticks.forEach((o, i) => {
+        o.hidden = !(cab && cab.r.F); if (o.hidden) return;
+        const h = handOf(cab.r, cab.l, i ? "B" : "F"), tor = cab.r.F[CHARS.BONE.torso];
+        const tip = M.pt(tor, i ? [0.6, 0.0, 0.05] : [0.55, 0.15, 0.55]), d = V.norm(V.sub(tip, h)), up = [0, 1, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
+        o.mo = [ax[0], ax[1], ax[2], 0, ay[0], ay[1], ay[2], 0, d[0], d[1], d[2], 0, h[0], h[1], h[2], 1];
+      });
+      garSpots(R);
+      // câmeras do ensaio: geral, quem você escolheu, o batera, de lado — troca a cada 4 compassos
+      if (on) {
+        const k = Math.floor(Math.max(0, B) / 16) % 5, who = FS.play.who, sp = INSIDE.STAGE[who] || [0, 4.3], sw = Math.sin(t * 0.3) * 0.15;
+        const cams = [
+          { eye: [0.6 + sw, 1.75, 0.95], at: [-0.35, 1.2, 4.6], fov: 1.0 },
+          { eye: [sp[0] + 0.35, 1.5, sp[1] - 1.55], at: [sp[0] - 0.15, 1.3, sp[1]], fov: 0.8 },
+          { eye: [-3.0, 1.55, 3.0], at: [0.2, 1.15, 4.9], fov: 0.95 },
+          { eye: [0.5, 1.35, 4.8], at: [0, 1.0, 6.3], fov: 0.85 },
+          { eye: [sp[0] - 0.4, 1.6, sp[1] - 1.7], at: [sp[0] + 0.1, 1.35, sp[1]], fov: 0.75 },
+        ];
+        IN.cutCam = cams[k];
+      } else if (!IN.cut) IN.cutCam = null;
     }
     function inFrame(dt, t) {
       const R = IN.R;
@@ -2167,6 +2366,7 @@ const STREET = (() => {
       if (R.id === "discos") { discosFrame(R, D, dt, t, fx, fz, px, pz, yaw); discoFx(R, D, dt, t); }
       if (R.id === "festa") festaFrame(R, D, dt, t);
       if (R.id === "meteoros") metFrame(R, D, dt, t);
+      if (R.id === "garagem") garFrame(R, D, dt, t);
       IN.tLast = t;
       // câmera: atrás e acima; quando mexe em alguma coisa, chega perto por cima do ombro
       let eye, at;
@@ -2193,6 +2393,7 @@ const STREET = (() => {
         if (IN.battle) { eye = [0.4, 3.9, 4.4]; at = [0, 0.9, 8.4]; }
         if (IN.pair && IN.pair.cx != null) { const P = IN.pair, hx = Math.cos(P.h), hz = -Math.sin(P.h); eye = [P.cx - hx * 3.0, 2.5, P.cz - hz * 3.0]; at = [P.cx + hx * 0.6, 1.2, P.cz + hz * 0.6]; }
       }
+      if (R.id === "garagem" && !IN.cutCam) { eye[1] = 1.85; at[1] = 1.2; }
       if (R.id === "meteoros" && !IN.cutCam) { const c = metCam(px, pz, yaw, eye, at); eye = c.eye; at = c.at; IN.cam.fov = c.fov; }
       if (IN.cutCam) { IN.cam.eye = IN.cutCam.eye.slice(); IN.cam.at = IN.cutCam.at.slice(); IN.cam.fov = IN.cutCam.fov || 0.95; }
       else {
@@ -2285,6 +2486,7 @@ const STREET = (() => {
     let EAR = null;
     const jSparks = Array.from({ length: 8 }, () => add(sparkG, M.I(), { hidden: true, v: [0, 0, 0], p: [0, 0, 0], life: 0 }));
     // marca no chão da pista onde a turma se encontra pra ver a chuva de meteoros (anel roxo + coluna de luz com estrela)
+    const garMark = add(Rn.upload((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0.04, 0], 1.1, 1.1, 24, hex(0x2fae6a), 2); m.tube([0, 0.04, 0], [0, 0.05, 0], 0.94, 0.94, 24, hex(0x1b1530)); m.tube([0, 0.05, 0], [0, 2.3, 0], 0.05, 0.05, 6, hex(0xffd23f), 2); m.ball([0, 2.55, 0], 0.24, hex(0xd8282c), 2, 6, 4); return m; })(), { outline: false }), M.T(GAR_AT[0], H(GAR_AT[0], GAR_AT[1]) + 0.01, GAR_AT[1]));
     const metMark = add(Rn.upload((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0.04, 0], 1.3, 1.3, 24, hex(0xb79cff), 2); m.tube([0, 0.04, 0], [0, 0.05, 0], 1.12, 1.12, 24, hex(0x2a1f4a)); m.tube([0, 0.05, 0], [0, 2.6, 0], 0.05, 0.05, 6, hex(0xd8c8ff), 2); m.ball([0, 2.9, 0], 0.26, hex(0xffe27a), 2, 6, 4); return m; })(), { outline: false }), M.T(MET_O[0], H(MET_O[0], MET_O[1] + 0.7) + 0.01, MET_O[1] + 0.7));
     const jMark = add(Rn.upload((() => { const m = new Mesh(); m.box(-0.07, 0.25, -0.07, 0.07, 0.75, 0.07, hex(0xff4fa3), { m: 2 }); m.box(-0.07, 0, -0.07, 0.07, 0.14, 0.07, hex(0xff4fa3), { m: 2 }); return m; })()), M.I(), { hidden: true });
     // lugar marcado em frente à rampa grande (missão do sorvete): chegando lá com a Julie, começa a cena do pôr do sol
@@ -4398,7 +4600,7 @@ const STREET = (() => {
         reset(run || "session");
       },
       setSkatesForward(v) { skFwd = !!v; },
-      enterPlace, exitPlace, interact: inInteract, release: inRelease, shopAlbums, festaKey: (k) => festaKey(k), festaSync: (d) => festaSync(d),
+      enterPlace, exitPlace, interact: inInteract, release: inRelease, shopAlbums, festaKey: (k) => festaKey(k), festaSync: (d) => festaSync(d), bandCmd: (e, d) => bandCmd(e, d),
       get inside() { return IN ? IN.id : null; },
       shopPlay(ai, fmt, deck) { if (IN) { IN.play = { ai, fmt, deck: deck || "main" }; } },
       phones: () => phonesToggle(),
@@ -4444,7 +4646,7 @@ const STREET = (() => {
         if (MA && MA.m.deliver != null) { const n = npcOf(MA.m.deliver); out.push({ x: n.x, z: n.z, on: true }); }
         if (MA && MA.m.items) MA.m.items.forEach(([x, z], i) => { if (!MA.got[i]) out.push({ x, z, on: true }); });
         { const key = lookKey(); (DESAFIOS[key] || []).forEach((c, j) => { if (c.at && !dDone[key + j]) out.push({ x: c.at[0], z: c.at[1], on: false, c: "#ff4fa3" }); }); }
-        out.push({ x: -30, z: 42.4, on: false, c: "#3fd0ff", t: "L" }, { x: -20.5, z: 42.4, on: false, c: "#ffd23f", t: "♪" }, { x: 27, z: 42.4, on: false, c: "#b79cff", t: "A" }, { x: MET_O[0], z: MET_O[1] + 0.7, on: true, c: "#b79cff", t: "★" });
+        out.push({ x: -30, z: 42.4, on: false, c: "#3fd0ff", t: "L" }, { x: -20.5, z: 42.4, on: false, c: "#ffd23f", t: "♪" }, { x: 27, z: 42.4, on: false, c: "#b79cff", t: "A" }, { x: MET_O[0], z: MET_O[1] + 0.7, on: true, c: "#b79cff", t: "★" }, ...(/^(kf|gabi)$/.test((lookKey() || "").replace(/_.*/, "")) ? [{ x: GAR_AT[0], z: GAR_AT[1], on: true, c: "#2fae6a", t: "♫" }] : []));
         if (SA && SA.def.kind === "ice" && !SA.phase && L.sorveteria) out.push({ x: L.sorveteria[0], z: L.sorveteria[1], on: true, c: "#ff4fa3" });
         if (SA && SA.def.kind === "ice" && SA.phase) out.push({ x: SUNSPOT[0], z: SUNSPOT[1], on: true, c: "#ffd23f" });
         if (lookKey() === "kf" && (stepOf("kf") < STORY.kf.length || replay != null) && !SA) out.push({ x: julie.x, z: julie.z, on: false, c: "#ff4fa3" });

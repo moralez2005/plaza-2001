@@ -61,7 +61,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 .goals{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px;font-size:14px}
 .goals li::before{content:"○ ";font-weight:900}
 .goals li.done{color:#1fae5a;font-weight:800}.goals li.done::before{content:"✔ "}
-.fkeys,.mkeys{display:none!important}body.festaK .fkeys,body.metK .mkeys{display:flex!important}body.festaK .keys:not(.fkeys),body.metK .keys:not(.mkeys){display:none!important}
+.bandO{position:absolute;inset:0;display:none;place-items:center;z-index:9;background:rgba(14,10,26,.62)}.bandO.on{display:grid}
+.bcard{width:min(92%,760px);max-height:92%;overflow:auto;background:#fff8e8;border:3px solid #1b1530;border-radius:18px;box-shadow:0 8px 0 #1b1530;padding:14px 16px;color:#1b1530;font:700 14px Rubik,sans-serif}
+.bcard h2{margin:0 0 2px;font:900 26px Rubik,sans-serif;letter-spacing:1px}.bcard h2 i{font-style:normal;background:linear-gradient(#d8282c 0 33%,#ffd23f 33% 66%,#2fae6a 66%);-webkit-background-clip:text;color:transparent;-webkit-text-stroke:1px #1b1530}
+.bcard .sub{font:700 12px Rubik,sans-serif;opacity:.75;margin-bottom:8px}
+.bmem{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.bmem b{flex:1;min-width:96px;border:3px solid #1b1530;border-radius:12px;padding:6px 8px;background:#fff;cursor:pointer;text-align:center;font:900 14px Rubik,sans-serif}
+.bmem b small{display:block;font:700 11px Rubik,sans-serif;opacity:.7}.bmem b.sel{background:#ffd23f;transform:translateY(-2px);box-shadow:0 3px 0 #1b1530}.bmem b.lock,.bsongs li.lock{opacity:.38}
+.bsongs{list-style:none;margin:0;padding:0;columns:2;column-gap:10px}.bsongs li{break-inside:avoid;display:flex;justify-content:space-between;gap:6px;padding:5px 8px;margin-bottom:4px;border:2px solid #1b1530;border-radius:9px;background:#fff;cursor:pointer;font:800 13px Rubik,sans-serif}
+.bsongs li small{font:700 11px Rubik,sans-serif;opacity:.65}.bsongs li.sel{background:#2fae6a;color:#fff}.bsongs li em{font-style:normal;color:#e8a000;white-space:nowrap}.bsongs li.sel em{color:#ffe27a}
+.bhint{margin-top:8px;font:800 12px Rubik,sans-serif;opacity:.8}
+.gh{position:absolute;right:2%;bottom:3%;width:34%;height:86%;display:none;z-index:8;pointer-events:none}.gh.on{display:block}
+.gh canvas{width:100%;height:100%}.ghMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 22px Rubik,sans-serif;color:#fff;text-shadow:0 2px 0 #1b1530,0 0 8px #1b1530}
+.ghSong{position:absolute;left:2%;bottom:4%;display:none;z-index:8;background:rgba(27,21,48,.78);color:#fff;border-radius:12px;padding:7px 12px;font:800 13px Rubik,sans-serif}.ghSong.on{display:block}.ghSong small{display:block;opacity:.75;font-weight:700}
+.fkeys,.mkeys,.gkeys{display:none!important}body.festaK .fkeys,body.metK .mkeys,body.garK .gkeys{display:flex!important}body.festaK .keys:not(.fkeys),body.metK .keys:not(.mkeys),body.garK .keys:not(.gkeys){display:none!important}
 .keys{width:min(1180px,100%);display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;font-size:14px}
 .keys span{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;box-shadow:3px 3px 0 var(--ink)}
 kbd{font:900 12px Rubik,sans-serif;background:var(--ink);color:#fff;border-radius:5px;padding:1px 6px}
@@ -307,6 +319,9 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
       <div class="iSide"><h3 id="iT"></h3><p id="iA"></p><div class="iTr" id="iTr"></div>
         <div class="iBtns"><button class="oBtn" id="bFlip">↺ Virar (V)</button><button class="oBtn pk" id="bOut">💿 Tirar o disco (T)</button><button class="oBtn ok" id="bPlay">▶ Tocar (Enter)</button><button class="oBtn" data-inclose>Voltar (Esc)</button></div>
         <small style="opacity:.75">Arraste com o mouse (ou ← → ↑ ↓) pra girar e ver de todos os lados</small></div></div>
+    <div class="bandO" id="bandO" role="dialog" aria-label="Ensaio da Raízes"><div class="bcard"><h2>ENSAIO DA <i>RAÍZES</i></h2><div class="sub" id="bSub">Garagem do Betão · escolha quem toca e a música</div><div class="bmem" id="bMem"></div><ul class="bsongs" id="bSongs"></ul><div class="bhint">← → integrante · ↑ ↓ música · Enter toca · Esc sai</div></div></div>
+    <div class="gh" id="gh"><canvas id="ghC" width="420" height="560"></canvas><div class="ghMsg" id="ghMsg"></div></div>
+    <div class="ghSong" id="ghSong"></div>
     <div class="ndl" id="ndl" role="status" aria-live="polite"><span id="ndS"></span><div class="row1"><i>◀</i><b id="ndT"></b><i>▶</i></div><small id="ndH"></small></div>
     <div class="fade" id="fade"></div>
     <div class="win" id="win" aria-live="polite"><div class="winC"><span class="winK" id="winK"></span><b id="winT"></b><small id="winS"></small><span class="winOk">✓</span></div><div class="conf" id="conf"></div></div>
@@ -332,6 +347,7 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
     <b>Metas</b><ul class="goals" id="goals"></ul>
   </div></div>
 </div></div>
+<div class="keys gkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / tocar</span><span><kbd>D F J K</kbd> ou <kbd>Setas</kbd> notas</span><span><kbd>Espaço</kbd> marca o tempo</span><span><kbd>- =</kbd> ajusta o sincronismo</span><span><kbd>Esc</kbd> para a música</span></div>
 <div class="keys mkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / pegar / sentar</span><span><kbd>F</kbd> câmera (setas miram, Enter bate a foto)</span><span><kbd>C</kbd> ângulo</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys fkeys"><span><kbd>Setas</kbd> andar (a escada da esquerda sobe)</span><span><kbd>Enter</kbd> conversar / pegar</span><span><kbd>Espaço</kbd> dançar / parar</span><span><kbd>J</kbd> troca o passo</span><span><kbd>K</kbd> passo especial (K.F.: break)</span><span><kbd>L</kbd> dança a dois</span><span><kbd>C</kbd> câmera</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys">
@@ -1530,6 +1546,7 @@ const CHARS = (() => {
   FACE.lucas = [0, 2048];
   FACE.mila = [512, 2048];
   FACE.diogo = [1024, 2048]; FACE.breno = [1280, 2048]; FACE.cabeca = [1536, 2048]; FACE.analivia = [1792, 2048];
+  FACE.betao = [1536, 2432, 128];
   for (let i = 0; i < 28; i++) FACE["fx" + i] = [(i % 16) * 128, 2304 + Math.floor(i / 16) * 128, 128];
   const SPR = { cloud: R(1920, 256, 128, 128), dollar: R(1920, 384, 128, 128), checker: R(1024, 960, 64, 64), cat: R(1088, 960, 64, 64), nerd: R(512, 1920, 128, 128), shark: R(1536, 256, 128, 384), lion: R(1664, 256, 128, 384), crown: R(1792, 256, 128, 384), eq: R(256, 2048, 256, 128), reggae: R(768, 2048, 128, 128), num: R(896, 2048, 128, 128), hib: R(768, 2176, 128, 128), star: R(896, 2176, 128, 128) };
 
@@ -1655,6 +1672,15 @@ const CHARS = (() => {
     shoe: 0xfafafa, shoeToe: 0xfafafa, sole: 0xf4f1ea, lace: 0xfafafa, sleeve: "short", shells: 0xf6efe0, collarShades: true, hoop: 0xe8c860, tee: "loose",
     len: { thigh: 0.5, shin: 0.5, torso: 0.5, up: 0.31, fore: 0.29 }, headScale: 0.92, shoulder: 1.06, pantsR: 0.85, flare: 0.2,
     npc: { mouth: "smile", brow: 0x5a3a20, iris: "#5a7a4a", blush: 0 }, idle: "calm",
+  };
+  // Betão: primo do Diogo, 25 anos, dono da garagem onde a Raízes ensaia. Loiro de cabelo comprido repartido no meio,
+  // cavanhaque, camisa xadrez aberta por cima da regata, bermuda jeans e chinelo: o mesmo jeito desencanado do Diogo
+  LOOKS.betao = {
+    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xe2c070, hairStyle: "long", part: "center", top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
+    pants: 0x5a7aa8, bermuda: true, socks: 0xe8b894, chinelo: 0x2a2a30, strap: 0xffd23f, shoe: 0x2a2a30, shoeToe: 0x2a2a30, sole: 0x2a2a30, lace: 0x2a2a30,
+    tee: "loose", sleeve: "short", rasta: true, flare: 0.2, pantsR: 0.95,
+    len: { thigh: 0.51, shin: 0.51, torso: 0.52, up: 0.32, fore: 0.3 }, headScale: 0.92, shoulder: 1.12,
+    npc: { mouth: "smile", brow: 0xb8903a, iris: "#4a6a8a", blush: 0.08, mustache: 0xc89a48, goatee: 0xc89a48 }, idle: "calm",
   };
   // Ana Lívia: amiga da Kauane, estilo parecido mas de patricinha. Loira, olhos verdes, óculos de aro fino, jaqueta
   // felpuda rosa-bebê, blusinha branca, jeans claro boca de sino e tênis branco de plataforma
@@ -2068,6 +2094,7 @@ const CHARS = (() => {
       else { g.moveTo(X + 104, my - 10); g.quadraticCurveTo(X + 128, my + 8, X + 152, my - 10); }
       g.stroke();
       if (o.mustache) { g.fillStyle = "#" + o.mustache.toString(16).padStart(6, "0"); g.beginPath(); g.moveTo(X + 96, my - 10); g.quadraticCurveTo(X + 112, my - 30, X + 128, my - 20); g.quadraticCurveTo(X + 144, my - 30, X + 160, my - 10); g.quadraticCurveTo(X + 128, my - 16, X + 96, my - 10); g.fill(); }
+      if (o.goatee) { g.fillStyle = "#" + o.goatee.toString(16).padStart(6, "0"); g.globalAlpha = 0.92; g.beginPath(); g.moveTo(X + 110, my + 10); g.quadraticCurveTo(X + 112, my + 46, X + 128, my + 52); g.quadraticCurveTo(X + 144, my + 46, X + 146, my + 10); g.quadraticCurveTo(X + 128, my + 20, X + 110, my + 10); g.fill(); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X + 128 + sd * 30, my - 12); g.quadraticCurveTo(X + 128 + sd * 34, my + 8, X + 128 + sd * 20, my + 16); g.lineTo(X + 128 + sd * 16, my + 12); g.quadraticCurveTo(X + 128 + sd * 26, my + 2, X + 128 + sd * 24, my - 10); g.fill(); } g.globalAlpha = 1; }
       if (o.beard) { g.fillStyle = "#" + o.beard.toString(16).padStart(6, "0"); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(X + 70, my - 30); g.quadraticCurveTo(X + 80, my + 50, X + 128, my + 56); g.quadraticCurveTo(X + 176, my + 50, X + 186, my - 30); g.quadraticCurveTo(X + 170, my + 18, X + 128, my + 20); g.quadraticCurveTo(X + 86, my + 18, X + 70, my - 30); g.fill(); g.globalAlpha = 1; }
       if (o.glasses) { g.strokeStyle = "#" + o.glasses.toString(16).padStart(6, "0"); g.lineWidth = 7; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(ex(sd), ey, 34, 28, 0, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(ex(-1) + 34, ey - 4); g.lineTo(ex(1) - 34, ey - 4); g.stroke(); }
     } else {
@@ -2089,7 +2116,7 @@ const CHARS = (() => {
   // happy: olhos fechados rindo; goofy: sorriso bobo; nervous: olho arregalado, boca tremida e gotinha de suor;
   // smile: olhar suave e sorriso; surprise: boca em "o"; sing: olhos fechados e boca aberta (curtindo a música)
   const EXPR_LIST = { kf: ["goofy", "happy"], julie: ["happy", "smile"], kaua: ["nervous", "happy"], mila: ["smile", "happy"], gabi: ["happy", "surprise"], kauane: ["happy", "surprise"],
-    diogo: ["happy"], cabeca: ["happy"], breno: ["happy"], analivia: ["happy"], lucas: ["happy"] };
+    diogo: ["happy"], cabeca: ["happy"], breno: ["happy"], analivia: ["happy"], lucas: ["happy"], betao: ["happy"] };
   const EXPR = {};
   {
     let k = 0;
@@ -6011,6 +6038,21 @@ const RADIO = (() => {
     ],
     lenta: { a: "The Calling", t: "Wherever You Will Go", id: "iGbPR36zGx4", bpm: 56 },
   };
+  // repertório da Raízes no ensaio (garagem do Betão): bpm de referência; o jogo acerta a fase com as batidas do jogador
+  const RAIZES = [
+    { a: "Charlie Brown Jr.", t: "Céu Azul", id: "r3ijnlHHxbA", bpm: 120, len: 200, style: "rock" },
+    { a: "O Rappa", t: "Anjos (Pra Quem Tem Fé)", id: "C_uUKhbr6pQ", bpm: 105, len: 420, style: "reggae" },
+    { a: "Charlie Brown Jr.", t: "Como Tudo Deve Ser", id: "k7pr4VTk5cQ", bpm: 77, len: 273, style: "reggae" },
+    { a: "Charlie Brown Jr.", t: "Zóio de Lula", id: "lEntNFYE4Tc", bpm: 76, len: 252, style: "rock" },
+    { a: "Skank", t: "Garota Nacional", id: "s3vDmAxC3hE", bpm: 130, len: 317, style: "rock" },
+    { a: "Skank", t: "Pacato Cidadão", id: "ZnriPRW0-8Y", bpm: 99, len: 244, style: "reggae" },
+    { a: "Skank", t: "Ainda Gosto Dela", id: "hFYL73n7Ktg", bpm: 122, len: 313, style: "rock" },
+    { a: "Skank", t: "Tão Seu", id: "fGMENaXBPGM", bpm: 0, len: 222, style: "reggae" },
+    { a: "Skank", t: "Jackie Tequila", id: "W__6QCxJIyo", bpm: 74, len: 250, style: "reggae" },
+    { a: "Raimundos", t: "A Mais Pedida", id: "h_wiS-d7O6Y", bpm: 125, len: 234, style: "rock" },
+    { a: "Marisa Monte", t: "Ainda Bem", id: "gA1nKo3q3t4", bpm: 125, len: 216, style: "mpb" },
+    { a: "Tribalistas", t: "Velha Infância", id: "iyJDuJggiEM", bpm: 113, len: 250, style: "mpb" },
+  ];
   const SPECIAL = { juntos: { id: "iGbPR36zGx4", t: "Wherever You Will Go", a: "The Calling", s: 0 } };
   let spec = null, ALB_CACHE = null, holdOn = false;
   const VOLUME = 60;
@@ -6158,6 +6200,7 @@ const RADIO = (() => {
   return {
     festa: () => FESTA,
     meteoros: () => METEOROS,
+    raizes: () => RAIZES,
     has: (look) => !!STATIONS[look],
     station: (look) => STATIONS[look] || null,
     get active() {
@@ -6219,6 +6262,7 @@ const RADIO = (() => {
     // o que a loja está tocando agora e em que segundo do vídeo
     now: () => spec,
     time() { try { return player && spec ? player.getCurrentTime() || 0 : 0; } catch (e) { return 0; } },
+    dur() { try { return player && spec ? player.getDuration() || 0 : 0; } catch (e) { return 0; } },
     // volume (0–100) da loja: mais alto perto das caixas, no fone etc.; null volta ao normal
     hold(v) { holdOn = !!v; },
     setVol(v) { try { if (player) player.setVolume(v == null ? VOLUME : Math.max(0, Math.min(100, v))); } catch (e) {} },
@@ -6290,6 +6334,7 @@ const INSIDE = (() => {
     neonD: RR(0, 896, 512, 64), semana: RR(512, 896, 256, 64), neonL: RR(768, 896, 256, 64),
     tags: Array.from({ length: 8 }, (_, i) => RR(i * 128 + 2, 962, 124, 60)),
     fNeon: RR(0, 1024, 1024, 192), fBar: RR(1024, 1024, 512, 256), fDJ: RR(1536, 1024, 512, 128), fSnack: RR(1536, 1152, 512, 64), fWelcome: RR(1536, 1216, 512, 64),
+    gBanner: RR(0, 1300, 1024, 160), gShow: RR(1024, 1300, 256, 360), gSkate: RR(1280, 1300, 256, 360), gSet: RR(1536, 1300, 256, 360),
     sMenu: RR(1024, 832, 512, 192), sNeon: RR(1536, 832, 512, 64), sPicole: RR(1536, 896, 512, 64), sSabor: RR(1536, 960, 512, 64),
   };
   const FONT = (px, w = 900) => `${w} ${px}px Rubik, "Arial Black", Arial, sans-serif`;
@@ -6482,6 +6527,38 @@ const INSIDE = (() => {
     { const [x, y, w, h] = P(T.fDJ); g.fillStyle = "#14121c"; g.fillRect(x, y, w, h); sign(g, x, y, w, h, "DJ LUSKINHA", null, "#f0ecff", 70, "#8c5cff"); }
     { const [x, y, w, h] = P(T.fSnack); sign(g, x, y, w, h, "SALGADINHOS · PODE PEGAR", "#ffd23f", "#1b1530", 30); }
     { const [x, y, w, h] = P(T.fWelcome); sign(g, x, y, w, h, "ALOHA! ✿ BEM-VINDOS", "#2fae6a", "#ffffff", 32); }
+    // garagem do Betão: faixa da Raízes, cartaz do show, cartaz de skate e o setlist colado na parede
+    {
+      const [x, y, w, h] = P(T.gBanner);
+      ["#d8282c", "#ffd23f", "#2fae6a"].forEach((c, i) => { g.fillStyle = c; g.fillRect(x, y + (i * h) / 3, w, h / 3 + 1); });
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = FONT(118); g.lineWidth = 16; g.strokeStyle = "#1b1530"; g.strokeText("RAÍZES", x + w / 2, y + h * 0.47); g.fillStyle = "#fff8e8"; g.fillText("RAÍZES", x + w / 2, y + h * 0.47);
+      g.font = FONT(24, 800); g.fillStyle = "#1b1530"; g.fillText("REGGAE · ROCK · MPB · DESDE 1999", x + w / 2, y + h * 0.88);
+    }
+    {
+      const [x, y, w, h] = P(T.gShow);
+      g.fillStyle = "#1b1530"; g.fillRect(x, y, w, h); g.fillStyle = "#2fae6a"; g.beginPath(); g.arc(x + w / 2, y + 120, 70, 0, 7); g.fill();
+      g.fillStyle = "#ffd23f"; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.32; g.beginPath(); g.ellipse(x + w / 2 + Math.cos(a) * 36, y + 120 + Math.sin(a) * 36, 9, 34, a + Math.PI / 2, 0, 7); g.fill(); }
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8e8"; fit(g, "RAÍZES", w * 0.86, 52); g.fillText("RAÍZES", x + w / 2, y + 230);
+      g.fillStyle = "#ffd23f"; fit(g, "AO VIVO · SÁBADO", w * 0.86, 24, 800); g.fillText("AO VIVO · SÁBADO", x + w / 2, y + 278);
+      g.fillStyle = "#d8282c"; fit(g, "BAR DO ZÉ · 21H", w * 0.86, 22, 800); g.fillText("BAR DO ZÉ · 21H", x + w / 2, y + 316);
+    }
+    {
+      const [x, y, w, h] = P(T.gSkate);
+      g.fillStyle = "#ffd23f"; g.fillRect(x, y, w, h); g.fillStyle = "#1b1530"; g.fillRect(x + 12, y + 12, w - 24, h - 24); g.fillStyle = "#ff4fa3";
+      g.save(); g.translate(x + w / 2, y + 140); g.rotate(-0.4); g.beginPath(); g.roundRect ? g.roundRect(-90, -22, 180, 44, 22) : g.rect(-90, -22, 180, 44); g.fill(); g.fillStyle = "#fff"; for (const sx of [-58, 58]) { g.beginPath(); g.arc(sx, 30, 14, 0, 7); g.fill(); } g.restore();
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8e8"; fit(g, "CAMPEONATO", w * 0.8, 36); g.fillText("CAMPEONATO", x + w / 2, y + 250);
+      g.fillStyle = "#3fd0ff"; fit(g, "DE SKATE 2001", w * 0.8, 30); g.fillText("DE SKATE 2001", x + w / 2, y + 292);
+    }
+    {
+      const [x, y, w, h] = P(T.gSet);
+      g.fillStyle = "#f6f2e4"; g.fillRect(x, y, w, h); g.fillStyle = "rgba(60,120,200,.25)"; for (let k = 0; k < 14; k++) g.fillRect(x, y + 52 + k * 22, w, 2);
+      g.fillStyle = "#c8282c"; g.fillRect(x + 22, y, 3, h);
+      g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#1b1530"; g.font = "italic 900 28px Rubik, Arial, sans-serif"; g.fillText("SETLIST ♪", x + 34, y + 28);
+      g.font = "italic 700 15px Rubik, Arial, sans-serif"; g.fillStyle = "#1f3a8a";
+      ["Céu Azul", "Anjos", "Como Tudo Deve Ser", "Zóio de Lula", "Garota Nacional", "Pacato Cidadão", "Ainda Gosto Dela", "Tão Seu", "Jackie Tequila", "A Mais Pedida", "Ainda Bem", "Velha Infância"].forEach((t, k) => g.fillText((k + 1) + ". " + t, x + 32, y + 64 + k * 22));
+      g.fillStyle = "rgba(255,210,60,.55)"; g.fillRect(x + w * 0.35, y - 4, 60, 18);
+    }
     // fotos de capa chegam depois (decodificar a imagem é assíncrono)
     albs.forEach((a, i) => {
       if (!a.capa || a.img) return;
@@ -7307,6 +7384,76 @@ const INSIDE = (() => {
   // ---------- noite da chuva de meteoros na pista ----------
   // a pista de skate à noite, sem paredes: chão de cimento, rampa grande no fundo, funbox, corrimão, grama em volta,
   // postes fracos, a cidade acesa lá longe e um céu cheio de estrelas. Os panos de cada grupinho ficam no chão.
+  // ---------- garagem do Betão: onde a Raízes ensaia (à tarde, portão aberto pra rua) ----------
+  // a banda fica de frente pro portão: Diogo (guitarra), Betão (voz e violão), Gabi (vocais), K.F. (baixo) e o Cabeça na bateria
+  const STAGE = { diogo: [-1.7, 4.25], betao: [-0.5, 4.35], gabi: [0.55, 4.35], kf: [1.8, 4.25], cabeca: [0, 6.32] };
+  function buildGaragem(Rn, tex) {
+    const st = new Mesh(), fl = new Mesh(), thin = new Mesh();
+    const W = 3.6, D = 7.2, H = 2.9, solids = [];
+    const S = (x0, z0, x1, z1) => solids.push([x0, z0, x1, z1]);
+    const concA = hex(0x9a968c), concB = hex(0xa39f95), wallLo = hex(0x7a8a7a), wallHi = hex(0xe2d8bc), metal = hex(0xb8bcc4), dark = hex(0x24222a), wood = hex(0x8a5a32), woodD = hex(0x5a3a22);
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const x = -W + i * 0.6, z = j * 0.6; fl.quad([x, 0, z], [x, 0, z + 0.6], [x + 0.6, 0, z + 0.6], [x + 0.6, 0, z], (i + j) % 2 ? concA : concB); }
+    fl.quad([1.6, 0.004, 1.0], [1.6, 0.004, 1.9], [2.7, 0.004, 1.9], [2.7, 0.004, 1.0], hex(0x6a665e));
+    for (const sx of [-1, 1]) { st.box(sx < 0 ? -W - 0.12 : W, 0, 0, sx < 0 ? -W : W + 0.12, 1.1, D, wallLo); st.box(sx < 0 ? -W - 0.12 : W, 1.1, 0, sx < 0 ? -W : W + 0.12, H, D, wallHi); }
+    st.box(-W, 0, D, W, 1.1, D + 0.12, wallLo); st.box(-W, 1.1, D, W, H, D + 0.12, wallHi);
+    // portão de enrolar lá em cima, colunas e a rua (fim de tarde)
+    st.box(-W - 0.12, 2.45, -0.15, W + 0.12, H, 0.05, wallHi); st.tube([-W, 2.62, 0.12], [W, 2.62, 0.12], 0.17, 0.17, 10, metal, 1);
+    for (const sx of [-1, 1]) st.box(sx * W - 0.12, 0, -0.15, sx * W + 0.12, 2.45, 0.05, wallLo);
+    fl.quad([-W - 6, -0.005, -6], [-W - 6, -0.005, 0], [W + 6, -0.005, 0], [W + 6, -0.005, -6], hex(0xb4ac9c));
+    fl.quad([-W - 30, -0.01, -14], [-W - 30, -0.01, -6], [W + 30, -0.01, -6], [W + 30, -0.01, -14], hex(0x6a6672));
+    for (let k = 0; k < 7; k++) { const x = -14 + k * 4.6, h2 = 2.8 + ((k * 37) % 5) * 0.6, c = [0xf0b48a, 0xc8d8a0, 0xf4d58a, 0xb8c8e8, 0xe8a0a8, 0xf0e0c0, 0xa8d8c8][k]; st.box(x, 0, -19, x + 3.8, h2, -15, hex(c), { top: hex(0x8a5a4a) }); thin.box(x + 0.6, 1.0, -15.02, x + 1.4, 1.8, -15.0, hex(0xfff0c0), { m: 2 }); thin.box(x + 2.2, 1.0, -15.02, x + 3.0, 1.8, -15.0, hex(0xfff0c0), { m: 2 }); }
+    fl.quad([-60, 0, -40], [60, 0, -40], [60, 30, -40], [-60, 30, -40], hex(0xffb070), 2);
+    fl.quad([-60, -1, -39.9], [60, -1, -39.9], [60, 6, -39.9], [-60, 6, -39.9], hex(0xffd29a), 2);
+    // tapete listrado, sofá velho, geladeirinha, bancada de ferramentas
+    for (let k = 0; k < 6; k++) fl.quad([-2.1 + k * 0.7, 0.006, 2.7], [-2.1 + k * 0.7, 0.006, 6.0], [-1.4 + k * 0.7, 0.006, 6.0], [-1.4 + k * 0.7, 0.006, 2.7], hex([0xc83a2a, 0xe8b830, 0x2f9a4a][k % 3]));
+    st.box(-W + 0.05, 0, 1.0, -W + 0.85, 0.42, 2.9, hex(0x8a4a2a)); st.box(-W + 0.05, 0.42, 1.0, -W + 0.3, 0.95, 2.9, hex(0x7a3e22));
+    for (const z of [1.0, 2.75]) st.box(-W + 0.05, 0.42, z, -W + 0.85, 0.62, z + 0.15, hex(0x6a3418));
+    st.box(-W + 0.35, 0.42, 1.2, -W + 0.8, 0.5, 2.7, hex(0xb86a3a)); S(-W, 1.0, -W + 0.9, 2.9);
+    st.box(W - 0.6, 0, 0.5, W - 0.05, 0.9, 1.1, hex(0xf2f2ee)); st.box(W - 0.62, 0.55, 0.52, W - 0.6, 0.6, 0.7, metal); thin.box(W - 0.61, 0.25, 0.75, W - 0.6, 0.4, 0.95, hex(0xff4fa3)); S(W - 0.6, 0.5, W, 1.1);
+    st.box(W - 0.55, 0, 2.2, W - 0.05, 0.85, 3.9, woodD, { top: wood }); st.box(W - 0.45, 0.85, 2.4, W - 0.25, 0.97, 2.9, hex(0xc8282c)); st.box(W - 0.5, 0.85, 3.1, W - 0.2, 0.92, 3.6, metal); S(W - 0.55, 2.2, W, 3.9);
+    // bateria do Cabeça (de frente pro portão), banquinho atrás
+    const DK = [0, 5.75];
+    st.tube([DK[0], 0.32, DK[1] - 0.2], [DK[0], 0.32, DK[1] + 0.2], 0.32, 0.32, 14, hex(0xc8282c), 0);
+    st.tube([DK[0], 0.32, DK[1] - 0.205], [DK[0], 0.32, DK[1] - 0.2], 0.3, 0.3, 14, hex(0xf6f2e4), 0);
+    thin.tube([DK[0], 0.32, DK[1] - 0.21], [DK[0], 0.32, DK[1] - 0.205], 0.1, 0.1, 10, hex(0x2fae6a), 2);
+    st.tube([0.42, 0.62, 6.1], [0.42, 0.76, 6.1], 0.17, 0.17, 12, hex(0xd8d8d0)); st.tube([0.42, 0, 6.1], [0.42, 0.62, 6.1], 0.015, 0.015, 4, metal);
+    st.tube([-0.12, 0.72, 5.6], [-0.12, 0.88, 5.62], 0.13, 0.13, 12, hex(0xc8282c)); st.tube([0.16, 0.72, 5.6], [0.16, 0.88, 5.62], 0.13, 0.13, 12, hex(0xc8282c));
+    st.tube([-0.5, 0.0, 6.0], [-0.5, 0.58, 6.0], 0.2, 0.2, 12, hex(0xc8282c));
+    for (const [x, y, z, r] of [[0.72, 0.98, 6.0, 0.17], [-0.62, 1.3, 5.6, 0.24], [0.78, 1.22, 5.55, 0.22]]) { st.tube([x, 0, z], [x, y, z], 0.014, 0.014, 4, metal); thin.tube([x, y, z], [x, y + 0.012, z], r, r, 14, hex(0xe8c860), 1); }
+    st.tube([0.72, 0.95, 6.0], [0.72, 0.962, 6.0], 0.17, 0.17, 14, hex(0xe8c860), 1);
+    st.tube([0, 0, 6.42], [0, 0.48, 6.42], 0.03, 0.03, 5, metal); st.tube([0, 0.48, 6.42], [0, 0.55, 6.42], 0.18, 0.18, 12, dark);
+    S(-0.85, 5.25, 0.95, 6.75);
+    // amplificadores
+    const amp = (x, z, w, h, d, c) => { st.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, dark); fl.quad([x - w / 2 + 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, h - 0.14, z - d / 2 - 0.005], [x - w / 2 + 0.04, h - 0.14, z - d / 2 - 0.005], hex(0x4a4650)); for (let k = 0; k < 4; k++) thin.ball([x - w / 2 + 0.1 + k * 0.08, h - 0.07, z - d / 2 - 0.01], 0.018, hex(c), 1, 5, 3); S(x - w / 2, z - d / 2, x + w / 2, z + d / 2); };
+    amp(-2.5, 5.2, 0.62, 0.62, 0.34, 0xe8c860); amp(2.5, 5.2, 0.7, 0.92, 0.45, 0xd8dce4); amp(-2.5, 6.2, 0.5, 0.5, 0.3, 0xe8c860);
+    // pedestais de microfone (Betão e Gabi)
+    for (const [w2, hm] of [["betao", 1.6], ["gabi", 1.47]]) {
+      const [x, z] = STAGE[w2], z0 = z - 0.55, mz = z - 0.3;
+      st.tube([x, 0, z0], [x, 0.03, z0], 0.14, 0.14, 8, dark); st.tube([x, 0, z0], [x, hm - 0.12, z0], 0.014, 0.014, 4, metal);
+      st.tube([x, hm - 0.12, z0], [x, hm, mz], 0.012, 0.012, 4, metal); st.tube([x, hm, mz - 0.02], [x, hm - 0.03, mz + 0.06], 0.022, 0.026, 6, dark); st.ball([x, hm + 0.012, mz + 0.07], 0.034, hex(0x9aa0aa), 1, 6, 4);
+      S(x - 0.15, z0 - 0.15, x + 0.15, z0 + 0.15);
+    }
+    // varal de lâmpadas e a lâmpada pendurada
+    for (let k = 0; k < 16; k++) { const t2 = k / 15, x = -W + 0.2 + t2 * (2 * W - 0.4), y = 2.62 - Math.sin(t2 * Math.PI) * 0.22; thin.ball([x, y, D - 0.25], 0.04, hex([0xffd23f, 0xff6a5a, 0x5fe08a, 0x3fd0ff][k % 4]), 2, 5, 3); }
+    st.tube([0, H, 3.3], [0, 2.35, 3.3], 0.008, 0.008, 3, dark); thin.ball([0, 2.3, 3.3], 0.07, hex(0xfff0c0), 2, 7, 5);
+    // faixa, cartazes e setlist
+    dec(fl, [0, 2.05, D - 0.02], [-1, 0, 0], [0, 1, 0], 3.4, 0.53, T.gBanner, [1.1, 1.1, 1.1]);
+    dec(fl, [-W + 0.02, 1.55, 4.2], [0, 0, -1], [0, 1, 0], 0.62, 0.87, T.gShow, [1.05, 1.05, 1.05]);
+    dec(fl, [W - 0.02, 1.6, 5.0], [0, 0, 1], [0, 1, 0], 0.62, 0.87, T.gSkate, [1.05, 1.05, 1.05]);
+    dec(fl, [1.75, 1.45, D - 0.02], [-1, 0, 0], [0, 1, 0], 0.4, 0.56, T.gSet, [1.05, 1.05, 1.05]);
+    const up = (m, o) => Rn.upload(m, o);
+    const spots = [
+      { id: "door", x: 0, z: 0.35, r: 0.6, act: "door", label: "Sair da garagem" },
+      { id: "band", x: 0, z: 2.85, r: 0.95, act: "band", label: "Tocar com a Raízes ♪", face: [0, 4.3] },
+    ];
+    const lights = [[0, 2.3, 3.3], [0, 2.2, 1.0], [-2.4, 1.6, 5.4], [2.4, 1.6, 5.4], [0, 1.6, 6.4]];
+    return {
+      id: "garagem", name: "GARAGEM DO BETÃO", W, D, H, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
+      dyn: {}, decks: [], solids, spots, lights, STAGE, npcs: [],
+      spawn: [0, 1.0, 0],
+      scene: { sun: V.norm([-0.35, 0.55, -0.75]), top: hex(0xff9a6a), mid: hex(0xffc08a), hz: hex(0xffe0b0), fog: hex(0xffd8b0), fogd: 0.006, shade: hex(0x8a6a8a), ink: hex(0x1b1530), ink_w: 1.5, amb: [1.0, 0.9, 0.82], night: 0.3, wet: 0, winc: [9, 9, 9] },
+    };
+  }
   function buildMeteoros(Rn, tex) {
     // a pista é a da cidade (o jogo desenha a cidade por baixo, deslocada); aqui só entram os panos, as lanterninhas e o céu
     const st = new Mesh(), fl = new Mesh(), thin = new Mesh(), sky = new Mesh();
@@ -7347,7 +7494,7 @@ const INSIDE = (() => {
       scene: { sun: V.norm([0.3, 0.8, -0.4]), top: hex(0x03051a), mid: hex(0x0c1236), hz: hex(0x26285a), fog: hex(0x0c1236), fogd: 0.0022, shade: hex(0x232a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.36, 0.4, 0.66], night: 1, wet: 0, winc: [9, 9, 9], lightCols: new Float32Array(Array.from({ length: 24 }, () => [0.55, 0.42, 0.26]).flat()) },
     };
   }
-  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
+  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, buildGaragem, STAGE, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
 })();
 </script>
 <script>// Jogabilidade: física arcade de skate (ollie carregado, vert com 180 automático, flips e
@@ -7842,11 +7989,14 @@ const STREET = (() => {
     // lugares onde dá pra entrar: lan house (minigames) e loja de discos (ouvir álbuns)
     // onde a turma se encontra na pista (a cena da chuva de meteoros usa a pista da cidade com essa origem)
     const MET_O = [2, 10.5];
+    // garagem do Betão (ensaio da Raízes): na calçada do leste, do lado da pista
+    const GAR_AT = [32.8, -18];
     const PLACES = [
       { id: "lan", at: [-30, 42.4], who: "Dudu da Lan", line: "E aí, mano! Bora jogar um pouco? Pra vocês a ficha é por minha conta... só não conta pro meu chefe, kkkk.", title: "Entrar na Lan House" },
       { id: "sorveteria", at: [15.5, 42.4], who: "Neide da Sorveteria", line: "Entra que tá fresquinho aqui dentro! Hoje o flocos tá caprichado.", title: "Entrar na Sorveteria Pinguim" },
       { id: "festa", at: [27, 42.4], who: "Lucas (DJ Luskinha)", line: "Chega mais! A festa tá começando... hoje o som vai ser pesado, só pedrada dos anos 90!", title: "Entrar no Aloha Club" },
       { id: "meteoros", at: [MET_O[0], MET_O[1] + 0.7], who: "Recado da turma", line: "Hoje à noite tem chuva de meteoros aqui na pista! Cada grupinho traz um pano. O Lucas leva o rádio com a fita que o Vavá gravou.", title: "Ver a chuva de meteoros com a turma" },
+      { id: "garagem", at: GAR_AT, who: "Betão (Raízes)", line: "Ensaio da Raízes rolando aqui na garagem! Só entra quem é da banda.", title: "Entrar na garagem do Betão" },
       { id: "discos", at: [-20.5, 42.4], who: "Seu Vavá dos Discos", line: "Chegou coisa nova! Pode escutar à vontade na cabine, só não risca meus vinis, hein.", title: "Entrar na Vavá Discos" },
     ];
     let poffer = null;
@@ -7854,7 +8004,8 @@ const STREET = (() => {
       const iceOn = SA && SA.def.kind === "ice";
       if ((SA && !iceOn) || soffer || PH || REC || CUT || offer) { if (poffer && (offer || soffer)) poffer = null; return; }
       const manu = /^manu/.test(lookKey() || "");
-      const p = PLACES.find((q) => (!iceOn || q.id === "sorveteria") && !(manu && q.id === "festa") && Math.hypot(S.x - q.at[0], S.z - q.at[1]) < 2.4) || null;
+      const band = /^(kf|gabi)$/.test((lookKey() || "").replace(/_.*/, ""));
+      const p = PLACES.find((q) => (!iceOn || q.id === "sorveteria") && !(manu && q.id === "festa") && !(q.id === "garagem" && !band) && Math.hypot(S.x - q.at[0], S.z - q.at[1]) < 2.4) || null;
       if (manu && Math.hypot(S.x - 27, S.z - 42.4) < 2.4 && S.speed < 4) { if (!placeFrame.mn) { placeFrame.mn = 1; say("A MANU PREFERE FICAR EM CASA (VIDEOGAME E SORVETE)", 2.6, true); } } else placeFrame.mn = 0;
       if (p && S.speed < 4 && poffer !== p) { poffer = p; ui.mission && ui.mission("offer", { who: p.who, line: p.line, title: p.title, place: 1 }); }
       if (!p && poffer) { poffer = null; ui.mission && ui.mission("hide"); if (MA) ui.mission && ui.mission("start", { title: MA.m.title }); }
@@ -7884,8 +8035,9 @@ const STREET = (() => {
         inCv = INSIDE.makeTex(shopAlbums(), (cv) => { inTex = Rn.texture(cv, inTex); });
         inTex = Rn.texture(inCv, inTex);
       }
-      const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : id === "meteoros" ? INSIDE.buildMeteoros(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
+      const R = id === "lan" ? INSIDE.buildLan(Rn, inTex) : id === "sorveteria" ? INSIDE.buildSorveteria(Rn, inTex) : id === "festa" ? INSIDE.buildFesta(Rn, inTex) : id === "meteoros" ? INSIDE.buildMeteoros(Rn, inTex) : id === "garagem" ? INSIDE.buildGaragem(Rn, inTex) : INSIDE.buildDiscos(shopAlbums(), Rn, inTex);
       if (id === "festa") R.npcs = FESTA_CAST.map((c) => Object.assign({}, c));
+      if (id === "garagem") R.npcs = GAR_CAST.map((c) => Object.assign({}, c));
       if (id === "meteoros") {
         R.npcs = MET_CAST.map((c) => Object.assign({}, c));
         // a pista de verdade: a cidade inteira desenhada por baixo, deslocada pra origem da cena (MET_O)
@@ -7904,6 +8056,7 @@ const STREET = (() => {
     const POSE = (o) => Object.assign({ stand: 1, walk: 1, px: 0, py: 0.94, pz: 0, lean: 0.04, twist: 0, hy: 0, hp: 0.04, hr: 0, roll: 0, hF: [0.04, 0.95, 0.27], hB: [0.02, 0.95, -0.27], lf: 0, lb: 0, fxF: 0, fxB: 0, fzF: 0.1, fzB: -0.1 }, o);
     const SITP = (t, o) => POSE(Object.assign({ stand: 0, walk: 0, px: -0.06, py: 0.68, lean: 0.14, hp: 0.12, hF: [0.42, 0.86, 0.13], hB: [0.42, 0.86, -0.13], fxF: 0.36, fxB: 0.36, fzF: 0.1, fzB: -0.1 }, o));
     function enterPlace(id) {
+      if (id === "garagem" && !/^(kf|gabi)$/.test((lookKey() || "").replace(/_.*/, ""))) { say("O ENSAIO É SÓ PRA BANDA (K.F. E GABI)", 2.6, true); return false; }
       if (id === "festa" && /^manu/.test(lookKey() || "")) { say("A MANU PREFERE FICAR EM CASA (VIDEOGAME E SORVETE)", 2.6, true); return false; }
       const R = roomOf(id);
       if (REC) recStop();
@@ -7917,11 +8070,13 @@ const STREET = (() => {
       ui.inside && ui.inside("enter", { id, name: R.name, skates: !!IN.skates });
       if (id === "festa") festaEnter(R);
       if (id === "meteoros") metEnter(R);
+      if (id === "garagem") garEnter(R);
       return true;
     }
     function exitPlace() {
       if (!IN) return;
       if (FS && FS.met) { metView(false); FS = null; }
+      if (FS && FS.gar) { if (FS.play) ui.band && ui.band("stop"); FS = null; }
       rig.objs[0].hidden = false;
       const p = PLACES.find((q) => q.id === IN.id);
       // sai na calçada olhando pro lado (a câmera fica na calçada, não dentro da loja)
@@ -7965,6 +8120,7 @@ const STREET = (() => {
       if (IN && IN.cut) { cutEnd(); return true; }
       if (!IN || IN.hold || IN.sit || !S.running) return false;
       const s = IN.spot;
+      if (IN.R.id === "garagem" && FS && FS.gar && s && s.act !== "door") return garAct(s);
       if (IN.R.id === "meteoros" && FS && FS.met) { if (FS.view) return metShoot(); if (!(s && s.act === "door")) return metAct(s); }
       if (!s) return false;
       if (IN.R.id === "festa" && s.act !== "door") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); return festaAct(s); }
@@ -9053,10 +9209,22 @@ const STREET = (() => {
         qThen(() => sitDown("kj", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Mira no céu e espera um risco passar!", 1.2); }), 2.6);
         return true;
       }
-      // Gabi: o Diogo guardou lugar
+      // Gabi: o Diogo guardou lugar e conta que a banda ficou sem baixista; ela corre contar pro primo
       if (pk === "gabi" && who === "diogo" && FS.ph === 0) {
+        FS.ph = 0.5;
+        IN.sayQ = Qs([["diogo", "Opa, Gabi! Guardei seu lugar, ó. Pano oficial da Raízes."], ["gabi", "Hahaha, tem até as cores do reggae."], ["diogo", "Pior que a Raízes tá meio sem rumo... o Marquinhos, nosso baixista, se mudou pra Curitiba."], ["gabi", "Sério? Peraí... meu primo toca baixo! O K.F.!"], ["diogo", "O K.F. da pista? Mentira! Chama ele pro ensaio de sábado, na garagem do Betão."], ["gabi", "Deixa comigo. Já volto!"]]);
+        qThen(() => { FS.ph = 1; ui.inside && ui.inside("say", { who: "", line: "Conta pro K.F. (ele tá no pano roxo com a Julie)", mini: 1 }); });
+        return true;
+      }
+      if (pk === "gabi" && who === "kf" && FS.ph === 1) {
+        FS.ph = 1.5;
+        IN.sayQ = Qs([["gabi", "Primo! O Diogo tá sem baixista na banda."], ["kf", "E...?"], ["gabi", "E eu falei que você toca! Ensaio sábado à tarde, na garagem do Betão."], ["kf", "Você falou O QUÊ? Faz tempo que eu não pego no baixo..."], ["julie", "Ah, vai sim! Eu quero ver."], ["kf", "...Tá bom. Mas se eu errar, a culpa é sua, prima."], ["gabi", "Fechou! Hehe."]]);
+        qThen(() => { FS.ph = 2; RZH.conv = 1; saveRZH(); ui.inside && ui.inside("say", { who: "", line: "Volta pro pano verde: o Diogo tá esperando", mini: 1 }); });
+        return true;
+      }
+      if (pk === "gabi" && who === "diogo" && FS.ph === 2) {
         FS.ph = 4.5;
-        IN.sayQ = Qs([["diogo", "Opa, Gabi! Guardei seu lugar, ó. Pano oficial da Raízes."], ["gabi", "Hahaha, tem até as cores do reggae."], ["diogo", "Claro! Verde, amarelo... e o vermelho tá aqui, no coração."], ["gabi", "Hahaha, essa foi péssima."], ["diogo", "Mas funcionou: você riu. Senta aí!"]]);
+        IN.sayQ = Qs([["gabi", "Pronto! O K.F. topou. Sábado ele tá lá."], ["diogo", "Aí sim! A Raízes tá de volta. Senta aí, vai."]]);
         qThen(() => sitDown("gd", () => { FS.ph = 5; FS.sitOk = 1; hintLater("F: câmera. Fotografa um meteoro e faz um pedido!", 1.2); }), 2.6);
         return true;
       }
@@ -9148,7 +9316,7 @@ const STREET = (() => {
         if (pk !== "kaua") { npcSeat("kaua"); const ka = fNpc("kaua"); ka.expr = "happy"; ka.keepExpr = 1; }
         npcSeat("mila");
         if (pk === "kaua") { IN.x = KA[0]; IN.z = KA[1] - 0.6; sitDown("kb", () => { FS.ph = 5; FS.sitOk = 1; FS.close = 0.15; }); hintLater("F: câmera. Pega um meteoro e faz um pedido!", 1.4); }
-        if (pk === "kf") { IN.x = KFp[0]; IN.z = KFp[1]; IN.yaw = yawTo(KFp[0], KFp[1], -4, 11); hintLater("A Julie tá te esperando no pano roxo...", 1.0); }
+        if (pk === "kf") { IN.x = KFp[0]; IN.z = KFp[1]; IN.yaw = yawTo(KFp[0], KFp[1], -4, 11); hintLater("A Julie tá te esperando no pano roxo...", 1.0); FS.gabiAt = FS.t + 5; }
         if (pk === "julie") {
           // a Julie já tava no pano: o K.F. chega e senta do lado
           IN.x = MSEAT.kj.c[0] + MGAP; IN.z = MSEAT.kj.c[1] - 0.7; IN.yaw = UPZ;
@@ -9335,6 +9503,18 @@ const STREET = (() => {
       // o pano do Kauã na mão (de quem estiver carregando)
       const holder = IN.carryB ? { r: rig, l: look } : (() => { const n = fNpc("kf"); return n && n.carry ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })();
       if (holder) { const a = handOf(holder.r, holder.l, "F"), b = handOf(holder.r, holder.l, "B"); if (a && b) D.pile.mo = M.T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.16, (a[2] + b[2]) / 2); }
+      // K.F.: a prima passa por ele na pista e conta do ensaio da Raízes
+      if (FS.pk === "kf" && FS.ph === 4 && FS.gabiAt && FS.t > FS.gabiAt && !IN.cut && !(IN.sayQ && IN.sayQ.length)) {
+        FS.gabiAt = 0;
+        const ga = fNpc("gabi"), tx = IN.x + 0.7, tz = IN.z - 0.5;
+        if (ga) {
+          ga.idle = null;
+          walkTo("gabi", tx, tz, [IN.x, IN.z], () => {
+            IN.sayQ = Qs([["gabi", "Ô primo! Rapidinho: o baixista da banda do Diogo se mudou."], ["kf", "Hm?"], ["gabi", "E eu falei que você toca baixo. Ensaio sábado à tarde, na garagem do Betão!"], ["kf", "Peraí, você falou O QUÊ? Faz tempo que eu não pego no baixo..."], ["gabi", "Relaxa, primo. Vai ser massa! Agora vai lá que a Julie tá te esperando. Hihi."]]);
+            qThen(() => { RZH.conv = 1; saveRZH(); const s = seatOf("gabi"); walkTo("gabi", s.x, s.z - 0.05, null, () => npcSeat("gabi")); });
+          });
+        }
+      }
       // pedido de olhos fechados
       if (FS.wishing > 0) { FS.wishing -= dt; if (FS.wishing <= 0) FS.pex = FS.pk === "kf" || FS.pk === "julie" ? FS.pex : null; }
       // chegando mais perto com o tempo (casal sentado)
@@ -9365,6 +9545,172 @@ const STREET = (() => {
       if (cm === 3) return { eye: [px * 0.6, 8.5, pz - 6.5], at: [px, 0.2, pz + 1.5], fov: 1.0 };
       if (IN.gsit) return { eye: [px - fx * 2.1 + 0.45, 1.3, pz - fz * 2.1], at: [px + fx * 4, 3.0, pz + fz * 4], fov: 1.1 };
       return { eye, at, fov: 1.08 };
+    }
+    // ================= Raízes: o ensaio na garagem do Betão (à tarde) =================
+    // a banda: Diogo (guitarra), Betão (voz e violão), Gabi (vocais), K.F. (baixo) e o Cabeça na bateria.
+    // o jogo de ritmo fica na página (pistas de notas no tempo da música); aqui é a banda tocando, as câmeras e as falas
+    const RZH_KEY = "plaza-raizes-hist";
+    let RZH = { conv: 0, intro: 0 };
+    try { Object.assign(RZH, JSON.parse(localStorage.getItem(RZH_KEY) || "{}")); } catch (e) {}
+    const saveRZH = () => { try { localStorage.setItem(RZH_KEY, JSON.stringify(RZH)); } catch (e) {} };
+    const BANDM = ["diogo", "betao", "gabi", "kf", "cabeca"];
+    const GAR_CAST = BANDM.map((who) => ({ look: who, who, x: INSIDE.STAGE[who][0], z: INSIDE.STAGE[who][1], yaw: Math.PI / 2, idle: who === "cabeca" ? "drum" : "band" }));
+    Object.assign(WHO, { betao: "Betão" });
+    const GLINES = {
+      betao: ["Fica à vontade, a garagem é de todo mundo.", "Na Raízes ninguém é estrela. Só o som.", "Quando a gente tocar no Bar do Zé, você vai ver a galera."],
+      diogo: ["O segredo do reggae é tocar no contratempo, sacou?", "Essa guitarra é velha, mas tem alma.", "Valeu por topar, de verdade."],
+      cabeca: ["Pode falar: eu sou o melhor batera da cidade.", "A Kauane não pode saber que eu toco. Ela ia me zoar pra sempre.", "Um, dois, três, quatro! Hehe, treinando."],
+      gabi: ["Primo, você manda bem demais!", "Eu canto, mas quem manda no vocal é o Betão.", "Essa garagem tem cheiro de ensaio, né? Hihi."],
+      kf: ["Faz tempo que eu não pegava no baixo...", "O Cabeça na batera, quem diria.", "Bora mais uma!"],
+    };
+    // instrumentos, montados no espaço do tronco de quem toca (x pra frente, y pra cima, z pro lado do braço)
+    const instG = (() => {
+      // corpo em dois "bojos" achatados de frente, braço comprido subindo pro lado da mão que faz os acordes
+      const NECK0 = [0.18, 0.15, -0.08], ND = [0.02, 0.35, -0.94];
+      const body = (m, c, big) => {
+        const k = big ? 1.18 : 1, sx = big ? 0.42 : 0.26;
+        m.ball([0.17, 0.06, 0.1 * k], 0.17 * k, hex(c), 0, 12, 7, { sx }); m.ball([0.17, 0.15, -0.04 * k], 0.12 * k, hex(c), 0, 12, 7, { sx });
+      };
+      const neck = (m, L, w) => {
+        const e = V.add(NECK0, V.mul(ND, L));
+        m.tube(NECK0, e, w, w * 0.85, 6, hex(0x5a3416)); m.tube(V.add(e, [0, -0.01, 0.03]), V.add(e, V.mul(ND, 0.17)), w * 1.6, w * 1.3, 4, hex(0x2a1a10));
+        for (let i = 1; i < 9; i++) { const p = V.add(NECK0, V.mul(ND, L * (i / 9))); m.tube(V.add(p, [w * 0.9, 0, 0]), V.add(p, [w * 1.05, 0, 0]), w * 0.95, w * 0.95, 4, hex(0xd8d4c8)); }
+      };
+      const front = (m, x) => { m.ball([x, 0.04, 0.06], 0.075, hex(0xf6f2e4), 0, 10, 5, { sx: 0.15 }); for (const y of [0.02, 0.1]) m.box(x + 0.004, y - 0.012, -0.03, x + 0.012, y + 0.012, 0.07, hex(0x1b1530)); };
+      const bass = new Mesh(); body(bass, 0xb8201a); front(bass, 0.212); neck(bass, 0.8, 0.026);
+      const guit = new Mesh(); body(guit, 0x2457c8); front(guit, 0.212); neck(guit, 0.62, 0.023);
+      const viol = new Mesh(); body(viol, 0xd8a060, true); viol.tube([0.25, 0.12, 0.02], [0.262, 0.12, 0.02], 0.055, 0.055, 12, hex(0x2a1a10)); viol.box(0.24, -0.05, -0.02, 0.262, -0.03, 0.12, hex(0x5a3416)); neck(viol, 0.6, 0.024);
+      const stick = new Mesh(); stick.tube([0, 0, 0], [0, 0, 0.36], 0.012, 0.009, 4, hex(0xe8d0a0));
+      return { kf: Rn.upload(bass), diogo: Rn.upload(guit), betao: Rn.upload(viol), stick: Rn.upload(stick) };
+    })();
+    const rigOfW = (who) => (who === FS.pk ? { r: rig, l: look } : (() => { const n = fNpc(who); return n && !n.hide ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })());
+    function garEnter(R) {
+      const pk = pkey();
+      FS = { gar: 1, pk, t: 0, B: 0, per: 0.5, ph: 0, play: null, cam: 0, keys: {}, pex: null, react: 0 };
+      for (const n of R.npcR) {
+        if (!n.home) n.home = { x: n.x, z: n.z, yaw: n.yaw, idle: n.idle };
+        Object.assign(n, n.home); n.ov = null; n.goal = null; n.expr = null; n.keepExpr = 0; n.hide = n.who === pk; n.off = n.hide;
+        setExpr(n.rig.objs[0], null, null);
+      }
+      Object.assign(IN, { ov: null, cut: null, cutCam: null, lock: 0, y: 0, lv: 0, sayQ: null });
+      const D = R.dyn;
+      if (!D.inst) { D.inst = BANDM.filter((w) => instG[w]).map((w) => ({ who: w, g: instG[w], mo: M.I(), hidden: true })); D.sticks = [0, 1].map(() => ({ g: instG.stick, mo: M.I(), hidden: true })); }
+      if (!RZH.intro) {
+        RZH.intro = 1; saveRZH();
+        const L = pk === "kf"
+          ? [["betao", "E aí! Você que é o famoso K.F., primo da Gabi?"], ["kf", "Eu mesmo. Prazer, Betão."], ["betao", "Seja bem-vindo à garagem da Raízes! Pode chegar, a casa é sua."], ["diogo", "Valeu por topar, mano. Sem baixo a gente não vive."], ["cabeca", "E aí, K.F.! Eu sou da banda também. Na batera."], ["kf", "Cabeça?! Você toca bateria?"], ["cabeca", "Desde os 12. Só não conta pra sua irmã, senão ela me zoa pro resto da vida."], ["gabi", "Bora, primo! Começa com Céu Azul, que é tranquila."]]
+          : [["betao", "Gabi! E aí, trouxe o primo?"], ["gabi", "Trouxe! Betão, esse é o K.F."], ["kf", "Prazer, Betão. Valeu pelo convite."], ["diogo", "Valeu por topar, mano. Sem baixo a gente não vive."], ["cabeca", "E aí, K.F.! Eu sou da banda também. Na batera."], ["kf", "Cabeça?! Você toca bateria?"], ["cabeca", "Desde os 12. Só não conta pra Kauane, senão ela me zoa pro resto da vida."], ["gabi", "Bora, primo! Começa com Céu Azul, que é tranquila."]];
+        IN.sayQ = L.map(([w, line], k) => ({ t: k ? 2.9 : 1.0, who: w, line }));
+        IN.sayQ.push({ t: 2.6, who: "", line: "", fn: () => ui.band && ui.band("menu", { pk }) });
+      } else IN.sayQ = [{ t: 1.0, who: "", line: "Fala com a banda ou vai pro meio da garagem pra tocar ♪" }];
+    }
+    // a página manda o tempo da música (segundo do vídeo, período da batida e fase) e os acertos
+    function bandCmd(ev, d) {
+      if (!FS || !FS.gar || !IN) return;
+      if (ev === "start") {
+        FS.play = { who: d.who, song: d.song, hits: 0, miss: 0, streak: 0, t0: FS.t };
+        FS.per = d.per || 0.5; FS.ph = d.ph || 0; IN.lock = 1; IN.dancing = null;
+        for (const n of IN.R.npcR) { n.expr = null; n.keepExpr = 0; }
+      } else if (ev === "tick") {
+        if (d.per) { FS.per = d.per; FS.ph = d.ph; }
+        if (d.t != null) FS.B = (d.t - FS.ph) / FS.per;
+      } else if (ev === "hit" && FS.play) { FS.play.hits++; FS.play.streak++; FS.react = 0.5; }
+      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = -0.6; }
+      else if (ev === "end") garEnd(d || {});
+    }
+    function garEnd(d) {
+      const P = FS.play; FS.play = null; IN.lock = 0; IN.ov = null; IN.cutCam = null;
+      for (const n of IN.R.npcR) n.ov = null;
+      const say = (arr) => { IN.sayQ = arr.map(([w, line], k) => ({ t: k ? 2.8 : 0.4, who: w, line })); };
+      if (d.quit) { say([["betao", "Tranquilo, depois a gente volta nessa."]]); return; }
+      if (d.fail) { say([["cabeca", "Opa, opa, para tudo! Desandou!"], ["betao", "Relaxa, ensaio é pra isso. Bora de novo?"]]); return; }
+      const who = d.who || (P && P.who) || "kf";
+      if (d.first) {
+        say([["betao", "É isso aí! Bem-vindo à Raízes, K.F.!"], ["diogo", "Falei que o primo da Gabi era brabo."], ["cabeca", "Segurou o tempo comigo, hein. Respeito."], ["gabi", "Esse é o meu primo! Hehe."], ["", "Agora dá pra escolher qualquer integrante e qualquer música."]]);
+        for (const w of ["betao", "diogo", "cabeca", "gabi"]) { const n = fNpc(w); if (n && !n.hide) { n.expr = "happy"; n.keepExpr = 1; } }
+        return;
+      }
+      const good = (d.stars || 0) >= 4;
+      const pool = good
+        ? [["betao", "Que som! Assim a gente lota o Bar do Zé."], ["diogo", "Aí sim! Essa ficou redondinha."], ["cabeca", "Pancada! Ninguém segura a Raízes."], ["gabi", "Arrepiei! Hihi."]]
+        : [["betao", "Tá ficando bom. Mais uma passada e fica liso."], ["diogo", "Deu pra tirar onda. Bora de novo?"], ["cabeca", "Eu acertei tudo, tá? Só pra constar."]];
+      say([pool[Math.floor(Math.random() * pool.length)].filter(Boolean)].filter((x) => x[0] !== who));
+    }
+    // poses da banda: cada um no seu instrumento, no tempo (B = batida da música)
+    function bandPose(who, B, t, on) {
+      const ph = B * Math.PI, bob = on ? Math.abs(Math.sin(ph)) * 0.018 : 0, sway = on ? Math.sin(ph / 2) * 0.07 : Math.sin(t * 0.6) * 0.03;
+      const e8 = (((B * 2) % 1) + 1) % 1, strum = on ? Math.cos(e8 * Math.PI * 2) * 0.07 : Math.sin(t * 1.3) * 0.02;
+      if (who === "cabeca") {
+        const hit = (f) => (on ? (1 - Math.cos(f * Math.PI * 2)) * 0.5 * 0.16 : 0.05 + Math.sin(t * 2) * 0.02);
+        const q = (((B % 1) + 1) % 1), beat = Math.floor(B) % 4;
+        const hh = [0.4, 0.98 + hit(e8), 0.62], sn = beat === 1 || beat === 3 ? [0.32, 0.82 + hit(q), 0.32] : [0.34, 0.95 + hit(q) * 0.5, 0.24];
+        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04, hy: sway, hF: hh, hB: sn, fxF: 0.34, fxB: 0.32, lf: on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0 });
+      }
+      if (who === "gabi") return POSE({ py: 0.94 - bob, twist: sway, hy: sway * 0.6, hp: on ? 0.08 : 0.04, lean: 0.03, hF: [0.24, 1.38, 0.05], hB: on ? [0.12 + Math.sin(ph / 2) * 0.06, 1.08 + Math.abs(Math.sin(ph)) * 0.06, -0.3] : [0.02, 0.95, -0.27] });
+      // cordas: mão do braço no braço do instrumento, a outra palhetando
+      const L = who === "kf" ? 0.8 : 0.62, f = who === "kf" ? 0.62 : 0.66, nx = 0.18 + 0.02 * L * f + 0.03, ny = 0.15 + 0.35 * L * f + 0.94, nz = -(0.08 + 0.94 * L * f);
+      return POSE({ py: 0.94 - bob, twist: sway * 0.6, hy: who === "betao" && on ? -0.1 : sway, hp: who === "betao" ? 0.06 : -0.12, lean: 0.05,
+        hB: [nx, ny + (on ? Math.sin(t * 1.7) * 0.015 : 0), nz], hF: [0.27, 1.03 + strum, 0.08] });
+    }
+    function garSpots(R) {
+      R.spots = R.spots.filter((s) => s.act === "door" || s.act === "band");
+      if (FS.play) { R.spots = []; return; }
+      for (const n of R.npcR) { if (n.hide) continue; R.spots.push({ id: "t_" + n.who, npc: 1, x: n.x, z: n.z - 0.45, r: 0.75, act: "gtalk", who: n.who, label: "Falar com " + (WHO[n.who] || n.who), face: [n.x, n.z] }); }
+    }
+    function garAct(s) {
+      if (s.act === "band") { if (IN.sayQ && IN.sayQ.some((q) => q.who || q.fn)) return true; ui.band && ui.band("menu", { pk: FS.pk }); return true; }
+      if (s.act === "gtalk") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); const L = GLINES[s.who] || ["♪"]; sayIn(s.who, L[IN.li++ % L.length], 3.2); return true; }
+      return false;
+    }
+    function garFrame(R, D, dt, t) {
+      if (!FS || !FS.gar) return;
+      const pkNow = pkey();
+      if (pkNow !== FS.pk && !FS.play) { if (!/^(kf|gabi)$/.test(pkNow)) { ui.inside && ui.inside("leave"); return; } garEnter(R); }
+      FS.t += dt;
+      if (!FS.play) FS.B += dt * 1.6;
+      FS.react *= Math.pow(0.2, dt);
+      const on = !!FS.play, B = FS.B;
+      // a banda no palco (quem você joga também sobe quando a música começa)
+      for (const n of R.npcR) {
+        if (n.hide) continue;
+        const st = INSIDE.STAGE[n.who];
+        n.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
+        if (!n.keepExpr) n.expr = on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
+        setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr);
+      }
+      if (on) {
+        const st = INSIDE.STAGE[FS.pk];
+        IN.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(FS.pk, B, t, true) };
+        FS.pex = FS.react > 0.2 ? "happy" : FS.react < -0.2 ? null : FS.play.streak > 8 ? "happy" : null;
+      } else { IN.ov = null; FS.pex = null; }
+      setExpr(rig.objs[0], look.face, FS.pex);
+      // instrumentos presos no tronco; baquetas nas mãos do Cabeça
+      for (const o of D.inst) {
+        const w = o.who, rr = rigOfW(w);
+        const show = rr && rr.r.F && (w !== FS.pk || on);
+        o.hidden = !show;
+        if (show) o.mo = rr.r.F[CHARS.BONE.torso];
+      }
+      const cab = rigOfW("cabeca");
+      D.sticks.forEach((o, i) => {
+        o.hidden = !(cab && cab.r.F); if (o.hidden) return;
+        const h = handOf(cab.r, cab.l, i ? "B" : "F"), tor = cab.r.F[CHARS.BONE.torso];
+        const tip = M.pt(tor, i ? [0.6, 0.0, 0.05] : [0.55, 0.15, 0.55]), d = V.norm(V.sub(tip, h)), up = [0, 1, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
+        o.mo = [ax[0], ax[1], ax[2], 0, ay[0], ay[1], ay[2], 0, d[0], d[1], d[2], 0, h[0], h[1], h[2], 1];
+      });
+      garSpots(R);
+      // câmeras do ensaio: geral, quem você escolheu, o batera, de lado — troca a cada 4 compassos
+      if (on) {
+        const k = Math.floor(Math.max(0, B) / 16) % 5, who = FS.play.who, sp = INSIDE.STAGE[who] || [0, 4.3], sw = Math.sin(t * 0.3) * 0.15;
+        const cams = [
+          { eye: [0.6 + sw, 1.75, 0.95], at: [-0.35, 1.2, 4.6], fov: 1.0 },
+          { eye: [sp[0] + 0.35, 1.5, sp[1] - 1.55], at: [sp[0] - 0.15, 1.3, sp[1]], fov: 0.8 },
+          { eye: [-3.0, 1.55, 3.0], at: [0.2, 1.15, 4.9], fov: 0.95 },
+          { eye: [0.5, 1.35, 4.8], at: [0, 1.0, 6.3], fov: 0.85 },
+          { eye: [sp[0] - 0.4, 1.6, sp[1] - 1.7], at: [sp[0] + 0.1, 1.35, sp[1]], fov: 0.75 },
+        ];
+        IN.cutCam = cams[k];
+      } else if (!IN.cut) IN.cutCam = null;
     }
     function inFrame(dt, t) {
       const R = IN.R;
@@ -9519,6 +9865,7 @@ const STREET = (() => {
       if (R.id === "discos") { discosFrame(R, D, dt, t, fx, fz, px, pz, yaw); discoFx(R, D, dt, t); }
       if (R.id === "festa") festaFrame(R, D, dt, t);
       if (R.id === "meteoros") metFrame(R, D, dt, t);
+      if (R.id === "garagem") garFrame(R, D, dt, t);
       IN.tLast = t;
       // câmera: atrás e acima; quando mexe em alguma coisa, chega perto por cima do ombro
       let eye, at;
@@ -9545,6 +9892,7 @@ const STREET = (() => {
         if (IN.battle) { eye = [0.4, 3.9, 4.4]; at = [0, 0.9, 8.4]; }
         if (IN.pair && IN.pair.cx != null) { const P = IN.pair, hx = Math.cos(P.h), hz = -Math.sin(P.h); eye = [P.cx - hx * 3.0, 2.5, P.cz - hz * 3.0]; at = [P.cx + hx * 0.6, 1.2, P.cz + hz * 0.6]; }
       }
+      if (R.id === "garagem" && !IN.cutCam) { eye[1] = 1.85; at[1] = 1.2; }
       if (R.id === "meteoros" && !IN.cutCam) { const c = metCam(px, pz, yaw, eye, at); eye = c.eye; at = c.at; IN.cam.fov = c.fov; }
       if (IN.cutCam) { IN.cam.eye = IN.cutCam.eye.slice(); IN.cam.at = IN.cutCam.at.slice(); IN.cam.fov = IN.cutCam.fov || 0.95; }
       else {
@@ -9637,6 +9985,7 @@ const STREET = (() => {
     let EAR = null;
     const jSparks = Array.from({ length: 8 }, () => add(sparkG, M.I(), { hidden: true, v: [0, 0, 0], p: [0, 0, 0], life: 0 }));
     // marca no chão da pista onde a turma se encontra pra ver a chuva de meteoros (anel roxo + coluna de luz com estrela)
+    const garMark = add(Rn.upload((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0.04, 0], 1.1, 1.1, 24, hex(0x2fae6a), 2); m.tube([0, 0.04, 0], [0, 0.05, 0], 0.94, 0.94, 24, hex(0x1b1530)); m.tube([0, 0.05, 0], [0, 2.3, 0], 0.05, 0.05, 6, hex(0xffd23f), 2); m.ball([0, 2.55, 0], 0.24, hex(0xd8282c), 2, 6, 4); return m; })(), { outline: false }), M.T(GAR_AT[0], H(GAR_AT[0], GAR_AT[1]) + 0.01, GAR_AT[1]));
     const metMark = add(Rn.upload((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0.04, 0], 1.3, 1.3, 24, hex(0xb79cff), 2); m.tube([0, 0.04, 0], [0, 0.05, 0], 1.12, 1.12, 24, hex(0x2a1f4a)); m.tube([0, 0.05, 0], [0, 2.6, 0], 0.05, 0.05, 6, hex(0xd8c8ff), 2); m.ball([0, 2.9, 0], 0.26, hex(0xffe27a), 2, 6, 4); return m; })(), { outline: false }), M.T(MET_O[0], H(MET_O[0], MET_O[1] + 0.7) + 0.01, MET_O[1] + 0.7));
     const jMark = add(Rn.upload((() => { const m = new Mesh(); m.box(-0.07, 0.25, -0.07, 0.07, 0.75, 0.07, hex(0xff4fa3), { m: 2 }); m.box(-0.07, 0, -0.07, 0.07, 0.14, 0.07, hex(0xff4fa3), { m: 2 }); return m; })()), M.I(), { hidden: true });
     // lugar marcado em frente à rampa grande (missão do sorvete): chegando lá com a Julie, começa a cena do pôr do sol
@@ -11750,7 +12099,7 @@ const STREET = (() => {
         reset(run || "session");
       },
       setSkatesForward(v) { skFwd = !!v; },
-      enterPlace, exitPlace, interact: inInteract, release: inRelease, shopAlbums, festaKey: (k) => festaKey(k), festaSync: (d) => festaSync(d),
+      enterPlace, exitPlace, interact: inInteract, release: inRelease, shopAlbums, festaKey: (k) => festaKey(k), festaSync: (d) => festaSync(d), bandCmd: (e, d) => bandCmd(e, d),
       get inside() { return IN ? IN.id : null; },
       shopPlay(ai, fmt, deck) { if (IN) { IN.play = { ai, fmt, deck: deck || "main" }; } },
       phones: () => phonesToggle(),
@@ -11796,7 +12145,7 @@ const STREET = (() => {
         if (MA && MA.m.deliver != null) { const n = npcOf(MA.m.deliver); out.push({ x: n.x, z: n.z, on: true }); }
         if (MA && MA.m.items) MA.m.items.forEach(([x, z], i) => { if (!MA.got[i]) out.push({ x, z, on: true }); });
         { const key = lookKey(); (DESAFIOS[key] || []).forEach((c, j) => { if (c.at && !dDone[key + j]) out.push({ x: c.at[0], z: c.at[1], on: false, c: "#ff4fa3" }); }); }
-        out.push({ x: -30, z: 42.4, on: false, c: "#3fd0ff", t: "L" }, { x: -20.5, z: 42.4, on: false, c: "#ffd23f", t: "♪" }, { x: 27, z: 42.4, on: false, c: "#b79cff", t: "A" }, { x: MET_O[0], z: MET_O[1] + 0.7, on: true, c: "#b79cff", t: "★" });
+        out.push({ x: -30, z: 42.4, on: false, c: "#3fd0ff", t: "L" }, { x: -20.5, z: 42.4, on: false, c: "#ffd23f", t: "♪" }, { x: 27, z: 42.4, on: false, c: "#b79cff", t: "A" }, { x: MET_O[0], z: MET_O[1] + 0.7, on: true, c: "#b79cff", t: "★" }, ...(/^(kf|gabi)$/.test((lookKey() || "").replace(/_.*/, "")) ? [{ x: GAR_AT[0], z: GAR_AT[1], on: true, c: "#2fae6a", t: "♫" }] : []));
         if (SA && SA.def.kind === "ice" && !SA.phase && L.sorveteria) out.push({ x: L.sorveteria[0], z: L.sorveteria[1], on: true, c: "#ff4fa3" });
         if (SA && SA.def.kind === "ice" && SA.phase) out.push({ x: SUNSPOT[0], z: SUNSPOT[1], on: true, c: "#ffd23f" });
         if (lookKey() === "kf" && (stepOf("kf") < STORY.kf.length || replay != null) && !SA) out.push({ x: julie.x, z: julie.z, on: false, c: "#ff4fa3" });
@@ -12154,8 +12503,97 @@ function festBeat(){if(!FEST.on)return;const S=FSET(),f=FEST.slow?S.lenta:S.set[
 setInterval(festBeat,500);
 function festSlow(){const L=FSET().lenta;FEST.slow=1;RADIO.playTrack({a:L.a,t:L.t,id:L.id,s:0,once:1,onEnd:()=>{FEST.slow=0;if(FEST.on)festPlay(FEST.i+1)},onFail:()=>{FEST.slow=0;if(FEST.on)festPlay(FEST.i+1)}});toastC('♪ '+L.a+' — '+L.t)}
 ui.festa=(ev,d)=>{if(ev==='on'){FEST.on=1;FEST.src=(d&&d.src)||'festa';festPlay((d&&d.i)||0)}else if(ev==='slow')festSlow();else if(ev==='next'&&FEST.on&&(!FEST.slow||(d&&d.force)))festPlay(FEST.i+1);else if(ev==='off'){FEST.on=0;FEST.slow=0}};
+// ---------- ensaio da Raízes: menu, marcação do tempo e as notas caindo no tempo da música (estilo Guitar Hero) ----------
+const MEMB=[['kf','K.F.','baixo'],['diogo','Diogo','guitarra'],['betao','Betão','violão e voz'],['gabi','Gabi','vocais'],['cabeca','Cabeça','bateria']];
+let RZP={unlock:0,best:{},sync:{}};try{Object.assign(RZP,JSON.parse(localStorage.getItem('plaza-raizes')||'{}'))}catch(e){}
+const saveRZP=()=>{try{localStorage.setItem('plaza-raizes',JSON.stringify(RZP))}catch(e){}};
+const GH={st:'',m:0,s:0,song:null,mem:'',notes:[],per:.5,ph:0,t:0,last:0,taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,fx:[],first:0,raf:0,end:0,msgT:0,lead:1.7,used:0};
+const LANES=['#2fae6a','#e8262b','#ffd23f','#2a6aff'],LKEYS=['d','f','j','k'],LARR=['arrowleft','arrowdown','arrowup','arrowright'];
+function bandMenu(){const S=RADIO.raizes();GH.st='menu';if(!RZP.unlock){GH.m=0;GH.s=0}
+  $('bMem').innerHTML=MEMB.map(([k,n,i],j)=>`<b class="${j===GH.m?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-m="${j}">${n}<small>${i}</small></b>`).join('');
+  $('bSongs').innerHTML=S.map((s,j)=>{const b=RZP.best[s.id+':'+MEMB[GH.m][0]];return `<li class="${j===GH.s?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-s="${j}"><span>${s.t}<br><small>${s.a}</small></span><em>${b?'★'.repeat(b.st)+' '+b.pct+'%':''}</em></li>`}).join('');
+  $('bSub').textContent=RZP.unlock?'Garagem do Betão · escolha quem toca e a música':'Primeiro ensaio: o K.F. no baixo, começando com Céu Azul';
+  $('bandO').classList.add('on')}
+function bandMenuKey(k){const S=RADIO.raizes();if(k==='escape'){$('bandO').classList.remove('on');GH.st='';return}
+  if(k==='enter'||k===' '){bandStart();return}if(!RZP.unlock){bandMenu();return}
+  if(k==='arrowleft'||k==='a')GH.m=(GH.m+MEMB.length-1)%MEMB.length;else if(k==='arrowright'||k==='d')GH.m=(GH.m+1)%MEMB.length;
+  else if(k==='arrowup'||k==='w')GH.s=(GH.s+S.length-1)%S.length;else if(k==='arrowdown'||k==='s')GH.s=(GH.s+1)%S.length;bandMenu()}
+$('bMem').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&RZP.unlock){GH.m=+b.dataset.m;bandMenu()}});
+$('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||(!RZP.unlock&&+b.dataset.s))return;if(GH.s===+b.dataset.s)bandStart();else{GH.s=+b.dataset.s;bandMenu()}});
+function ghMsg(s,ms){$('ghMsg').textContent=s;GH.msgT=ms?performance.now()+ms:0}
+function bandStart(){const S=RADIO.raizes(),song=S[GH.s],mem=MEMB[GH.m][0];$('bandO').classList.remove('on');
+  Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,fx:[],first:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
+  const sy=RZP.sync[song.id];if(sy){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=song.bpm?60/song.bpm:.6;GH.ph=0}GH.needSync=!sy;
+  RADIO.playTrack({a:song.a,t:song.t,id:song.id,s:0,once:1,onEnd:()=>{if(GH.st==='play'||GH.st==='sync')bandFinish()},onFail:()=>{if(GH.st)bandFail('Esse vídeo não abriu agora. Tenta outra música!')}});
+  RADIO.setVol(null);$('gh').classList.add('on');$('ghSong').classList.add('on');$('ghSong').innerHTML=`♪ ${song.t}<small>${song.a} · ${MEMB[GH.m][1]} (${MEMB[GH.m][2]})</small>`;
+  ghMsg('Afinando...');game.bandCmd('start',{who:mem,song:song.id,per:GH.per,ph:GH.ph});cancelAnimationFrame(GH.raf);GH.raf=requestAnimationFrame(ghLoop)}
+function ghClock(){const now=performance.now()/1000,dt=Math.min(.1,now-GH.last);GH.last=now;if(paused)return GH.t;GH.t+=dt;const yt=RADIO.time();
+  if(RADIO.ready()&&yt>0){const d=yt-GH.t;if(Math.abs(d)>.35)GH.t=yt;else GH.t+=d*.08}return GH.t}
+function rngS(seed){let s=seed>>>0;return()=>{s=(s+0x6d2b79f5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+// as notas de cada integrante seguem a levada do instrumento (baixo nos tempos fortes, guitarra no contratempo do reggae,
+// violão marcando, vocal em frases com respiro, bateria com bumbo, caixa, chimbal e prato)
+function makeChart(song,mem,per,ph,st,en,easy){let h=0;for(const c of song.id+mem)h=(h*31+c.charCodeAt(0))|0;const R=rngS(h),out=[],add=(t,l)=>{if(t>=st&&t<=en)out.push({t,l})};
+  const k0=Math.ceil((st-ph)/per),k1=Math.floor((en-ph)/per),reg=song.style==='reggae',root=[0,2,1,3,0,1,2,3];let mel=1;
+  for(let k=k0;k<=k1;k++){const b=((k%4)+4)%4,bar=Math.floor(k/4),phr=Math.floor(bar/4),tb=ph+k*per,brk=phr%4===3&&bar%4>=2,r=root[((bar%8)+8)%8];
+    if(mem==='kf'){if(b===0)add(tb,r);else if(b===2&&(!easy||bar%2))add(tb,(r+2)%4);if(!easy&&!brk&&b===1&&R()<.45)add(tb+per/2,(r+1)%4);if(!easy&&b===3&&R()<.3)add(tb,(r+3)%4)}
+    else if(mem==='diogo'){if(brk){if(b===0)add(tb,r);continue}if(reg){add(tb+per/2,b%2?2:1);if(b===0&&bar%2===0)add(tb,0)}else{add(tb,(r+b)%4);if(R()<.3&&b%2)add(tb+per/2,(r+b+1)%4)}}
+    else if(mem==='betao'){if(b===0||b===2)add(tb,(r+(b?1:0))%4);else if(!brk&&R()<.55)add(tb,(r+b)%4);if(!brk&&b===3&&R()<.25)add(tb+per/2,(r+2)%4)}
+    else if(mem==='gabi'){const sing=((bar%4)+4)%4<2&&!brk;if(!sing){if(b===0&&((bar%4)+4)%4===3)add(tb,mel);continue}
+      if(b===0||R()<.5){mel=Math.max(0,Math.min(3,mel+(R()<.5?-1:1)));add(tb,mel)}if(R()<.2)add(tb+per/2,Math.max(0,Math.min(3,mel+(R()<.5?-1:1))))}
+    else if(mem==='cabeca'){if(reg){if(b===2){add(tb,0);add(tb,1)}}else{if(b===0||b===2)add(tb,0);if(b===1||b===3)add(tb,1)}if(!brk&&R()<.5)add(tb+per/2,2);if(b===0&&((bar%4)+4)%4===0)add(tb,3)}}
+  out.sort((a,b)=>a.t-b.t);const keep=[],last=[-9,-9,-9,-9];for(const n of out){if(n.t-last[n.l]<per*.45)continue;last[n.l]=n.t;keep.push(n)}return keep}
+function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marca o tempo com ESPAÇO: '+'●'.repeat(Math.min(8,n))+'○'.repeat(Math.max(0,8-n)));if(n<8)return;
+  const T=GH.taps.slice(-8),iv=[];for(let i=1;i<T.length;i++)iv.push(T[i]-T[i-1]);const so=iv.slice().sort((a,b)=>a-b),P=so[3];
+  const sd=Math.sqrt(iv.reduce((s,x)=>s+(x-P)*(x-P),0)/iv.length);if(sd>P*.22||P<.2||P>2){GH.taps=[];ghMsg('Ficou fora do ritmo... de novo: ESPAÇO junto com a batida (8x)');return}
+  const kb=GH.song.bpm?60/GH.song.bpm:0;let per=P;if(kb){let best=kb,bd=9;for(const m of [.5,1,2]){const c=kb*m,dd=Math.abs(c-P)/c;if(dd<bd){bd=dd;best=c}}if(bd<.12)per=best}
+  while(60/per>135)per*=2;while(60/per<62)per/=2;
+  let sx=0,sy=0;for(const x of T){const a=(x/per)*Math.PI*2;sx+=Math.cos(a);sy+=Math.sin(a)}let ph=(Math.atan2(sy,sx)/(Math.PI*2))*per;if(ph<0)ph+=per;
+  GH.per=per;GH.ph=ph;RZP.sync[GH.song.id]={per,ph};saveRZP();ghBegin()}
+function ghBegin(){GH.st='play';const st=GH.t+2.3,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
+  ghMsg(GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':'Bora!',GH.first?5000:1800);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
+function ghPress(l){if(GH.st!=='play')return;const t=GH.t;let best=null,bd=1;for(const n of GH.notes){if(n.t-t>.3)break;if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
+  if(best&&bd<=.16){best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
+  else{GH.combo=0;GH.meter-=.015;GH.fx.push({l,t:performance.now(),bad:1});ghCheckFail()}}
+function ghMiss(){GH.combo=0;GH.meter-=GH.first?.04:.055;game.bandCmd('miss');ghCheckFail()}
+function ghCheckFail(){if(GH.meter<=0&&GH.st==='play')bandFail()}
+function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.max(1,GH.tot),pct=Math.round((GH.hit/tot)*100),stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=55?2:1,first=GH.first,song=GH.song,mem=GH.mem;
+  const key=song.id+':'+mem,b=RZP.best[key];if(!b||pct>b.pct)RZP.best[key]={st:stars,pct};if(first)RZP.unlock=1;saveRZP();
+  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem})}
+function bandFail(msg){bandStop();toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1})}
+function bandStop(){if(!GH.st||GH.st==='menu'){GH.st='';return}GH.st='';cancelAnimationFrame(GH.raf);$('gh').classList.remove('on');$('ghSong').classList.remove('on');ghMsg('');try{RADIO.stopTrack();RADIO.pause(true)}catch(e){}}
+function ghLoop(){if(!GH.st||GH.st==='menu')return;GH.raf=requestAnimationFrame(ghLoop);const t=ghClock();
+  if(GH.st==='load'){if(RADIO.ready()&&RADIO.time()>.05){GH.t=RADIO.time();GH.dur=RADIO.dur()||GH.song.len;if(GH.needSync){GH.st='sync';GH.taps=[];ghMsg('Marca o tempo! Aperte ESPAÇO junto com a batida (8x) · Enter pula')}else ghBegin()}
+    else if(performance.now()-GH.loadT>15000){bandFail('O som não carregou. Confere a internet e tenta de novo!');return}}
+  if(GH.st==='play'){for(const n of GH.notes){if(n.t-t>0)break;if(!n.done&&t-n.t>.17){n.done=1;ghMiss();if(!GH.st)return}}if(t>GH.end+1.5||(GH.dur&&t>GH.dur-.4)){bandFinish();return}}
+  game.bandCmd('tick',{t,per:GH.per,ph:GH.ph});ghDraw(t)}
+function ghDraw(t){const c=$('ghC'),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+  const hz=46,yH=H-78,cx=W/2-10,wN=W*.86,wF=W*.3,LEAD=GH.lead,s0=1/3.4;
+  const P=(u)=>{const s=1/(1+2.4*u),k=(s-s0)/(1-s0);return{y:hz+(yH-hz)*k,w:wF+(wN-wF)*k,s:.35+.65*k}};
+  const a=P(1),b=P(0);g.fillStyle='rgba(20,14,34,.8)';g.beginPath();g.moveTo(cx-a.w/2,a.y);g.lineTo(cx+a.w/2,a.y);g.lineTo(cx+b.w/2+6,yH+44);g.lineTo(cx-b.w/2-6,yH+44);g.closePath();g.fill();
+  g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=2;for(let i=1;i<4;i++){const f=i/4-.5;g.beginPath();g.moveTo(cx+f*a.w,a.y);g.lineTo(cx+f*(b.w+12),yH+44);g.stroke()}
+  if(GH.st==='play'){const k0=Math.ceil((t-GH.ph)/GH.per);for(let k=k0;k<k0+64;k++){const tb=GH.ph+k*GH.per,u=(tb-t)/LEAD;if(u>1)break;if(u<0)continue;const q=P(u);g.strokeStyle=k%4===0?'rgba(255,210,63,.55)':'rgba(255,255,255,.13)';g.lineWidth=k%4===0?3:1.5;g.beginPath();g.moveTo(cx-q.w/2,q.y);g.lineTo(cx+q.w/2,q.y);g.stroke()}}
+  g.textAlign='center';g.textBaseline='middle';
+  for(let l=0;l<4;l++){const x=cx+((l-1.5)/4)*b.w;g.fillStyle='#1b1530';g.beginPath();g.arc(x,yH,25,0,7);g.fill();g.lineWidth=5;g.strokeStyle=LANES[l];g.stroke();g.fillStyle='#fff';g.font='900 16px Rubik,sans-serif';g.fillText(LKEYS[l].toUpperCase(),x,yH+1)}
+  for(const n of GH.notes){if(n.done)continue;const u=(n.t-t)/LEAD;if(u>1)break;if(u<-.12)continue;const q=P(Math.max(0,u)),x=cx+((n.l-1.5)/4)*q.w,r=22*q.s;
+    g.fillStyle=LANES[n.l];g.beginPath();g.ellipse(x,q.y,r,r*.62,0,0,7);g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.fillStyle='rgba(255,255,255,.65)';g.beginPath();g.ellipse(x,q.y-r*.18,r*.45,r*.2,0,0,7);g.fill()}
+  const now=performance.now();GH.fx=GH.fx.filter((f)=>now-f.t<450);
+  for(const f of GH.fx){const k=(now-f.t)/450,x=cx+((f.l-1.5)/4)*b.w;g.globalAlpha=1-k;g.strokeStyle=f.bad?'#ff5a5a':LANES[f.l];g.lineWidth=6;g.beginPath();g.arc(x,yH,25+k*22,0,7);g.stroke();if(f.txt){g.fillStyle='#fff';g.font='900 18px Rubik,sans-serif';g.fillText(f.txt,x,yH-50-k*20)}g.globalAlpha=1}
+  g.textAlign='left';g.fillStyle='#fff';g.font='900 24px Rubik,sans-serif';g.fillText(String(GH.score).padStart(6,'0'),12,24);const mult=Math.min(4,1+Math.floor(GH.combo/10));g.font='800 15px Rubik,sans-serif';g.fillText('combo '+GH.combo+'  ×'+mult,12,48);
+  const mh=H-200,m=Math.max(0,GH.meter);g.fillStyle='rgba(27,21,48,.85)';g.fillRect(W-26,70,16,mh);g.fillStyle=m>.5?'#2fae6a':m>.25?'#ffd23f':'#e8262b';g.fillRect(W-26,70+mh*(1-m),16,mh*m);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(W-26,70,16,mh);
+  g.save();g.translate(W-12,70+mh+10);g.rotate(-Math.PI/2);g.font='800 11px Rubik,sans-serif';g.fillText('',0,0);g.restore();
+  if(GH.msgT&&now>GH.msgT){$('ghMsg').textContent='';GH.msgT=0}}
+function bandKey(e,k){if($('bandO').classList.contains('on')){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','w','s'].includes(k))return true;bandMenuKey(k);return true}
+  if(!GH.st||GH.st==='menu')return false;
+  if(k==='escape'){e.preventDefault();bandStop();toastC('Música parada');game.bandCmd('end',{quit:1});return true}
+  if(k===' '){e.preventDefault();if(!e.repeat&&GH.st==='sync')ghTap();return true}
+  if(k==='enter'){e.preventDefault();if(GH.st==='sync'){GH.ph=GH.t%GH.per;ghBegin()}return true}
+  if(k==='-'||k==='='){e.preventDefault();const d=k==='-'?-.015:.015;GH.ph+=d;for(const n of GH.notes)n.t+=d;GH.end+=d;if(GH.song){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph};saveRZP()}toastC(k==='-'?'Notas um pouco antes':'Notas um pouco depois');return true}
+  const l=LKEYS.indexOf(k)>=0?LKEYS.indexOf(k):LARR.indexOf(k);if(l>=0){e.preventDefault();if(!e.repeat)ghPress(l);return true}
+  e.preventDefault();return true}
+ui.band=(ev,d)=>{if(ev==='menu')bandMenu();else if(ev==='stop')bandStop()};
+window.__band={GH,ghPress,get RZP(){return RZP}};
 ui.inside=(ev,d)=>{
-  if(ev==='enter'){document.body.classList.toggle('festaK',d.id==='festa');document.body.classList.toggle('metK',d.id==='meteoros');if(d.id==='meteoros'&&wx.time!=='noite'){wx.time='noite';wx.rain='off';game.setWeather({time:'noite',rain:'off',now:true});wxShow();try{localStorage.setItem('plaza-wx',JSON.stringify(wx))}catch(e){}}$('screen').classList.add('inside');if(d.name==='VAVÁ DISCOS')tvStart();$('inName').textContent=d.name;$('mmBox').classList.remove('on');clearTimeout(dmQ);clearTimeout(dmMini);$('dm').className='dm';DISC.set('');SHOP.radioWas=RADIO.active;RADIO.hold(true);if(RADIO.active)RADIO.pause(true);clearInterval(SHOP.tm);SHOP.tm=setInterval(shopTick,400);inSpot(null);if(d.skates)setTimeout(()=>toastC('Patins na porta, chinelo no pé 🩴'),900)}
+  if(ev==='enter'){document.body.classList.toggle('festaK',d.id==='festa');document.body.classList.toggle('metK',d.id==='meteoros');document.body.classList.toggle('garK',d.id==='garagem');if(d.id==='garagem'&&wx.time!=='tarde'){wx.time='tarde';wx.rain='off';game.setWeather({time:'tarde',rain:'off',now:true});wxShow();try{localStorage.setItem('plaza-wx',JSON.stringify(wx))}catch(e){}}if(d.id==='meteoros'&&wx.time!=='noite'){wx.time='noite';wx.rain='off';game.setWeather({time:'noite',rain:'off',now:true});wxShow();try{localStorage.setItem('plaza-wx',JSON.stringify(wx))}catch(e){}}$('screen').classList.add('inside');if(d.name==='VAVÁ DISCOS')tvStart();$('inName').textContent=d.name;$('mmBox').classList.remove('on');clearTimeout(dmQ);clearTimeout(dmMini);$('dm').className='dm';DISC.set('');SHOP.radioWas=RADIO.active;RADIO.hold(true);if(RADIO.active)RADIO.pause(true);clearInterval(SHOP.tm);SHOP.tm=setInterval(shopTick,400);inSpot(null);if(d.skates)setTimeout(()=>toastC('Patins na porta, chinelo no pé 🩴'),900)}
   else if(ev==='spot')inSpot(d);
   else if(ev==='say'&&d.mini){toastC(d.line)}
   else if(ev==='say'){$('sayW').textContent=d.who;$('sayL').textContent='“'+d.line+'”';const b=$('say');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(SHOP.sayT);SHOP.sayT=setTimeout(()=>b.classList.remove('on'),4200)}
@@ -12166,7 +12604,7 @@ ui.inside=(ev,d)=>{
   else if(ev==='lounge'){inSpot(d.on?{label:d.seat?'Sentado na mesinha… Enter levanta':'Curtindo o som… Enter levanta'}:null);if(d.on)$('inPL').parentNode.querySelector('kbd').textContent='Enter';}
   else if(ev==='lift')shopStop();
   else if(ev==='leave'){inSpot(null);fadeDo(()=>game.exitPlace())}
-  else if(ev==='exit'){document.body.classList.remove('festaK','metK');if($('ph').classList.contains('on'))photoMode(false);if(FEST.on){FEST.on=0;FEST.slow=0;SHOP.ai=0}$('screen').classList.remove('inside');tvStop();SHOP.dz=null;$('mmBox').classList.add('on');inSpot(null);$('say').classList.remove('on');clearInterval(SHOP.tm);for(const o of ['digO','insO','lanO'])$(o).classList.remove('on');INO=null;placeOn=null;MG.stop();
+  else if(ev==='exit'){document.body.classList.remove('festaK','metK','garK');bandStop();$('bandO').classList.remove('on');if(GH.used){GH.used=0;SHOP.ai=0}if($('ph').classList.contains('on'))photoMode(false);if(FEST.on){FEST.on=0;FEST.slow=0;SHOP.ai=0}$('screen').classList.remove('inside');tvStop();SHOP.dz=null;$('mmBox').classList.add('on');inSpot(null);$('say').classList.remove('on');clearInterval(SHOP.tm);for(const o of ['digO','insO','lanO'])$(o).classList.remove('on');INO=null;placeOn=null;MG.stop();
     if(d.reset){RADIO.hold(false);RADIO.setVol(null);if(SHOP.ai>=0){SHOP.ai=-1;$('np').classList.remove('on');RADIO.stopTrack()}return}
     $('ndl').classList.remove('on');
     RADIO.setVol(null);RADIO.hold(false);
@@ -12380,6 +12818,7 @@ const map={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'lef
 function legend(){const sk=look==='manu';$('kJ').textContent=sk?'mortal / parafuso / estrela':'flip (kick, heel, shove-it…)';$('kL').textContent=sk?'pegada (na borda da rampa: parada de mão)':'grab (na borda da rampa: handplant)';$('kK').textContent=sk?'grind de patins':'grind';$('skfRow').style.display=sk?'':'none'}
 legend();
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+  if(game.inside==='garagem'&&!paused&&bandKey(e,k))return;
   if(INO&&!placeOn){e.preventDefault();if(e.repeat&&!['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].includes(k))return;
     if(k==='escape'){if(INO==='insO'&&INS.from==='dig'){inOpen('digO');drawDig()}else inClose();return}
     if(INO==='digO'){if(k==='arrowleft'||k==='a')digMove(-1);else if(k==='arrowright'||k==='d')digMove(1);else if(k==='enter'||k===' '||k==='e')digPick();return}

@@ -681,6 +681,21 @@ const RADIO = (() => {
     ],
     lenta: { a: "The Calling", t: "Wherever You Will Go", id: "iGbPR36zGx4", bpm: 56 },
   };
+  // repertório da Raízes no ensaio (garagem do Betão): bpm de referência; o jogo acerta a fase com as batidas do jogador
+  const RAIZES = [
+    { a: "Charlie Brown Jr.", t: "Céu Azul", id: "r3ijnlHHxbA", bpm: 120, len: 200, style: "rock" },
+    { a: "O Rappa", t: "Anjos (Pra Quem Tem Fé)", id: "C_uUKhbr6pQ", bpm: 105, len: 420, style: "reggae" },
+    { a: "Charlie Brown Jr.", t: "Como Tudo Deve Ser", id: "k7pr4VTk5cQ", bpm: 77, len: 273, style: "reggae" },
+    { a: "Charlie Brown Jr.", t: "Zóio de Lula", id: "lEntNFYE4Tc", bpm: 76, len: 252, style: "rock" },
+    { a: "Skank", t: "Garota Nacional", id: "s3vDmAxC3hE", bpm: 130, len: 317, style: "rock" },
+    { a: "Skank", t: "Pacato Cidadão", id: "ZnriPRW0-8Y", bpm: 99, len: 244, style: "reggae" },
+    { a: "Skank", t: "Ainda Gosto Dela", id: "hFYL73n7Ktg", bpm: 122, len: 313, style: "rock" },
+    { a: "Skank", t: "Tão Seu", id: "fGMENaXBPGM", bpm: 0, len: 222, style: "reggae" },
+    { a: "Skank", t: "Jackie Tequila", id: "W__6QCxJIyo", bpm: 74, len: 250, style: "reggae" },
+    { a: "Raimundos", t: "A Mais Pedida", id: "h_wiS-d7O6Y", bpm: 125, len: 234, style: "rock" },
+    { a: "Marisa Monte", t: "Ainda Bem", id: "gA1nKo3q3t4", bpm: 125, len: 216, style: "mpb" },
+    { a: "Tribalistas", t: "Velha Infância", id: "iyJDuJggiEM", bpm: 113, len: 250, style: "mpb" },
+  ];
   const SPECIAL = { juntos: { id: "iGbPR36zGx4", t: "Wherever You Will Go", a: "The Calling", s: 0 } };
   let spec = null, ALB_CACHE = null, holdOn = false;
   const VOLUME = 60;
@@ -828,6 +843,7 @@ const RADIO = (() => {
   return {
     festa: () => FESTA,
     meteoros: () => METEOROS,
+    raizes: () => RAIZES,
     has: (look) => !!STATIONS[look],
     station: (look) => STATIONS[look] || null,
     get active() {
@@ -889,6 +905,7 @@ const RADIO = (() => {
     // o que a loja está tocando agora e em que segundo do vídeo
     now: () => spec,
     time() { try { return player && spec ? player.getCurrentTime() || 0 : 0; } catch (e) { return 0; } },
+    dur() { try { return player && spec ? player.getDuration() || 0 : 0; } catch (e) { return 0; } },
     // volume (0–100) da loja: mais alto perto das caixas, no fone etc.; null volta ao normal
     hold(v) { holdOn = !!v; },
     setVol(v) { try { if (player) player.setVolume(v == null ? VOLUME : Math.max(0, Math.min(100, v))); } catch (e) {} },
