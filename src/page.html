@@ -69,7 +69,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 .bmem b small{display:block;font:700 11px Rubik,sans-serif;opacity:.7}.bmem b.sel{background:#ffd23f;transform:translateY(-2px);box-shadow:0 3px 0 #1b1530}.bmem b.lock,.bsongs li.lock{opacity:.38}
 .bsongs{list-style:none;margin:0;padding:0;columns:2;column-gap:10px}.bsongs li{break-inside:avoid;display:flex;justify-content:space-between;gap:6px;padding:5px 8px;margin-bottom:4px;border:2px solid #1b1530;border-radius:9px;background:#fff;cursor:pointer;font:800 13px Rubik,sans-serif}
 .bsongs li small{font:700 11px Rubik,sans-serif;opacity:.65}.bsongs li.sel{background:#2fae6a;color:#fff}.bsongs li em{font-style:normal;color:#e8a000;white-space:nowrap}.bsongs li.sel em{color:#ffe27a}
-.bhint{margin-top:8px;font:800 12px Rubik,sans-serif;opacity:.8}
+.bhint{margin-top:8px;font:800 12px Rubik,sans-serif;opacity:.85;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bOut{margin-left:auto;font:900 12px Rubik,sans-serif;border:2px solid #1b1530;border-radius:9px;background:#fff;padding:4px 10px;cursor:pointer}
+.bres{display:none;margin:4px 0 8px;padding:8px 12px;border:3px solid #1b1530;border-radius:12px;background:#ffd23f;font:900 15px Rubik,sans-serif}.bres.on{display:block}.bres small{display:block;font:700 12px Rubik,sans-serif}
 .gh{position:absolute;right:2%;bottom:3%;width:34%;height:86%;display:none;z-index:8;pointer-events:none}.gh.on{display:block}
 .gh canvas{width:100%;height:100%}.ghMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 22px Rubik,sans-serif;color:#fff;text-shadow:0 2px 0 #1b1530,0 0 8px #1b1530}
 .ghSong{position:absolute;left:2%;bottom:4%;display:none;z-index:8;background:rgba(27,21,48,.78);color:#fff;border-radius:12px;padding:7px 12px;font:800 13px Rubik,sans-serif}.ghSong.on{display:block}.ghSong small{display:block;opacity:.75;font-weight:700}
@@ -319,7 +320,7 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
       <div class="iSide"><h3 id="iT"></h3><p id="iA"></p><div class="iTr" id="iTr"></div>
         <div class="iBtns"><button class="oBtn" id="bFlip">↺ Virar (V)</button><button class="oBtn pk" id="bOut">💿 Tirar o disco (T)</button><button class="oBtn ok" id="bPlay">▶ Tocar (Enter)</button><button class="oBtn" data-inclose>Voltar (Esc)</button></div>
         <small style="opacity:.75">Arraste com o mouse (ou ← → ↑ ↓) pra girar e ver de todos os lados</small></div></div>
-    <div class="bandO" id="bandO" role="dialog" aria-label="Ensaio da Raízes"><div class="bcard"><h2>ENSAIO DA <i>RAÍZES</i></h2><div class="sub" id="bSub">Garagem do Betão · escolha quem toca e a música</div><div class="bmem" id="bMem"></div><ul class="bsongs" id="bSongs"></ul><div class="bhint">← → integrante · ↑ ↓ música · Enter toca · Esc sai</div></div></div>
+    <div class="bandO" id="bandO" role="dialog" aria-label="Ensaio da Raízes"><div class="bcard"><h2>ENSAIO DA <i>RAÍZES</i></h2><div class="bres" id="bRes"></div><div class="sub" id="bSub">Garagem do Betão · escolha quem toca e a música</div><div class="bmem" id="bMem"></div><ul class="bsongs" id="bSongs"></ul><div class="bhint">← → integrante · ↑ ↓ música · <b>Enter</b> toca · <b>Q</b> sai da garagem · Esc fecha <button class="bOut" id="bOut">🚪 Sair da garagem</button></div></div></div>
     <div class="gh" id="gh"><canvas id="ghC" width="420" height="560"></canvas><div class="ghMsg" id="ghMsg"></div></div>
     <div class="ghSong" id="ghSong"></div>
     <div class="ndl" id="ndl" role="status" aria-live="polite"><span id="ndS"></span><div class="row1"><i>◀</i><b id="ndT"></b><i>▶</i></div><small id="ndH"></small></div>
@@ -347,7 +348,7 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
     <b>Metas</b><ul class="goals" id="goals"></ul>
   </div></div>
 </div></div>
-<div class="keys gkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / tocar</span><span><kbd>D F J K</kbd> ou <kbd>Setas</kbd> notas</span><span><kbd>- =</kbd> ajusta o sincronismo</span><span><kbd>Esc</kbd> para a música</span></div>
+<div class="keys gkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / tocar (na porta: sair)</span><span><kbd>D F J K</kbd> ou <kbd>Setas</kbd> notas</span><span><kbd>- =</kbd> ajusta o sincronismo</span><span><kbd>Esc</kbd> para a música</span></div>
 <div class="keys mkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / pegar / sentar</span><span><kbd>F</kbd> câmera (setas miram, Enter bate a foto)</span><span><kbd>C</kbd> ângulo</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys fkeys"><span><kbd>Setas</kbd> andar (a escada da esquerda sobe)</span><span><kbd>Enter</kbd> conversar / pegar</span><span><kbd>Espaço</kbd> dançar / parar</span><span><kbd>J</kbd> troca o passo</span><span><kbd>K</kbd> passo especial (K.F.: break)</span><span><kbd>L</kbd> dança a dois</span><span><kbd>C</kbd> câmera</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys">
@@ -517,8 +518,11 @@ function bandMenu(){const S=RADIO.raizes();GH.st='menu';if(!RZP.unlock){GH.m=0;G
   $('bMem').innerHTML=MEMB.map(([k,n,i],j)=>`<b class="${j===GH.m?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-m="${j}">${n}<small>${i}</small></b>`).join('');
   $('bSongs').innerHTML=S.map((s,j)=>{const b=RZP.best[s.id+':'+MEMB[GH.m][0]];return `<li class="${j===GH.s?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-s="${j}"><span>${s.t}<br><small>${s.a}</small></span><em>${b?'★'.repeat(b.st)+' '+b.pct+'%':''}</em></li>`}).join('');
   $('bSub').textContent=RZP.unlock?'Garagem do Betão · escolha quem toca e a música':'Primeiro ensaio: o K.F. no baixo, começando com Céu Azul';
+  const r=GH.res,R2=$('bRes');R2.classList.toggle('on',!!r);if(r)R2.innerHTML=r.fail?`Desafinou em ${r.t}! <small>Enter tenta de novo · ↑ ↓ escolhe outra</small>`:`${r.t}: ${'★'.repeat(r.st)} ${r.pct}% · maior combo ${r.c}<small>Enter toca de novo · ↑ ↓ escolhe outra música · ← → troca de integrante</small>`;
   $('bandO').classList.add('on')}
-function bandMenuKey(k){const S=RADIO.raizes();if(k==='escape'){$('bandO').classList.remove('on');GH.st='';return}
+function bandLeave(){$('bandO').classList.remove('on');GH.st='';GH.res=null;ui.inside('leave')}
+$('bOut').addEventListener('click',bandLeave);
+function bandMenuKey(k){const S=RADIO.raizes();if(k==='escape'){$('bandO').classList.remove('on');GH.st='';GH.res=null;return}if(k==='q'){bandLeave();return}
   if(k==='enter'||k===' '){bandStart();return}if(!RZP.unlock){bandMenu();return}
   if(k==='arrowleft'||k==='a')GH.m=(GH.m+MEMB.length-1)%MEMB.length;else if(k==='arrowright'||k==='d')GH.m=(GH.m+1)%MEMB.length;
   else if(k==='arrowup'||k==='w')GH.s=(GH.s+S.length-1)%S.length;else if(k==='arrowdown'||k==='s')GH.s=(GH.s+1)%S.length;bandMenu()}
@@ -564,8 +568,10 @@ function ghMiss(){GH.combo=0;GH.meter-=GH.cal<6?.02:GH.first?.04:.055;game.bandC
 function ghCheckFail(){if(GH.meter<=0&&GH.st==='play')bandFail()}
 function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.max(1,GH.tot),pct=Math.round((GH.hit/tot)*100),stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=55?2:1,first=GH.first,song=GH.song,mem=GH.mem;
   const key=song.id+':'+mem,b=RZP.best[key];if(!b||pct>b.pct)RZP.best[key]={st:stars,pct};if(first)RZP.unlock=1;saveRZP();
-  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem})}
-function bandFail(msg){bandStop();toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1})}
+  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem});GH.res={t:song.t,st:stars,pct,c:GH.maxc};bandReopen()}
+function bandReopen(){clearTimeout(GH.reT);GH.reT=setTimeout(()=>{if(game.inside==='garagem'&&!GH.st&&!paused)bandMenu()},first0()?7000:4200)}
+function first0(){return GH.first}
+function bandFail(msg){const t=GH.song&&GH.song.t;bandStop();toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1});GH.res={t,fail:1};bandReopen()}
 function bandStop(){if(!GH.st||GH.st==='menu'){GH.st='';return}GH.st='';cancelAnimationFrame(GH.raf);$('gh').classList.remove('on');$('ghSong').classList.remove('on');ghMsg('');try{RADIO.stopTrack();RADIO.pause(true)}catch(e){}}
 function ghLoop(){if(!GH.st||GH.st==='menu')return;GH.raf=requestAnimationFrame(ghLoop);const t=ghClock();
   if(GH.st==='load'){if(RADIO.ready()&&RADIO.time()>.05){GH.t=RADIO.time();GH.dur=RADIO.dur()||GH.song.len;ghBegin()}
@@ -590,7 +596,7 @@ function ghDraw(t){const c=$('ghC'),g=c.getContext('2d'),W=c.width,H=c.height;g.
   if(GH.msgT&&now>GH.msgT){$('ghMsg').textContent='';GH.msgT=0}}
 function bandKey(e,k){if($('bandO').classList.contains('on')){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','w','s'].includes(k))return true;bandMenuKey(k);return true}
   if(!GH.st||GH.st==='menu')return false;
-  if(k==='escape'){e.preventDefault();bandStop();toastC('Música parada');game.bandCmd('end',{quit:1});return true}
+  if(k==='escape'){e.preventDefault();bandStop();toastC('Música parada');game.bandCmd('end',{quit:1});GH.res=null;setTimeout(()=>{if(game.inside==='garagem'&&!GH.st)bandMenu()},600);return true}
   if(k==='-'||k==='='){e.preventDefault();const d=k==='-'?-.015:.015;GH.ph+=d;for(const n of GH.notes)n.t+=d;GH.end+=d;if(GH.song){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}toastC(k==='-'?'Notas um pouco antes':'Notas um pouco depois');return true}
   const l=LKEYS.indexOf(k)>=0?LKEYS.indexOf(k):LARR.indexOf(k);if(l>=0){e.preventDefault();if(!e.repeat)ghPress(l);return true}
   e.preventDefault();return true}

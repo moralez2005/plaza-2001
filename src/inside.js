@@ -1075,6 +1075,7 @@ const INSIDE = (() => {
   // ---------- garagem do Betão: onde a Raízes ensaia (à tarde, portão aberto pra rua) ----------
   // a banda fica de frente pro portão: Diogo (guitarra), Betão (voz e violão), Gabi (vocais), K.F. (baixo) e o Cabeça na bateria
   const STAGE = { diogo: [-1.7, 4.25], betao: [-0.5, 4.35], gabi: [0.55, 4.35], kf: [1.8, 4.25], cabeca: [0, 6.32] };
+  let ROOM_CAR = null;
   function buildGaragem(Rn, tex) {
     const st = new Mesh(), fl = new Mesh(), thin = new Mesh();
     const W = 3.6, D = 7.2, H = 2.9, solids = [];
@@ -1122,7 +1123,25 @@ const INSIDE = (() => {
       S(x - 0.15, z0 - 0.15, x + 0.15, z0 + 0.15);
     }
     // varal de lâmpadas e a lâmpada pendurada
-    for (let k = 0; k < 16; k++) { const t2 = k / 15, x = -W + 0.2 + t2 * (2 * W - 0.4), y = 2.62 - Math.sin(t2 * Math.PI) * 0.22; thin.ball([x, y, D - 0.25], 0.04, hex([0xffd23f, 0xff6a5a, 0x5fe08a, 0x3fd0ff][k % 4]), 2, 5, 3); }
+    // varal de lâmpadas (pisca no ritmo: fica no dyn) — fio
+    for (const [ax, az, bx, bz] of [[-W + 0.2, D - 0.25, W - 0.2, D - 0.25], [-W + 0.15, 1.0, -W + 0.15, D - 0.3], [W - 0.15, 1.0, W - 0.15, D - 0.3]]) for (let k = 0; k < 12; k++) { const t0 = k / 12, t1 = (k + 1) / 12; st.tube([ax + (bx - ax) * t0, 2.62 - Math.sin(t0 * Math.PI) * 0.2, az + (bz - az) * t0], [ax + (bx - ax) * t1, 2.62 - Math.sin(t1 * Math.PI) * 0.2, az + (bz - az) * t1], 0.006, 0.006, 3, dark); }
+    // prateleira com latas de tinta, caixas e um rádio velho (fundo à esquerda)
+    st.box(-W + 0.02, 0, 5.9, -W + 0.45, 1.9, 7.1, woodD);
+    for (const y of [0.5, 1.0, 1.5]) st.box(-W + 0.02, y, 5.9, -W + 0.47, y + 0.03, 7.1, wood);
+    for (let k = 0; k < 4; k++) st.tube([-W + 0.24, 0.53, 6.05 + k * 0.26], [-W + 0.24, 0.72, 6.05 + k * 0.26], 0.08, 0.08, 8, hex([0xc8282c, 0x2f78c8, 0xf6f2e4, 0x2fae6a][k]), 1);
+    for (let k = 0; k < 3; k++) st.box(-W + 0.08, 1.03, 6.0 + k * 0.36, -W + 0.42, 1.28 + (k % 2) * 0.1, 6.3 + k * 0.36, hex([0xc8a070, 0xb88a58, 0xd8b080][k]));
+    st.box(-W + 0.1, 1.53, 6.2, -W + 0.4, 1.73, 6.7, hex(0x3a3a44)); st.tube([-W + 0.405, 1.63, 6.3], [-W + 0.41, 1.63, 6.3], 0.06, 0.06, 10, dark); st.tube([-W + 0.405, 1.63, 6.6], [-W + 0.41, 1.63, 6.6], 0.06, 0.06, 10, dark);
+    S(-W, 5.9, -W + 0.47, 7.1);
+    // bicicleta pendurada e o skate na parede da direita
+    { const x = W - 0.12, y = 1.75, z = 6.1; for (const dz of [-0.42, 0.42]) st.tube([x, y, z + dz], [x - 0.04, y, z + dz], 0.32, 0.32, 16, dark, 0, { cap: false }); st.tube([x - 0.05, y, z - 0.42], [x - 0.05, y + 0.25, z], 0.018, 0.018, 4, hex(0xd8282c)); st.tube([x - 0.05, y + 0.25, z], [x - 0.05, y, z + 0.42], 0.018, 0.018, 4, hex(0xd8282c)); st.tube([x - 0.05, y, z - 0.42], [x - 0.05, y, z + 0.1], 0.018, 0.018, 4, hex(0xd8282c)); st.tube([x - 0.05, y + 0.25, z + 0.05], [x - 0.05, y + 0.36, z + 0.2], 0.014, 0.014, 4, metal); }
+    { const x = W - 0.06, z = 4.0; st.box(x - 0.03, 1.1, z - 0.4, x, 1.12, z + 0.4, hex(0xff4fa3)); st.box(x - 0.025, 1.12, z - 0.42, x, 1.32, z + 0.42, hex(0x1b1530)); for (const dz of [-0.28, 0.28]) st.tube([x - 0.08, 1.1, z + dz - 0.06], [x - 0.08, 1.1, z + dz + 0.06], 0.035, 0.035, 8, hex(0xffd23f)); }
+    // prancha de surfe encostada, plantas na porta, engradado de refri, TV velha na bancada
+    st.ball([-W + 0.25, 1.05, 3.55], 0.95, hex(0x3fd0ff), 0, 12, 6, { sx: 0.06, sz: 0.24 }); st.ball([-W + 0.255, 1.05, 3.55], 0.7, hex(0xffd23f), 0, 12, 6, { sx: 0.065, sz: 0.06 }); S(-W, 3.3, -W + 0.4, 3.8);
+    for (const [x, z, c] of [[-W + 0.45, 0.35, 0x2f9a4a], [W - 0.45, 0.35, 0x3aa858]]) { st.tube([x, 0, z], [x, 0.34, z], 0.17, 0.2, 10, hex(0xb85a3a)); for (let k = 0; k < 7; k++) { const a = k * 0.9; st.ball([x + Math.cos(a) * 0.12, 0.5 + (k % 3) * 0.1, z + Math.sin(a) * 0.12], 0.14, hex(c), 0, 6, 4, { sy: 1.6 }); } S(x - 0.22, z - 0.22, x + 0.22, z + 0.22); }
+    st.box(W - 0.95, 0, 1.3, W - 0.6, 0.3, 1.75, hex(0xd8282c)); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) st.tube([W - 0.9 + i * 0.12, 0.3, 1.38 + j * 0.13], [W - 0.9 + i * 0.12, 0.5, 1.38 + j * 0.13], 0.03, 0.022, 6, hex(0x3a1a10), 3); S(W - 0.95, 1.3, W - 0.6, 1.75);
+    st.box(W - 0.5, 0.97, 3.2, W - 0.1, 1.3, 3.7, hex(0x5a5a62)); fl.quad([W - 0.505, 1.0, 3.25], [W - 0.505, 1.0, 3.65], [W - 0.505, 1.27, 3.65], [W - 0.505, 1.27, 3.25], hex(0x3a8a9a), 2);
+    // o Fusca do Betão estacionado lá fora
+    { const car = ART.carMesh(new Mesh(), "bubble", 0x3a8fd8, { chrome: true }); fl.tf = null; st.tf = M.mul(M.T(-0.4, 0, -3.4), M.RY(Math.PI / 2)); const tmp = car; st.tf = null; ROOM_CAR = tmp; }
     st.tube([0, H, 3.3], [0, 2.35, 3.3], 0.008, 0.008, 3, dark); thin.ball([0, 2.3, 3.3], 0.07, hex(0xfff0c0), 2, 7, 5);
     // faixa, cartazes e setlist
     dec(fl, [0, 2.05, D - 0.02], [-1, 0, 0], [0, 1, 0], 3.4, 0.53, T.gBanner, [1.1, 1.1, 1.1]);
@@ -1130,6 +1149,19 @@ const INSIDE = (() => {
     dec(fl, [W - 0.02, 1.6, 5.0], [0, 0, 1], [0, 1, 0], 0.62, 0.87, T.gSkate, [1.05, 1.05, 1.05]);
     dec(fl, [1.75, 1.45, D - 0.02], [-1, 0, 0], [0, 1, 0], 0.4, 0.56, T.gSet, [1.05, 1.05, 1.05]);
     const up = (m, o) => Rn.upload(m, o);
+    // coisas vivas: varal de lâmpadas que pisca, ventilador de pé e o Reggae (o cachorro do Betão) no tapete
+    const bulbs = new Mesh();
+    for (const [ax, az, bx, bz] of [[-W + 0.2, D - 0.25, W - 0.2, D - 0.25], [-W + 0.15, 1.0, -W + 0.15, D - 0.3], [W - 0.15, 1.0, W - 0.15, D - 0.3]]) for (let k = 0; k <= 12; k++) { const t2 = k / 12; bulbs.ball([ax + (bx - ax) * t2, 2.6 - Math.sin(t2 * Math.PI) * 0.2, az + (bz - az) * t2], 0.038, hex([0xffd23f, 0xff6a5a, 0x5fe08a, 0x3fd0ff][k % 4]), 2, 5, 3); }
+    const fanBase = new Mesh(); fanBase.tube([0, 0, 0], [0, 0.03, 0], 0.18, 0.18, 10, dark); fanBase.tube([0, 0, 0], [0, 1.05, 0], 0.02, 0.02, 5, metal);
+    const fanHead = new Mesh(); fanHead.ball([0, 0, -0.04], 0.07, dark, 0, 8, 5); fanHead.tube([0, 0, 0.02], [0, 0, 0.05], 0.22, 0.22, 14, hex(0xc8ccd4), 1, { cap: false });
+    const blades = new Mesh(); for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; blades.ball([Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.035], 0.09, hex(0x3fd0ff), 0, 6, 3, { sz: 0.15, sx: 1, sy: 0.55 }); }
+    const dog = new Mesh(), fur = hex(0xc8803a), furD = hex(0x8a5226);
+    dog.ball([0, 0.16, 0], 0.2, fur, 0, 10, 6, { sx: 1.6, sy: 0.75 }); dog.ball([0.3, 0.2, 0.0], 0.11, fur, 0, 8, 6); dog.ball([0.4, 0.17, 0], 0.06, furD, 0, 6, 4, { sx: 1.3 }); dog.ball([0.45, 0.19, 0], 0.022, dark, 0, 5, 3);
+    for (const dz of [-0.07, 0.07]) { dog.ball([0.27, 0.28, dz], 0.05, furD, 0, 6, 4, { sy: 1.4 }); dog.ball([0.34, 0.23, dz * 0.7], 0.012, dark, 0, 4, 3); }
+    for (const [dx, dz] of [[0.18, -0.12], [0.18, 0.12], [-0.18, -0.12], [-0.18, 0.12]]) dog.ball([dx, 0.06, dz], 0.06, fur, 0, 6, 4, { sx: 1.6 });
+    dog.tube([0.18, 0.08, 0.15], [0.32, 0.04, 0.2], 0.04, 0.04, 6, hex(0xd8282c));
+    const tail = new Mesh(); tail.tube([0, 0, 0], [-0.2, 0.08, 0], 0.03, 0.02, 6, fur);
+    const carG = up(ROOM_CAR);
     const spots = [
       { id: "door", x: 0, z: 0.35, r: 0.6, act: "door", label: "Sair da garagem" },
       { id: "band", x: 0, z: 2.85, r: 0.95, act: "band", label: "Tocar com a Raízes ♪", face: [0, 4.3] },
@@ -1137,7 +1169,9 @@ const INSIDE = (() => {
     const lights = [[0, 2.3, 3.3], [0, 2.2, 1.0], [-2.4, 1.6, 5.4], [2.4, 1.6, 5.4], [0, 1.6, 6.4]];
     return {
       id: "garagem", name: "GARAGEM DO BETÃO", W, D, H, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
-      dyn: {}, decks: [], solids, spots, lights, STAGE, npcs: [],
+      dyn: { bulbs: { g: up(bulbs, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, fanB: { g: up(fanBase), mo: M.T(2.95, 0, 4.35) }, fanH: { g: up(fanHead), mo: M.T(2.95, 1.05, 4.35) }, fanR: { g: up(blades), mo: M.T(2.95, 1.05, 4.35) },
+        dog: { g: up(dog), mo: M.mul(M.T(-2.3, 0, 2.2), M.RY(-0.4)) }, tail: { g: up(tail), mo: M.I() }, car: { g: carG, mo: M.mul(M.T(-0.4, 0, -3.6), M.RY(Math.PI / 2)) } },
+      decks: [], solids: solids.concat([[-2.75, 1.85, -1.8, 2.55], [2.75, 4.15, 3.15, 4.55]]), spots, lights, STAGE, npcs: [],
       spawn: [0, 1.0, 0],
       scene: { sun: V.norm([-0.35, 0.55, -0.75]), top: hex(0xff9a6a), mid: hex(0xffc08a), hz: hex(0xffe0b0), fog: hex(0xffd8b0), fogd: 0.006, shade: hex(0x8a6a8a), ink: hex(0x1b1530), ink_w: 1.5, amb: [1.0, 0.9, 0.82], night: 0.3, wet: 0, winc: [9, 9, 9] },
     };
