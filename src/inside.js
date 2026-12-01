@@ -22,7 +22,7 @@ const INSIDE = (() => {
     neonD: RR(0, 896, 512, 64), semana: RR(512, 896, 256, 64), neonL: RR(768, 896, 256, 64),
     tags: Array.from({ length: 8 }, (_, i) => RR(i * 128 + 2, 962, 124, 60)),
     fNeon: RR(0, 1024, 1024, 192), fBar: RR(1024, 1024, 512, 256), fDJ: RR(1536, 1024, 512, 128), fSnack: RR(1536, 1152, 512, 64), fWelcome: RR(1536, 1216, 512, 64),
-    gBanner: RR(0, 1300, 1024, 160), gShow: RR(1024, 1300, 256, 360), gSkate: RR(1280, 1300, 256, 360), gSet: RR(1536, 1300, 256, 360),
+    gBanner: RR(0, 1300, 1024, 160), gShow: RR(1024, 1300, 256, 360), gSkate: RR(1280, 1300, 256, 360), gSet: RR(1536, 1300, 256, 360), gKick: RR(1792, 1300, 256, 256), gLive: RR(0, 1680, 1024, 200), gPraia: RR(1024, 1680, 1024, 200),
     sMenu: RR(1024, 832, 512, 192), sNeon: RR(1536, 832, 512, 64), sPicole: RR(1536, 896, 512, 64), sSabor: RR(1536, 960, 512, 64),
   };
   const FONT = (px, w = 900) => `${w} ${px}px Rubik, "Arial Black", Arial, sans-serif`;
@@ -237,6 +237,31 @@ const INSIDE = (() => {
       g.save(); g.translate(x + w / 2, y + 140); g.rotate(-0.4); g.beginPath(); g.roundRect ? g.roundRect(-90, -22, 180, 44, 22) : g.rect(-90, -22, 180, 44); g.fill(); g.fillStyle = "#fff"; for (const sx of [-58, 58]) { g.beginPath(); g.arc(sx, 30, 14, 0, 7); g.fill(); } g.restore();
       g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8e8"; fit(g, "CAMPEONATO", w * 0.8, 36); g.fillText("CAMPEONATO", x + w / 2, y + 250);
       g.fillStyle = "#3fd0ff"; fit(g, "DE SKATE 2001", w * 0.8, 30); g.fillText("DE SKATE 2001", x + w / 2, y + 292);
+    }
+    // pele do bumbo (círculo com as cores da banda) e as faixas dos palcos do "flow"
+    {
+      const [x, y, w, h] = P(T.gKick), cx = x + w / 2, cy = y + h / 2;
+      g.fillStyle = "#f6f2e4"; g.fillRect(x, y, w, h);
+      [["#d8282c", 118], ["#ffd23f", 104], ["#2fae6a", 90], ["#1b1530", 76]].forEach(([c, r]) => { g.fillStyle = c; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); });
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8e8"; fit(g, "RAÍZES", 140, 40); g.fillText("RAÍZES", cx, cy - 4);
+      g.fillStyle = "#ffd23f"; g.font = FONT(14, 800); g.fillText("DESDE 1999", cx, cy + 30);
+    }
+    {
+      const [x, y, w, h] = P(T.gLive);
+      g.fillStyle = "#0c0a18"; g.fillRect(x, y, w, h);
+      for (let k = 0; k < 40; k++) { g.fillStyle = ["#ff4fa3", "#3fd0ff", "#ffd23f"][k % 3]; g.globalAlpha = 0.25; g.fillRect(x + k * 26, y, 3, h); } g.globalAlpha = 1;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = FONT(120); g.lineWidth = 14; g.strokeStyle = "#ff4fa3"; g.strokeText("RAÍZES", x + w * 0.4, y + h * 0.5); g.fillStyle = "#ffffff"; g.fillText("RAÍZES", x + w * 0.4, y + h * 0.5);
+      g.font = FONT(46, 900); g.fillStyle = "#ffd23f"; g.fillText("AO VIVO", x + w * 0.83, y + h * 0.36); g.font = FONT(26, 800); g.fillStyle = "#3fd0ff"; g.fillText("TURNÊ 2001", x + w * 0.83, y + h * 0.68);
+    }
+    {
+      const [x, y, w, h] = P(T.gPraia);
+      const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "#ff7a4a"); gr.addColorStop(1, "#ffd27a"); g.fillStyle = gr; g.fillRect(x, y, w, h);
+      g.fillStyle = "#ffe8a0"; g.beginPath(); g.arc(x + w * 0.12, y + h * 0.62, 56, 0, 7); g.fill();
+      ["#d8282c", "#ffd23f", "#2fae6a"].forEach((c, i) => { g.fillStyle = c; g.fillRect(x, y + h - 30 + i * 10, w, 10); });
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = FONT(104); g.lineWidth = 14; g.strokeStyle = "#5a2a10"; g.strokeText("RAÍZES", x + w * 0.5, y + h * 0.42); g.fillStyle = "#fff8e8"; g.fillText("RAÍZES", x + w * 0.5, y + h * 0.42);
+      g.font = FONT(34, 900); g.fillStyle = "#5a2a10"; g.fillText("☀ FESTIVAL DE VERÃO ☀", x + w * 0.82, y + h * 0.42);
     }
     {
       const [x, y, w, h] = P(T.gSet);
@@ -1074,7 +1099,13 @@ const INSIDE = (() => {
   // postes fracos, a cidade acesa lá longe e um céu cheio de estrelas. Os panos de cada grupinho ficam no chão.
   // ---------- garagem do Betão: onde a Raízes ensaia (à tarde, portão aberto pra rua) ----------
   // a banda fica de frente pro portão: Diogo (guitarra), Betão (voz e violão), Gabi (vocais), K.F. (baixo) e o Cabeça na bateria
-  const STAGE = { diogo: [-1.7, 4.25], betao: [-0.5, 4.35], gabi: [0.55, 4.35], kf: [1.8, 4.25], cabeca: [0, 6.32] };
+  // vozes na frente, cordas atrás e meio de lado (o K.F. perto do bumbo), bateria no fundo em cima do tablado
+  const STAGE = { gabi: [0.75, 3.7], betao: [-0.75, 3.7], diogo: [1.85, 4.75], kf: [-1.65, 4.95], cabeca: [0, 6.32] };
+  // bateria (f = pra frente do batera, h = altura acima do tablado, s = lado direito dele, que é +x)
+  const KIT = { X: 0, Z: 6.32, Y: 0.2, pads: {
+    kick: { f: 0.82, h: 0.27, s: 0, r: 0.27, d: 0.36 }, sn: { f: 0.48, h: 0.72, s: -0.2, r: 0.16, d: 0.13 }, hh: { f: 0.52, h: 0.94, s: 0.52, r: 0.17 },
+    t1: { f: 0.76, h: 0.9, s: -0.15, r: 0.12, d: 0.18 }, t2: { f: 0.76, h: 0.9, s: 0.16, r: 0.13, d: 0.19 }, ft: { f: 0.5, h: 0.62, s: -0.64, r: 0.19, d: 0.36 },
+    cr: { f: 0.84, h: 1.32, s: -0.52, r: 0.23 }, rd: { f: 0.72, h: 1.12, s: 0.82, r: 0.26 } } };
   let ROOM_CAR = null;
   function buildGaragem(Rn, tex) {
     const st = new Mesh(), fl = new Mesh(), thin = new Mesh();
@@ -1100,26 +1131,59 @@ const INSIDE = (() => {
     st.box(-W + 0.35, 0.42, 1.2, -W + 0.8, 0.5, 2.7, hex(0xb86a3a)); S(-W, 1.0, -W + 0.9, 2.9);
     st.box(W - 0.6, 0, 0.5, W - 0.05, 0.9, 1.1, hex(0xf2f2ee)); st.box(W - 0.62, 0.55, 0.52, W - 0.6, 0.6, 0.7, metal); thin.box(W - 0.61, 0.25, 0.75, W - 0.6, 0.4, 0.95, hex(0xff4fa3)); S(W - 0.6, 0.5, W, 1.1);
     st.box(W - 0.55, 0, 2.2, W - 0.05, 0.85, 3.9, woodD, { top: wood }); st.box(W - 0.45, 0.85, 2.4, W - 0.25, 0.97, 2.9, hex(0xc8282c)); st.box(W - 0.5, 0.85, 3.1, W - 0.2, 0.92, 3.6, metal); S(W - 0.55, 2.2, W, 3.9);
-    // bateria do Cabeça (de frente pro portão), banquinho atrás
-    const DK = [0, 5.75];
-    st.tube([DK[0], 0.32, DK[1] - 0.2], [DK[0], 0.32, DK[1] + 0.2], 0.32, 0.32, 14, hex(0xc8282c), 0);
-    st.tube([DK[0], 0.32, DK[1] - 0.205], [DK[0], 0.32, DK[1] - 0.2], 0.3, 0.3, 14, hex(0xf6f2e4), 0);
-    thin.tube([DK[0], 0.32, DK[1] - 0.21], [DK[0], 0.32, DK[1] - 0.205], 0.1, 0.1, 10, hex(0x2fae6a), 2);
-    st.tube([0.42, 0.62, 6.1], [0.42, 0.76, 6.1], 0.17, 0.17, 12, hex(0xd8d8d0)); st.tube([0.42, 0, 6.1], [0.42, 0.62, 6.1], 0.015, 0.015, 4, metal);
-    st.tube([-0.12, 0.72, 5.6], [-0.12, 0.88, 5.62], 0.13, 0.13, 12, hex(0xc8282c)); st.tube([0.16, 0.72, 5.6], [0.16, 0.88, 5.62], 0.13, 0.13, 12, hex(0xc8282c));
-    st.tube([-0.5, 0.0, 6.0], [-0.5, 0.58, 6.0], 0.2, 0.2, 12, hex(0xc8282c));
-    for (const [x, y, z, r] of [[0.72, 0.98, 6.0, 0.17], [-0.62, 1.3, 5.6, 0.24], [0.78, 1.22, 5.55, 0.22]]) { st.tube([x, 0, z], [x, y, z], 0.014, 0.014, 4, metal); thin.tube([x, y, z], [x, y + 0.012, z], r, r, 14, hex(0xe8c860), 1); }
-    st.tube([0.72, 0.95, 6.0], [0.72, 0.962, 6.0], 0.17, 0.17, 14, hex(0xe8c860), 1);
-    st.tube([0, 0, 6.42], [0, 0.48, 6.42], 0.03, 0.03, 5, metal); st.tube([0, 0.48, 6.42], [0, 0.55, 6.42], 0.18, 0.18, 12, dark);
-    S(-0.85, 5.25, 0.95, 6.75);
-    // amplificadores
-    const amp = (x, z, w, h, d, c) => { st.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, dark); fl.quad([x - w / 2 + 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, h - 0.14, z - d / 2 - 0.005], [x - w / 2 + 0.04, h - 0.14, z - d / 2 - 0.005], hex(0x4a4650)); for (let k = 0; k < 4; k++) thin.ball([x - w / 2 + 0.1 + k * 0.08, h - 0.07, z - d / 2 - 0.01], 0.018, hex(c), 1, 5, 3); S(x - w / 2, z - d / 2, x + w / 2, z + d / 2); };
-    amp(-2.5, 5.2, 0.62, 0.62, 0.34, 0xe8c860); amp(2.5, 5.2, 0.7, 0.92, 0.45, 0xd8dce4); amp(-2.5, 6.2, 0.5, 0.5, 0.3, 0xe8c860);
-    // pedestais de microfone (Betão e Gabi)
+    // equipamento da banda (fica de pé também quando a garagem "vira" palco): tablado, bateria, amplificadores e pedestais
+    const gear = new Mesh(), chrome = hex(0xd8dce4), brass = hex(0xe8c050), shell = hex(0xc8282c);
+    { // tablado com carpete
+      gear.box(-1.2, 0, 5.12, 1.2, KIT.Y, 7.1, woodD, { top: hex(0x6a1e24) }); gear.box(-1.22, KIT.Y - 0.03, 5.1, 1.22, KIT.Y + 0.005, 5.14, wood);
+      S(-1.2, 5.12, 1.2, 7.1);
+    }
+    const kw = (f, h, s2) => [KIT.X + s2, KIT.Y + h, KIT.Z - f];
+    const tripod = (c, y0, r = 0.2) => { for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; gear.tube([c[0], y0, c[2]], [c[0] + Math.cos(a) * r, KIT.Y, c[2] + Math.sin(a) * r], 0.009, 0.009, 4, chrome, 1); } };
+    const drum = (p, leg) => {
+      const c = kw(p.f, p.h, p.s), b2 = [c[0], c[1] - p.d, c[2]];
+      gear.tube(b2, [c[0], c[1] - 0.004, c[2]], p.r, p.r, 18, shell, 1);
+      gear.tube([c[0], c[1] - 0.006, c[2]], [c[0], c[1], c[2]], p.r - 0.004, p.r - 0.004, 18, hex(0xf6f2e4), 0);
+      for (const y of [c[1] - 0.014, b2[1] + 0.014]) gear.tube([c[0], y - 0.013, c[2]], [c[0], y + 0.013, c[2]], p.r + 0.012, p.r + 0.012, 18, chrome, 1, { cap: false });
+      const n = p.r > 0.15 ? 8 : 6;
+      for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + 0.2, x = c[0] + Math.cos(a) * (p.r + 0.01), z = c[2] + Math.sin(a) * (p.r + 0.01); gear.box(x - 0.009, b2[1] + p.d * 0.3, z - 0.009, x + 0.009, b2[1] + p.d * 0.7, z + 0.009, chrome); }
+      if (leg === "tri") tripod([c[0], b2[1] - 0.02, c[2]], b2[1] - 0.02), gear.tube([c[0], b2[1], c[2]], [c[0], b2[1] - 0.12, c[2]], 0.012, 0.012, 5, chrome, 1);
+      if (leg === "legs") for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.6, x = c[0] + Math.cos(a) * (p.r + 0.03), z = c[2] + Math.sin(a) * (p.r + 0.03); gear.tube([x, c[1] - 0.06, z], [x + Math.cos(a) * 0.06, KIT.Y, z + Math.sin(a) * 0.06], 0.01, 0.01, 4, chrome, 1); }
+      if (leg === "mount") { const k2 = kw(KIT.pads.kick.f - 0.04, KIT.pads.kick.h + KIT.pads.kick.r - 0.02, p.s * 0.4); gear.tube(k2, [c[0], b2[1] + 0.02, c[2]], 0.012, 0.012, 5, chrome, 1); }
+      return c;
+    };
+    const cym = (p, stand) => {
+      const c = kw(p.f, p.h, p.s);
+      gear.tube([c[0], c[1] - 0.008, c[2]], [c[0], c[1] + 0.006, c[2]], p.r, 0.045, 20, brass, 1, { capCol: hex(0xc89a30) });
+      gear.ball([c[0], c[1] + 0.006, c[2]], 0.045, brass, 1, 10, 4, { sy: 0.45, cut: 0.5 });
+      if (stand) { gear.tube([c[0], KIT.Y + 0.02, c[2]], [c[0], c[1] - 0.01, c[2]], 0.011, 0.011, 5, chrome, 1); gear.tube([c[0], c[1] + 0.006, c[2]], [c[0], c[1] + 0.04, c[2]], 0.006, 0.006, 4, chrome, 1); tripod([c[0], KIT.Y + 0.28, c[2]], KIT.Y + 0.28, 0.24); }
+      return c;
+    };
+    { const P = KIT.pads, k = P.kick, kb = kw(k.f - k.d / 2, k.h, 0), kf = kw(k.f + k.d / 2, k.h, 0);
+      // bumbo deitado: casco, pele da frente com o desenho da banda, aros, tensores, esporas e pedal
+      gear.tube(kb, kf, k.r, k.r, 20, shell, 1);
+      for (const p2 of [kb, kf]) gear.tube([p2[0], p2[1], p2[2] + 0.016], [p2[0], p2[1], p2[2] - 0.016], k.r + 0.014, k.r + 0.014, 20, chrome, 1, { cap: false });
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, x = Math.cos(a) * (k.r + 0.012), y = Math.sin(a) * (k.r + 0.012); gear.box(x - 0.009, k.h + KIT.Y + y - 0.009, kf[2] + 0.04, x + 0.009, k.h + KIT.Y + y + 0.009, kb[2] - 0.04, chrome); }
+      gear.tube([0, kf[1], kf[2] + 0.002], [0, kf[1], kf[2] - 0.003], k.r - 0.004, k.r - 0.004, 20, hex(0xf6f2e4));
+      dec(gear, [0, kf[1], kf[2] - 0.006], [-1, 0, 0], [0, 1, 0], k.r * 1.36, k.r * 1.36, T.gKick);
+      for (const sx of [-1, 1]) gear.tube([sx * 0.2, kf[1] - 0.1, kf[2] + 0.06], [sx * 0.34, KIT.Y, kf[2] - 0.08], 0.01, 0.008, 4, chrome, 1);
+      gear.box(-0.05, KIT.Y, kb[2] + 0.05, 0.05, KIT.Y + 0.03, kb[2] + 0.3, dark); gear.tube([0, KIT.Y + 0.03, kb[2] + 0.04], [0, k.h + KIT.Y, kb[2] + 0.02], 0.007, 0.007, 4, chrome, 1); gear.ball([0, k.h + KIT.Y, kb[2] + 0.02], 0.03, hex(0xf6f2e4), 0, 6, 4);
+      drum(P.sn, "tri"); { const c = kw(P.sn.f, P.sn.h, P.sn.s); gear.box(c[0] - P.sn.r - 0.03, c[1] - 0.09, c[2] - 0.02, c[0] - P.sn.r - 0.005, c[1] - 0.04, c[2] + 0.02, chrome); }
+      drum(P.t1, "mount"); drum(P.t2, "mount"); drum(P.ft, "legs");
+      cym(P.cr, 1); cym(P.rd, 1);
+      // chimbal: dois pratos, haste, pedal e tripé
+      { const c = kw(P.hh.f, P.hh.h, P.hh.s); cym(P.hh, 0); gear.tube([c[0], c[1] - 0.035, c[2]], [c[0], c[1] - 0.022, c[2]], 0.045, P.hh.r, 20, brass, 1);
+        gear.tube([c[0], KIT.Y + 0.02, c[2]], [c[0], c[1] + 0.06, c[2]], 0.01, 0.01, 5, chrome, 1); tripod([c[0], KIT.Y + 0.3, c[2]], KIT.Y + 0.3, 0.22); gear.box(c[0] - 0.05, KIT.Y, c[2] + 0.06, c[0] + 0.05, KIT.Y + 0.03, c[2] + 0.3, dark); }
+      // banquinho
+      { const c = kw(-0.1, 0, 0); gear.tube([c[0], KIT.Y, c[2]], [c[0], KIT.Y + 0.48, c[2]], 0.025, 0.025, 6, chrome, 1); tripod([c[0], KIT.Y + 0.25, c[2]], KIT.Y + 0.25, 0.22); gear.tube([c[0], KIT.Y + 0.48, c[2]], [c[0], KIT.Y + 0.55, c[2]], 0.18, 0.18, 14, dark); }
+    }
+    // amplificadores: o de baixo (grandão) atrás do K.F., o de guitarra atrás do Diogo, o pequeno do violão
+    const amp = (x, z, w, h, d, c) => { gear.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, dark); gear.quad([x - w / 2 + 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, h - 0.14, z - d / 2 - 0.005], [x - w / 2 + 0.04, h - 0.14, z - d / 2 - 0.005], hex(0x4a4650)); for (let k = 0; k < 4; k++) gear.ball([x - w / 2 + 0.1 + k * 0.08, h - 0.07, z - d / 2 - 0.01], 0.018, hex(c), 1, 5, 3); S(x - w / 2, z - d / 2, x + w / 2, z + d / 2); };
+    amp(-2.5, 5.55, 0.7, 0.92, 0.45, 0xd8dce4); amp(2.45, 5.5, 0.62, 0.62, 0.34, 0xe8c860); amp(-1.6, 6.5, 0.5, 0.5, 0.3, 0xe8c860);
+    // pedestais de microfone (Betão e Gabi), na frente
     for (const [w2, hm] of [["betao", 1.66], ["gabi", 1.41]]) {
       const [x, z] = STAGE[w2], z0 = z - 0.55, mz = z - 0.3;
-      st.tube([x, 0, z0], [x, 0.03, z0], 0.14, 0.14, 8, dark); st.tube([x, 0, z0], [x, hm - 0.12, z0], 0.014, 0.014, 4, metal);
-      st.tube([x, hm - 0.12, z0], [x, hm, mz], 0.012, 0.012, 4, metal); st.tube([x, hm, mz - 0.02], [x, hm - 0.03, mz + 0.06], 0.022, 0.026, 6, dark); st.ball([x, hm + 0.012, mz + 0.07], 0.034, hex(0x9aa0aa), 1, 6, 4);
+      gear.tube([x, 0, z0], [x, 0.03, z0], 0.14, 0.14, 8, dark); gear.tube([x, 0, z0], [x, hm - 0.12, z0], 0.014, 0.014, 4, metal);
+      gear.tube([x, hm - 0.12, z0], [x, hm, mz], 0.012, 0.012, 4, metal); gear.tube([x, hm, mz - 0.02], [x, hm - 0.03, mz + 0.06], 0.022, 0.026, 6, dark); gear.ball([x, hm + 0.012, mz + 0.07], 0.034, hex(0x9aa0aa), 1, 6, 4);
       S(x - 0.15, z0 - 0.15, x + 0.15, z0 + 0.15);
     }
     // varal de lâmpadas e a lâmpada pendurada
@@ -1164,17 +1228,155 @@ const INSIDE = (() => {
     const carG = up(ROOM_CAR);
     const spots = [
       { id: "door", x: 0, z: 0.35, r: 0.6, act: "door", label: "Sair da garagem" },
-      { id: "band", x: 0, z: 2.85, r: 0.95, act: "band", label: "Tocar com a Raízes ♪", face: [0, 4.3] },
+      { id: "band", x: 0, z: 2.3, r: 0.95, act: "band", label: "Tocar com a Raízes ♪", face: [0, 4.0] },
     ];
     const lights = [[0, 2.3, 3.3], [0, 2.2, 1.0], [-2.4, 1.6, 5.4], [2.4, 1.6, 5.4], [0, 1.6, 6.4]];
     return {
       id: "garagem", name: "GARAGEM DO BETÃO", W, D, H, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
-      dyn: { bulbs: { g: up(bulbs, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, fanB: { g: up(fanBase), mo: M.T(2.95, 0, 4.35) }, fanH: { g: up(fanHead), mo: M.T(2.95, 1.05, 4.35) }, fanR: { g: up(blades), mo: M.T(2.95, 1.05, 4.35) },
+      dyn: { gear: { g: up(gear), tex, mo: M.I() }, bulbs: { g: up(bulbs, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, fanB: { g: up(fanBase), mo: M.T(2.95, 0, 4.35) }, fanH: { g: up(fanHead), mo: M.T(2.95, 1.05, 4.35) }, fanR: { g: up(blades), mo: M.T(2.95, 1.05, 4.35) },
         dog: { g: up(dog), mo: M.mul(M.T(-2.3, 0, 2.2), M.RY(-0.4)) }, tail: { g: up(tail), mo: M.I() }, car: { g: carG, mo: M.mul(M.T(-0.4, 0, -3.6), M.RY(Math.PI / 2)) } },
-      decks: [], solids: solids.concat([[-2.75, 1.85, -1.8, 2.55], [2.75, 4.15, 3.15, 4.55]]), spots, lights, STAGE, npcs: [],
+      decks: [], solids: solids.concat([[-2.75, 1.85, -1.8, 2.55], [2.75, 4.15, 3.15, 4.55]]), spots, lights, STAGE, npcs: [], flow: buildFlow(Rn, tex),
       spawn: [0, 1.0, 0],
       scene: { sun: V.norm([-0.35, 0.55, -0.75]), top: hex(0xff9a6a), mid: hex(0xffc08a), hz: hex(0xffe0b0), fog: hex(0xffd8b0), fogd: 0.006, shade: hex(0x8a6a8a), ink: hex(0x1b1530), ink_w: 1.5, amb: [1.0, 0.9, 0.82], night: 0.3, wet: 0, winc: [9, 9, 9] },
     };
+  }
+
+  // ---------- "flow": quando a banda tá voando, a garagem vira palco (praia no reggae, show no rock, luau na MPB) ----------
+  function buildFlow(Rn, tex) {
+    const up = (m, o) => Rn.upload(m, o);
+    const dark = hex(0x24222a), metal = hex(0xb8bcc4);
+    const R0 = rnd(2001), pick = (a) => a[Math.floor(R0() * a.length)];
+    const SK = [0xf0c7a4, 0xd8a47a, 0xa8714a, 0x8a5a3a, 0x6a4028, 0xf5d0b0], HR = [0x2a1a10, 0x3a2214, 0x5a3a1a, 0xc8a050, 0x1b1530, 0x8a3a1a];
+    // pessoa low-poly de frente pro palco (+z); pose: 0 em pé, 1 braço pra cima, 2 sentado
+    const person = (m, x, y, z, tops, pose) => {
+      const sc = 0.82 + R0() * 0.26, top = hex(pick(tops)), pants = hex(pick([0x2a3a6a, 0x3a3a44, 0x6a5a3a, 0x1b1530, 0xe8e0d0, 0x2f6a8a])), sk = hex(pick(SK)), hr = hex(pick(HR));
+      const L = (a) => a * sc;
+      if (pose === 2) {
+        for (const sx of [-1, 1]) { m.tube([x + sx * 0.08, y + L(0.12), z], [x + sx * 0.1, y + L(0.14), z + L(0.38)], L(0.07), L(0.06), 5, pants); m.tube([x + sx * 0.1, y + L(0.14), z + L(0.38)], [x + sx * 0.1, y, z + L(0.42)], L(0.06), L(0.05), 5, pants); }
+        m.tube([x, y + L(0.08), z], [x, y + L(0.62), z + 0.02], L(0.17), L(0.15), 7, top, 0, { ez: 0.7 });
+        for (const sx of [-1, 1]) m.tube([x + sx * L(0.18), y + L(0.56), z], [x + sx * L(0.2), y + L(0.28), z + L(0.2)], L(0.045), L(0.04), 5, top);
+        m.ball([x, y + L(0.78), z + 0.02], L(0.12), sk, 0, 7, 5); m.ball([x, y + L(0.83), z - 0.01], L(0.125), hr, 0, 7, 4, { cut: 0.45 });
+        return;
+      }
+      for (const sx of [-1, 1]) m.tube([x + sx * L(0.08), y, z], [x + sx * L(0.08), y + L(0.82), z], L(0.07), L(0.075), 5, pants);
+      m.tube([x, y + L(0.78), z], [x, y + L(1.34), z], L(0.17), L(0.18), 7, top, 0, { ez: 0.7 });
+      for (const sx of [-1, 1]) {
+        const sh = [x + sx * L(0.2), y + L(1.3), z];
+        if (pose === 1 && (sx > 0 || R0() < 0.6)) m.tube(sh, [x + sx * L(0.3), y + L(1.88), z + 0.05], L(0.05), L(0.045), 5, R0() < 0.5 ? sk : top);
+        else m.tube(sh, [x + sx * L(0.25), y + L(0.84), z + 0.03], L(0.05), L(0.045), 5, top);
+      }
+      m.ball([x, y + L(1.5), z], L(0.13), sk, 0, 7, 5); m.ball([x, y + L(1.56), z - 0.01], L(0.135), hr, 0, 7, 4, { cut: 0.42 });
+    };
+    // plateia em grupinhos: cada grupo pula no seu tempo (é o que dá vida)
+    const crowd = (n, place, tops, poses, groups = 8) => {
+      const G = Array.from({ length: groups }, () => new Mesh());
+      for (let i = 0; i < n; i++) { const [x, y, z] = place(i); person(G[i % groups], x, y, z, tops, pick(poses)); }
+      return G.map((m, i) => ({ g: up(m), mo: M.I(), ph: R0() * 6.28, sp: 0.5 + R0() * 0.9, amp: 0.03 + R0() * 0.08, k: i }));
+    };
+    const stageFloor = (m, drop, col, side, front = 2.6) => {
+      m.box(-5.2, -drop, front, 5.2, 0, 8.6, side, { top: col });
+      for (let k = 0; k < 14; k++) m.quad([-5.2 + k * 0.75, 0.003, front], [-5.2 + k * 0.75, 0.003, 8.6], [-5.2 + k * 0.75 + 0.02, 0.003, 8.6], [-5.2 + k * 0.75 + 0.02, 0.003, front], hex(0x000000));
+    };
+    const out = {};
+    // ===== SHOW (rock): noite, treliça, canhões de luz, telão, caixas de som e a galera de braço pra cima =====
+    {
+      const st = new Mesh(), fl = new Mesh(), thin = new Mesh(), drop = 1.1;
+      fl.quad([-60, -drop, -40], [-60, -drop, 2.6], [60, -drop, 2.6], [60, -drop, -40], hex(0x1a1822));
+      stageFloor(st, drop, hex(0x22202a), hex(0x15131c));
+      st.box(-4.8, 0, 8.4, 4.8, 4.3, 8.6, hex(0x0c0a14));
+      dec(fl, [0, 2.5, 8.38], [-1, 0, 0], [0, 1, 0], 7.6, 1.48, T.gLive, [1.6, 1.6, 1.6]);
+      // treliça: duas barras com zigue-zague
+      const truss = (a, b2) => { const d = V.sub(b2, a), L2 = V.len(d), n = Math.max(2, Math.round(L2 / 0.5)); const off = Math.abs(d[1]) > 0.5 ? [0.18, 0, 0] : [0, 0.18, 0];
+        st.tube(a, b2, 0.025, 0.025, 5, metal, 1); st.tube(V.add(a, off), V.add(b2, off), 0.025, 0.025, 5, metal, 1);
+        for (let k = 0; k < n; k++) { const p0 = V.add(a, V.mul(d, k / n)), p1 = V.add(V.add(a, V.mul(d, (k + 0.5) / n)), off); st.tube(p0, p1, 0.012, 0.012, 4, metal, 1); st.tube(p1, V.add(a, V.mul(d, (k + 1) / n)), 0.012, 0.012, 4, metal, 1); } };
+      for (const x of [-4.7, 4.5]) for (const z of [2.9, 8.1]) truss([x, 0, z], [x, 4.6, z]);
+      truss([-4.7, 4.6, 2.9], [4.7, 4.6, 2.9]); truss([-4.7, 4.6, 8.1], [4.7, 4.6, 8.1]); truss([-4.7, 4.6, 2.9], [-4.7, 4.6, 8.1]); truss([4.5, 4.6, 2.9], [4.5, 4.6, 8.1]);
+      // caixas de som empilhadas e retornos
+      for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const x = sx * 5.7, y0 = -drop + k * 0.95; st.box(x - 0.55, y0, 2.3, x + 0.55, y0 + 0.92, 3.1, dark); for (const dy of [0.28, 0.64]) thin.tube([x, y0 + dy, 2.29], [x, y0 + dy, 2.27], 0.2, 0.2, 12, hex(0x3a3842)); }
+      for (const x of [-0.75, 0.75, -1.7, 1.9]) { st.box(x - 0.3, 0, 2.7, x + 0.3, 0.26, 3.05, dark); thin.quad([x - 0.25, 0.27, 3.0], [x + 0.25, 0.27, 3.0], [x + 0.25, 0.1, 2.74], [x - 0.25, 0.1, 2.74], hex(0x3a3842)); }
+      // grade na frente do palco
+      for (let k = 0; k <= 16; k++) st.tube([-6 + k * 0.75, -drop, 1.7], [-6 + k * 0.75, -drop + 1.1, 1.7], 0.018, 0.018, 4, metal, 1);
+      st.tube([-6, -drop + 1.1, 1.7], [6, -drop + 1.1, 1.7], 0.025, 0.025, 5, metal, 1);
+      // canhões (corpo) + luz (brilho) + feixes (translúcidos, mudam de cor na música)
+      const cans = new Mesh(), lamps = new Mesh(), beams = new Mesh(), tgt = [[-1.7, 0, 4.95], [-0.75, 0, 3.7], [0.75, 0, 3.7], [1.85, 0, 4.75], [0, 0.2, 6.3], [-3, -drop, -2], [3, -drop, -2], [0, -drop, -5]];
+      tgt.forEach((tp, i) => { const src = [-3.5 + i * 1.0, 4.45, 3.0], d = V.norm(V.sub(tp, src));
+        cans.tube(V.sub(src, V.mul(d, 0.05)), V.add(src, V.mul(d, 0.25)), 0.11, 0.12, 8, dark, 1); lamps.tube(V.add(src, V.mul(d, 0.25)), V.add(src, V.mul(d, 0.26)), 0.1, 0.1, 8, hex(0xffffff), 2);
+        beams.tube(V.add(src, V.mul(d, 0.26)), tp, 0.1, 0.55, 10, hex(0xffffff), 6, { cap: false }); });
+      // fumaça no chão do palco
+      const smoke = new Mesh(); for (let k = 0; k < 18; k++) smoke.ball([-4.5 + R0() * 9, 0.15, 3.0 + R0() * 5], 0.5 + R0() * 0.5, hex(0xd8d0f0), 6, 7, 4, { sy: 0.4 });
+      // estrelas
+      const sky = new Mesh(); for (let k = 0; k < 160; k++) { const az = R0() * Math.PI * 2, el = 0.2 + R0() * 1.2; sky.ball([Math.cos(az) * Math.cos(el) * 90, Math.sin(el) * 90, Math.sin(az) * Math.cos(el) * 90], 0.25, hex(0xffffff), 2, 4, 2); }
+      const tops = [0x1b1530, 0x2a2a32, 0xd8282c, 0xffffff, 0x3a3a44, 0xff4fa3, 0x2457c8, 0x6a6a72];
+      const cr = crowd(110, (i) => { const r = R0(); return [-6.3 + R0() * 12.6, -drop, 1.3 - r * r * 11]; }, tops, [1, 1, 0, 1, 0]);
+      out.show = { base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }, { g: up(sky, { outline: false }), tex }],
+        crowd: cr, beams: { g: up(beams, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, lamps: { g: up(lamps, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, cans: { g: up(cans), mo: M.I() }, smoke: { g: up(smoke, { outline: false }), mo: M.I() },
+        lights: [[-0.75, 3.2, 3.2], [0.75, 3.2, 3.2], [-1.7, 3.2, 4.4], [1.85, 3.2, 4.3], [0, 3.0, 5.9], [0, 2.0, -2]],
+        cols: [[1, 0.3, 0.7], [0.3, 0.8, 1], [1, 0.85, 0.3], [0.6, 0.3, 1]],
+        scene: { sun: V.norm([0.2, 0.7, -0.6]), top: hex(0x05030e), mid: hex(0x120a28), hz: hex(0x2a1448), fog: hex(0x140c26), fogd: 0.012, shade: hex(0x2a1a4a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.5, 0.45, 0.7], night: 1, wet: 0 } };
+    }
+    // ===== PRAIA (reggae): fim de tarde, palco de madeira na areia, mar e o sol se pondo atrás da banda =====
+    {
+      const st = new Mesh(), fl = new Mesh(), thin = new Mesh(), drop = 0.7, sand = hex(0xf0d8a0), wood = hex(0xa86a3a), woodD = hex(0x7a4a26), bamboo = hex(0xd8b060);
+      fl.quad([-80, -drop, -40], [-80, -drop, 14], [80, -drop, 14], [80, -drop, -40], sand);
+      fl.quad([-300, -drop - 0.05, 14], [-300, -drop - 0.05, 300], [300, -drop - 0.05, 300], [300, -drop - 0.05, 14], hex(0x3a9ac8));
+      fl.quad([-80, -drop - 0.02, 13], [-80, -drop - 0.02, 15.5], [80, -drop - 0.02, 15.5], [80, -drop - 0.02, 13], hex(0xfff6e0));
+      fl.quad([-3, -drop - 0.04, 15], [-3, -drop - 0.04, 200], [3, -drop - 0.04, 200], [3, -drop - 0.04, 15], hex(0xffc070), 2);
+      thin.ball([0, 8, 220], 22, hex(0xffd070), 2, 16, 8, { cut: 0.0 });
+      stageFloor(st, drop, wood, woodD);
+      for (const x of [-4.9, 4.9]) for (const z of [2.8, 8.4]) st.tube([x, -drop, z], [x, 3.6, z], 0.08, 0.08, 7, bamboo);
+      // toldo de lona e bandeirinhas
+      st.quad([-5.3, 3.6, 2.5], [5.3, 3.6, 2.5], [5.3, 3.9, 8.6], [-5.3, 3.9, 8.6], hex(0xf6f2e4));
+      for (let k = 0; k < 22; k++) { const x0 = -5.2 + k * 0.48; st.tri([x0, 3.5, 2.55], [x0 + 0.4, 3.5, 2.55], [x0 + 0.2, 3.2, 2.55], hex([0xd8282c, 0xffd23f, 0x2fae6a][k % 3])); }
+      dec(fl, [0, 3.0, 8.35], [-1, 0, 0], [0, 1, 0], 4.6, 0.9, T.gPraia);
+      st.box(-2.4, 2.5, 8.38, 2.4, 3.5, 8.4, woodD);
+      // coqueiros
+      const palm = (x, z, h, lean) => { let p0 = [x, -drop, z]; for (let k = 0; k < 6; k++) { const p1 = [x + lean * Math.pow((k + 1) / 6, 2), -drop + (h * (k + 1)) / 6, z]; st.tube(p0, p1, 0.16 - k * 0.015, 0.15 - k * 0.015, 7, hex(k % 2 ? 0x8a6a42 : 0x9a7a4a)); p0 = p1; }
+        for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; st.ball([p0[0] + Math.cos(a) * 0.9, p0[1] - 0.25, p0[2] + Math.sin(a) * 0.9], 0.9, hex(k % 2 ? 0x2f9a4a : 0x3aa858), 0, 6, 3, { sy: 0.18, sx: 1.4, sz: 0.5 }); }
+        st.ball([p0[0], p0[1] - 0.15, p0[2]], 0.16, hex(0x6a4a2a), 0, 6, 4); };
+      palm(-7.5, 6, 6.5, 1.0); palm(-9, -1, 7, -0.8); palm(8, 5, 7, -1.2); palm(9.5, -3, 6, 0.9); palm(-13, 10, 8, 1.4); palm(14, 9, 7.5, -1);
+      // bandeiras nas pontas
+      for (const sx of [-1, 1]) { const x = sx * 6.3; st.tube([x, -drop, 2.4], [x, 4.6, 2.4], 0.035, 0.035, 5, bamboo); ["#d8282c", "#ffd23f", "#2fae6a"].forEach((c, i) => st.box(x, 4.4 - i * 0.22, 2.38, x + sx * 0.9, 4.6 - i * 0.22, 2.42, hex(parseInt(c.slice(1), 16)))); }
+      // caixas de som de madeira
+      for (const sx of [-1, 1]) { const x = sx * 5.6; st.box(x - 0.45, -drop, 2.2, x + 0.45, -drop + 1.5, 2.9, woodD); for (const dy of [0.45, 1.1]) thin.tube([x, -drop + dy, 2.19], [x, -drop + dy, 2.17], 0.22, 0.22, 12, dark); }
+      const tops = [0xffd23f, 0x2fae6a, 0xd8282c, 0xff8a1f, 0x3fd0ff, 0xffffff, 0xff4fa3, 0xf0c7a4];
+      const cr = crowd(80, (i) => { const r = R0(); return [-7 + R0() * 14, -drop, 1.9 - r * 12]; }, tops, [0, 0, 1, 0]);
+      out.praia = { base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }], crowd: cr,
+        lights: [[0, 3.0, 3.3], [-2.5, 3.0, 5], [2.5, 3.0, 5], [0, 2, 0]], cols: [[1, 0.75, 0.45]],
+        scene: { sun: V.norm([0.15, 0.32, 0.93]), top: hex(0xff6a7a), mid: hex(0xffa070), hz: hex(0xffe0a0), fog: hex(0xffc898), fogd: 0.004, shade: hex(0x9a5a7a), ink: hex(0x2a1530), ink_w: 1.5, amb: [1.05, 0.88, 0.8], night: 0.15, wet: 0 } };
+    }
+    // ===== LUAU (MPB): noite de lua, fogueira, tochas, varal de luz e a galera sentada na areia =====
+    {
+      const st = new Mesh(), fl = new Mesh(), thin = new Mesh(), sand = hex(0xc8b088), bamboo = hex(0xc8a050);
+      fl.quad([-80, 0, -40], [-80, 0, 14], [80, 0, 14], [80, 0, -40], sand);
+      fl.quad([-300, -0.08, 14], [-300, -0.08, 300], [300, -0.08, 300], [300, -0.08, 14], hex(0x14284a));
+      fl.quad([-0.8, -0.06, 15], [-0.8, -0.06, 90], [0.8, -0.06, 90], [0.8, -0.06, 15], hex(0x6a80a8));
+      thin.ball([0, 30, 200], 9, hex(0xf6f2e4), 2, 14, 8);
+      for (let k = 0; k < 260; k++) { const az = R0() * Math.PI * 2, el = 0.15 + R0() * 1.3; thin.ball([Math.cos(az) * Math.cos(el) * 110, Math.sin(el) * 110, Math.sin(az) * Math.cos(el) * 110], 0.28, hex(k % 9 ? 0xffffff : 0xbfd8ff), 2, 4, 2); }
+      // tapetinho de esteira sob a banda, troncos pra sentar, tochas e varal de lâmpadas
+      for (let k = 0; k < 9; k++) fl.quad([-3 + k * 0.7, 0.004, 3.2], [-3 + k * 0.7, 0.004, 7.4], [-2.35 + k * 0.7, 0.004, 7.4], [-2.35 + k * 0.7, 0.004, 3.2], hex(k % 2 ? 0xd8c090 : 0xc8a870));
+      for (const [x, z, r] of [[-2.6, 0.6, 0.5], [2.6, 0.6, -0.5], [-1.2, -0.6, 0.15], [1.4, -0.7, -0.2]]) { st.tf = M.mul(M.T(x, 0.13, z), M.RY(r)); st.tube([-0.8, 0, 0], [0.8, 0, 0], 0.14, 0.14, 8, hex(0x6a4a2a)); st.tf = null; }
+      const fl2 = new Mesh(), torches = [[-3.6, 2.9], [3.6, 2.9], [-3.8, 7.3], [3.8, 7.3], [-5.5, -2], [5.5, -2]];
+      for (const [x, z] of torches) { st.tube([x, 0, z], [x, 1.8, z], 0.035, 0.035, 5, bamboo); st.tube([x, 1.8, z], [x, 2.0, z], 0.07, 0.08, 7, hex(0x5a3a1a)); fl2.tube([x, 2.0, z], [x, 2.35, z], 0.07, 0.0, 7, hex(0xffa030), 2); fl2.tube([x, 2.0, z], [x, 2.22, z], 0.045, 0.0, 6, hex(0xfff0a0), 2); }
+      // fogueira no meio da roda
+      const FC = [0, 0, 0.6];
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI; st.tube([FC[0] + Math.cos(a) * 0.4, 0.05, FC[2] + Math.sin(a) * 0.4], [FC[0] - Math.cos(a) * 0.4, 0.05, FC[2] - Math.sin(a) * 0.4], 0.05, 0.05, 6, hex(0x5a3a1a)); }
+      for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; st.ball([FC[0] + Math.cos(a) * 0.55, 0.06, FC[2] + Math.sin(a) * 0.55], 0.09, hex(0x8a8a92), 0, 6, 3); }
+      for (let k = 0; k < 6; k++) { const a = k * 1.1, r = 0.12 + (k % 3) * 0.06; fl2.tube([FC[0] + Math.cos(a) * r, 0.05, FC[2] + Math.sin(a) * r], [FC[0] + Math.cos(a) * r * 0.5, 0.6 + (k % 3) * 0.2, FC[2] + Math.sin(a) * r * 0.5], 0.13, 0.0, 7, hex(k % 2 ? 0xff7a20 : 0xffb030), 2); }
+      fl2.tube([FC[0], 0.05, FC[2]], [FC[0], 0.45, FC[2]], 0.16, 0.0, 8, hex(0xfff0a0), 2);
+      const bulbs = new Mesh();
+      for (const [ax, az, bx, bz] of [[-3.6, 2.9, 3.6, 2.9], [-3.8, 7.3, -3.6, 2.9], [3.8, 7.3, 3.6, 2.9]]) for (let k = 0; k <= 10; k++) { const t2 = k / 10, p = [ax + (bx - ax) * t2, 1.95 - Math.sin(t2 * Math.PI) * 0.3, az + (bz - az) * t2]; bulbs.ball(p, 0.04, hex(0xffe0a0), 2, 5, 3); if (k < 10) { const t3 = (k + 1) / 10; st.tube(p, [ax + (bx - ax) * t3, 1.95 - Math.sin(t3 * Math.PI) * 0.3, az + (bz - az) * t3], 0.005, 0.005, 3, dark); } }
+      const palm = (x, z, h, lean) => { let p0 = [x, 0, z]; for (let k = 0; k < 6; k++) { const p1 = [x + lean * Math.pow((k + 1) / 6, 2), (h * (k + 1)) / 6, z]; st.tube(p0, p1, 0.16 - k * 0.015, 0.15 - k * 0.015, 7, hex(k % 2 ? 0x5a4a32 : 0x6a5a3a)); p0 = p1; }
+        for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; st.ball([p0[0] + Math.cos(a) * 0.9, p0[1] - 0.25, p0[2] + Math.sin(a) * 0.9], 0.9, hex(k % 2 ? 0x1f5a3a : 0x2a6a44), 0, 6, 3, { sy: 0.18, sx: 1.4, sz: 0.5 }); } };
+      palm(-6.5, 5, 6.2, 1.0); palm(7, 4, 6.8, -1.1); palm(-9, -3, 7, 0.8); palm(10, -4, 6.5, -0.7);
+      const tops = [0xf6f2e4, 0xff8a6a, 0x3fd0ff, 0xffd23f, 0xe8a0c8, 0x8ad8a8, 0xffffff];
+      // roda em volta da fogueira (sentados) e alguns em pé atrás
+      const cr = crowd(34, (i) => { if (i < 20) { const a = Math.PI * (1.08 + (i / 19) * 0.84), r = 2.1 + (i % 3) * 0.55; return [FC[0] + Math.cos(a) * r * 1.5, 0, FC[2] + Math.sin(a) * r - 0.2]; } return [-5 + R0() * 10, 0, -3.2 - R0() * 4]; }, tops, [2, 2, 2, 0], 6);
+      out.luau = { base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }], crowd: cr,
+        fire: { g: up(fl2, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, bulbs: { g: up(bulbs, { outline: false }), mo: M.I(), tint: [1, 1, 1] },
+        lights: [[FC[0], 0.9, FC[2]], [-3.6, 2.2, 2.9], [3.6, 2.2, 2.9], [-3.8, 2.2, 7.3], [3.8, 2.2, 7.3], [0, 1.9, 2.9]], cols: [[1, 0.55, 0.22]],
+        scene: { sun: V.norm([0.1, 0.8, 0.6]), top: hex(0x040818), mid: hex(0x0c1838), hz: hex(0x1c2c58), fog: hex(0x0c1430), fogd: 0.006, shade: hex(0x1c2450), ink: hex(0x05030c), ink_w: 1.5, amb: [0.4, 0.42, 0.62], night: 1, wet: 0 } };
+    }
+    return out;
   }
   function buildMeteoros(Rn, tex) {
     // a pista é a da cidade (o jogo desenha a cidade por baixo, deslocada); aqui só entram os panos, as lanterninhas e o céu
@@ -1216,5 +1418,5 @@ const INSIDE = (() => {
       scene: { sun: V.norm([0.3, 0.8, -0.4]), top: hex(0x03051a), mid: hex(0x0c1236), hz: hex(0x26285a), fog: hex(0x0c1236), fogd: 0.0022, shade: hex(0x232a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.36, 0.4, 0.66], night: 1, wet: 0, winc: [9, 9, 9], lightCols: new Float32Array(Array.from({ length: 24 }, () => [0.55, 0.42, 0.26]).flat()) },
     };
   }
-  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, buildGaragem, STAGE, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
+  return { T, makeTex, buildDiscos, buildLan, buildSorveteria, buildFesta, buildMeteoros, buildGaragem, STAGE, KIT, coverURL, labelURL, drawCover, palOf, LINES, phoneMesh };
 })();

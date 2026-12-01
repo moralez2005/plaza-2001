@@ -577,7 +577,7 @@ const STREET = (() => {
     function exitPlace() {
       if (!IN) return;
       if (FS && FS.met) { metView(false); FS = null; }
-      if (FS && FS.gar) { if (FS.play) ui.band && ui.band("stop"); FS = null; }
+      if (FS && FS.gar) { if (FS.flow) flowSet(IN.R, IN.R.dyn || {}, false); if (FS.play) ui.band && ui.band("stop"); FS = null; }
       rig.objs[0].ly = null;
       rig.objs[0].hidden = false;
       const p = PLACES.find((q) => q.id === IN.id);
@@ -2115,7 +2115,11 @@ const STREET = (() => {
       const strap = (m, w) => { const a = instPt(w, [0, 0.24, -0.1]), b = [0.06, 0.47, -0.17], c2 = [-0.12, 0.44, -0.08], d = [-0.12, -0.05, 0.2]; for (const [p, q] of [[a, b], [b, c2], [c2, d]]) m.tube(p, q, 0.02, 0.02, 4, hex(0x1b1530)); };
       strap(bass, "kf"); strap(guit, "diogo"); strap(viol, "betao");
       const stick = new Mesh(); stick.tube([0, 0, 0], [0, 0, 0.38], 0.011, 0.008, 5, hex(0xe8d0a0)); stick.ball([0, 0, 0.38], 0.012, hex(0xe8d0a0), 0, 5, 3);
-      return { kf: Rn.upload(bass), diogo: Rn.upload(guit), betao: Rn.upload(viol), stick: Rn.upload(stick) };
+      // pandeirola da Gabi: aro de madeira com platinelas
+      const pand = new Mesh(); pand.tube([0, 0, -0.02], [0, 0, 0.02], 0.11, 0.11, 14, hex(0xc88a4a), 0, { cap: false }); pand.tube([0, 0, -0.019], [0, 0, 0.019], 0.095, 0.095, 14, hex(0x8a5226), 0, { cap: false });
+      pand.tube([0, 0, 0.018], [0, 0, 0.021], 0.11, 0.11, 14, hex(0xf6f2e4));
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + 0.6; pand.tube([Math.cos(a) * 0.105, Math.sin(a) * 0.105, -0.01], [Math.cos(a) * 0.105, Math.sin(a) * 0.105, 0.01], 0.022, 0.022, 8, hex(0xe8c860), 1); }
+      return { kf: Rn.upload(bass), diogo: Rn.upload(guit), betao: Rn.upload(viol), stick: Rn.upload(stick), pand: Rn.upload(pand) };
     })();
     const rigOfW = (who) => (who === FS.pk ? { r: rig, l: look } : (() => { const n = fNpc(who); return n && !n.hide ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })());
     function garEnter(R) {
@@ -2128,7 +2132,7 @@ const STREET = (() => {
       }
       Object.assign(IN, { ov: null, cut: null, cutCam: null, lock: 0, y: 0, lv: 0, sayQ: null });
       const D = R.dyn;
-      if (!D.inst) { D.inst = BANDM.filter((w) => instG[w]).map((w) => ({ who: w, g: instG[w], mo: M.I(), hidden: true })); D.sticks = [0, 1].map(() => ({ g: instG.stick, mo: M.I(), hidden: true })); }
+      if (!D.inst) { D.inst = BANDM.filter((w) => instG[w]).map((w) => ({ who: w, g: instG[w], mo: M.I(), hidden: true })); D.sticks = [0, 1].map(() => ({ g: instG.stick, mo: M.I(), hidden: true })); D.pand = { g: instG.pand, mo: M.I(), hidden: true }; }
       if (!RZH.intro) {
         RZH.intro = 1; saveRZH();
         const L = pk === "kf"
@@ -2142,7 +2146,8 @@ const STREET = (() => {
     function bandCmd(ev, d) {
       if (!FS || !FS.gar || !IN) return;
       if (ev === "start") {
-        FS.play = { who: d.who, song: d.song, hits: 0, miss: 0, streak: 0, t0: FS.t };
+        FS.play = { who: d.who, song: d.song, style: d.style || "rock", hits: 0, miss: 0, streak: 0, t0: FS.t };
+        sayIn("cabeca", "Um, dois, três, quatro!", 2.2);
         FS.per = d.per || 0.5; FS.ph = d.ph || 0; IN.lock = 1; IN.dancing = null;
         for (const n of IN.R.npcR) { n.expr = null; n.keepExpr = 0; }
       } else if (ev === "charts") { FS.charts = d.all || null; FS.ci = {}; FS.lane = {}; }
@@ -2173,7 +2178,6 @@ const STREET = (() => {
     }
     // poses da banda: cada um no seu instrumento, no tempo (B = batida da música)
     // alvos das baquetas no espaço do tronco do Cabeça (sentado): chimbal, caixa, surdo e prato
-    const DRUMT = { hh: [0.44, 0.2, 0.6], sn: [0.36, -0.02, 0.3], ft: [0.44, -0.2, -0.48], cr: [0.78, 0.5, -0.6], tm: [0.62, 0.12, 0.02] };
     const MOVES = { kf: ["bob", "bang", "sway", "lean", "bob", "neck"], diogo: ["sway", "neck", "bang", "lean", "sway", "bob"], betao: ["bob", "sway", "bob", "lean"], gabi: ["sway", "bob", "hip", "sway"], cabeca: ["bang", "bob", "bang", "bang"] };
     // nota mais recente e a próxima de cada músico (o mapa de notas segue a batida da música)
     function noteEv(who, t) {
@@ -2196,21 +2200,28 @@ const STREET = (() => {
       const e = !inP ? null : held && ne.age > 0.14 ? "sing" : open ? "voc" : null;
       return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane };
     }
+    // cada um reage do seu jeito (nada de todo mundo pulando junto): o K.F. na dele e ligado no batera, o Diogo agitado,
+    // o Betão tranquilo, a Gabi no quadril, o Cabeça batendo cabeça. No refrão, Gabi e Betão se olham
     function bandMove(who, B, on, hype) {
-      const o = { dip: 0, lean: 0, hp: 0, twist: 0, roll: 0, step: 0, jump: 0 };
+      const o = { dip: 0, lean: 0, hp: 0, twist: 0, roll: 0, step: 0, jump: 0, dx: 0, hy: 0 };
       if (!on) return o;
-      const bar = Math.floor(B / 4), list = MOVES[who] || ["bob"], seed = who.charCodeAt(0) + who.length;
-      let mv = list[(Math.floor(bar / 2) + seed) % list.length];
-      if (hype && bar % 2 === 1) mv = who === "gabi" ? "hip" : "lean";
-      const q = (((B % 1) + 1) % 1), s = Math.abs(Math.sin(B * Math.PI));
-      if (mv === "bob") o.dip = 0.05 * s;
-      else if (mv === "bang") { o.hp = -0.3 * s; o.dip = 0.02 * s; }
-      else if (mv === "sway") { o.twist = 0.18 * Math.sin((B * Math.PI) / 2); o.step = 0.07 * Math.sin((B * Math.PI) / 2); o.dip = 0.02 * s; }
-      else if (mv === "lean") { o.lean = -0.13; o.hp = 0.18; o.dip = 0.04 + 0.02 * s; }
-      else if (mv === "neck") { o.roll = -0.2; o.lean = -0.05; o.dip = 0.03; o.hp = 0.08; }
-      else if (mv === "hip") { o.twist = 0.12 * Math.sin(B * Math.PI); o.roll = 0.06 * Math.sin(B * Math.PI); o.dip = 0.02 * s; }
-      // pulinho no fim de cada frase (8 compassos) pra quem tá de pé
-      if (who !== "cabeca" && ((bar % 8) + 8) % 8 === 7 && Math.floor(B) % 4 === 3 && (who === "kf" || who === "diogo" || hype)) o.jump = Math.sin(q * Math.PI) * 0.22;
+      const bar = Math.floor(B / 4), beat = ((Math.floor(B) % 4) + 4) % 4, q = (((B % 1) + 1) % 1), b8 = ((bar % 8) + 8) % 8, b16 = ((bar % 16) + 16) % 16, phr = Math.floor(bar / 4);
+      const s = Math.abs(Math.sin(B * Math.PI)), hit = Math.exp(-q * 6), cho = ((phr % 4) + 4) % 4 === 2;
+      if (who === "kf") {
+        o.hp = -0.15 * (beat % 2 === 0 ? hit : hit * 0.3); o.dip = 0.03 * hit + (hype ? 0.03 * s : 0);
+        if (b8 === 4 || b8 === 5) { const k = Math.sin((((b8 - 4) * 4 + beat + q) / 8) * Math.PI); o.twist = -0.5 * k; o.hy = -0.45 * k; }
+      } else if (who === "diogo") {
+        const w = (B / 8) * Math.PI; o.dx = 0.24 * Math.sin(w); o.step = 0.08 * Math.sin(B * Math.PI); o.dip = 0.04 * s; o.twist = 0.12 * Math.sin(w);
+        if (b8 === 7) { const k = Math.sin(((beat + q) / 4) * Math.PI); o.lean = -0.17 * k; o.hp = 0.26 * k; }
+        if (hype && (b16 === 12 || b16 === 13)) { o.dip = 0.3; o.lean = 0.1; o.dx *= 0.3; }
+        if (b16 === 15 && beat === 3) o.jump = Math.sin(q * Math.PI) * 0.2;
+      } else if (who === "betao") {
+        const sw = Math.sin((B / 4) * Math.PI); o.roll = 0.06 * sw; o.twist = 0.08 * sw; o.dip = 0.015 * s;
+        if (cho) { o.twist -= 0.22; o.hy = -0.32; }
+      } else if (who === "gabi") {
+        o.twist = 0.14 * Math.sin(B * Math.PI); o.roll = 0.07 * Math.sin(B * Math.PI); o.dip = 0.025 * s; o.step = 0.05 * Math.sin((B * Math.PI) / 2);
+        if (cho) { o.hy = 0.32; o.twist += 0.16; }
+      } else if (who === "cabeca") o.hp = -0.1 * hit;
       return o;
     }
     function bandPose(who, B, t, on, hype) {
@@ -2218,34 +2229,51 @@ const STREET = (() => {
       const ph = B * Math.PI, bob = on ? Math.abs(Math.sin(ph)) * 0.018 : 0, sway = on ? Math.sin(ph / 2) * 0.07 : Math.sin(t * 0.6) * 0.03;
       const e8 = (((B * 2) % 1) + 1) % 1, beat = ((Math.floor(B) % 4) + 4) % 4, bar = Math.floor(B / 4), q = (((B % 1) + 1) % 1);
       if (who === "cabeca") {
-        // cada mão sobe e desce batendo no alvo da vez; no fim do compasso, virada no surdo e prato no começo
-        const lift = (f) => (on ? Math.pow(Math.sin(f * Math.PI), 0.7) * 0.16 : 0.08 + Math.sin(t * 2) * 0.02);
+        // cada baqueta encosta na pele/prato na hora da nota (a ponta para na superfície, nunca entra) e sobe entre uma e outra
+        const lift = (f) => (on ? Math.pow(Math.sin(f * Math.PI), 0.7) * 0.15 : 0.07 + Math.sin(t * 2) * 0.02);
+        const phr = Math.floor(bar / 4), cho = on && ((phr % 4) + 4) % 4 === 2;
         const fill = on && beat === 3 && bar % 4 === 3, crash = on && beat === 0 && bar % 4 === 0 && q < 0.5;
-        let rt = crash ? DRUMT.cr : DRUMT.hh, lt = fill ? (e8 < 0.5 ? DRUMT.tm : DRUMT.ft) : DRUMT.sn;
-        let rh = lift(e8), lh = beat % 2 || fill ? lift(fill ? e8 : q) : 0.12, kick = on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0;
+        let rk = crash ? "cr" : cho ? "rd" : "hh", lk = fill ? (e8 < 0.5 ? "t1" : "ft") : "sn";
+        let rh = lift(e8), lh = beat % 2 || fill ? lift(fill ? e8 : q) : 0.1, kick = on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0, bang = 0;
+        if (fill) rk = e8 < 0.5 ? "t2" : "t1";
         const ne = on && FS.clockT != null ? noteEv("cabeca", FS.clockT) : null;
         if (ne) {
-          // a baqueta encosta no tambor na hora da nota e sobe entre uma e outra (desce de novo antes da próxima)
-          const h = (age, nx) => 0.17 * Math.min(1, age * 7, Math.max(0, nx) * 7);
+          const h = (age, nx) => 0.15 * Math.min(1, age * 7, Math.max(0, nx) * 7);
           const ch = ne.chord.length ? ne.chord : [ne.lane];
-          if (ch.includes(3)) rt = DRUMT.cr; else rt = DRUMT.hh;
-          if (ch.includes(1) || ne.nlane === 1) lt = DRUMT.sn;
-          rh = ch.includes(2) || ch.includes(3) || ne.nlane >= 2 ? h(ne.age, ne.next) : 0.14;
-          lh = ch.includes(1) || ne.nlane === 1 ? h(ne.age, ne.next) : 0.14;
+          if (!fill) { rk = ch.includes(3) || ne.nlane === 3 ? "cr" : cho ? "rd" : "hh"; lk = "sn"; }
+          rh = fill || ch.includes(2) || ch.includes(3) || ne.nlane >= 2 ? h(ne.age, ne.next) : 0.12;
+          lh = fill || ch.includes(1) || ne.nlane === 1 ? h(ne.age, ne.next) : 0.12;
           kick = ch.includes(0) && ne.age < 0.12 ? 0.07 : 0;
-        }
-        const R = [rt[0] - 0.12, rt[1] + 0.12 + rh, rt[2] - 0.02], L = [lt[0] - 0.12, lt[1] + 0.12 + lh, lt[2] + 0.04];
-        FS.drum = { rt, lt };
-        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04 + MV.hp * 0.6, hy: sway, hF: [R[0], R[1] + 0.8, R[2]], hB: [L[0], L[1] + 0.8, L[2]], eF: [-0.2, -1, 0.9], eB: [-0.2, -1, -0.9], fxF: 0.34, fxB: 0.32, lf: kick });
+          if (ch.includes(3)) bang = Math.exp(-ne.age * 5);
+        } else if (crash) bang = 1 - q;
+        // gira a baqueta da direita no último tempo da frase (quando a direita tá livre)
+        const twirl = on && ((bar % 8) + 8) % 8 === 7 && beat === 2 && !fill ? q : 0;
+        const cnt = on && FS.play && FS.t - FS.play.t0 < 2.4 ? 1 : 0;
+        const sc = (ART.LOOKS.cabeca && ART.LOOKS.cabeca.scale) || 1, P = INSIDE.KIT.pads;
+        const tipOf = (k, l) => { const p = P[k], cymb = !p.d; const rr = cymb ? 0.72 * p.r : 0.3 * p.r, hh = cymb ? -0.008 + ((p.r - rr) / (p.r - 0.045)) * 0.014 : 0; return [p.f - rr - l * 0.5, p.h + hh + 0.014 + l, p.s + (k === "hh" || k === "rd" ? -0.02 : 0)]; };
+        let RT = tipOf(rk, rh + twirl * 0.12), LT = tipOf(lk, lh);
+        if (cnt) { const c2 = Math.exp(-q * 8) * 0.04; RT = [0.25, 1.78 - c2, 0.1 - c2]; LT = [0.25, 1.78 - c2, -0.1 + c2]; }
+        FS.drum = { R: RT, L: LT, twirl, cnt };
+        const hand = (T2, sd) => [(T2[0] - 0.25) / sc, (T2[1] + 0.12) / sc, (T2[2] + sd) / sc];
+        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0) + bang * 0.1, hp: 0.04 + (on ? -0.06 * Math.abs(Math.sin(ph)) : 0) - bang * 0.3, hy: sway * 0.6, hF: hand(RT, 0.03), hB: hand(LT, -0.03), eF: [-0.2, -1, 0.9], eB: [-0.2, -1, -0.9], fxF: 0.34, fxB: 0.32, lf: kick });
       }
       if (who === "gabi") {
-        // cantando: chega no microfone, cabeça sobe na sílaba; nota longa abre a mão livre pro alto; fora da vez dela, curte afastada
-        const v = on ? voiceOf("gabi") : null, sg = v && v.inP ? 1 : 0, a = v ? v.amt : 0, hd = v && v.held ? 1 : 0;
-        FS.gv = (FS.gv || 0) + (sg - (FS.gv || 0)) * 0.12; FS.gh = (FS.gh || 0) + (hd - (FS.gh || 0)) * 0.1;
-        const k = FS.gv, hk = FS.gh;
-        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6), hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06, lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
-          hF: [0.27 - (1 - k) * 0.06, 1.565 - (1 - k) * 0.04, 0.03], eF: [-0.3, -1, 0.7],
-          hB: on ? [0.16 + Math.sin(ph / 2) * 0.06 * (1 - hk) + hk * 0.12, 1.0 + Math.abs(Math.sin(ph)) * 0.08 + hk * 0.42 + k * a * 0.05, -0.3 - hk * 0.18] : [0.02, 0.95, -0.27] });
+        // cantando: chega no microfone, cabeça sobe na sílaba; nota longa abre a mão livre pro alto.
+        // Quando o Betão canta sozinho ela bate palma no 2 e no 4; quando ninguém canta, toca pandeirola
+        const v = on ? voiceOf("gabi") : null, vb = on ? voiceOf("betao") : null;
+        const sg = v && v.inP ? 1 : 0, a = v ? v.amt : 0, hd = v && v.held ? 1 : 0, cl = on && !sg && vb && vb.inP ? 1 : 0, pd = on && !sg && !cl ? 1 : 0;
+        const sm = (k2, x) => (FS[k2] = (FS[k2] || 0) + (x - (FS[k2] || 0)) * 0.12);
+        const k = sm("gv", sg), hk = sm("gh", hd), ck = sm("gc", cl), pk2 = sm("gp", pd);
+        FS.pand = pk2;
+        const clap = beat % 2 === 1 ? Math.min(1, q * 9) * Math.exp(-q * 3) : 0, shake = Math.exp(-(((B * 2) % 1) + 1) % 1 * 5);
+        const free = 1 - k;
+        let hF = [0.27 - free * 0.06, 1.565 - free * 0.04, 0.03], hB = on ? [0.16 + Math.sin(ph / 2) * 0.06 * (1 - hk) + hk * 0.12, 1.0 + Math.abs(Math.sin(ph)) * 0.08 + hk * 0.42 + k * a * 0.05, -0.3 - hk * 0.18] : [0.02, 0.95, -0.27];
+        const mix = (A, Bv, w) => A.map((x, i) => x + (Bv[i] - x) * w);
+        const cF = [0.32, 1.28, 0.03 + (1 - clap) * 0.12], cB = [0.32, 1.28, -0.03 - (1 - clap) * 0.12];
+        const pB = [0.3, 1.22 + (beat % 2 ? 0.1 : 0) + shake * 0.03, -0.16], pF = [0.3 + (beat % 2 ? 0 : 0.02), 1.16 + (beat % 2 ? 0.14 : 0.02) + (1 - Math.min(1, q * 6)) * 0.0, -0.06];
+        hF = mix(mix(hF, cF, ck), pF, pk2); hB = mix(mix(hB, cB, ck), pB, pk2);
+        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6) + MV.hy, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06, lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
+          hF, eF: [-0.3, -1, 0.7], hB });
       }
       // cordas (como nas fotos): instrumento baixo, mão esquerda por trás do braço trocando de casa a cada acorde,
       // a direita nas cordas perto dos captadores com o antebraço apoiado por cima do corpo; o K.F. olha pro braço do baixo
@@ -2274,7 +2302,7 @@ const STREET = (() => {
       const tw = (sway * 0.5 + MV.twist) * (1 - bv * 0.7), le = 0.06 + 0.04 * look2 + MV.lean * (1 - bv * 0.6) + bv * 0.05, ro = MV.roll * (1 - bv * 0.6), dp = bob + MV.dip * (1 - bv * 0.5);
       const Mt = M.mul(M.T(0, PY - dp, 0), M.mul(M.RY(tw), M.mul(M.RZ(-le), M.RX(ro))));
       const hb = M.pt(Mt, fret), hf = M.pt(Mt, pick);
-      return POSE({ dip: dp, roll: ro, fxF: MV.step + 0.04, fxB: -MV.step - 0.04, fzF: 0.16, fzB: -0.16, twist: tw, hy: who === "betao" && on ? -0.1 * (1 - bv) : -0.3 * look2 + sway * 0.5, hp: (who === "betao" ? 0.02 + bv * (0.06 + ba * 0.05) : -0.08 - 0.32 * look2) + MV.hp * (1 - bv), lean: le,
+      return POSE({ dip: dp, roll: ro, fxF: MV.step + 0.04, fxB: -MV.step - 0.04, fzF: 0.16, fzB: -0.16, twist: tw, hy: (who === "betao" && on ? -0.1 * (1 - bv) : -0.3 * look2 + sway * 0.5) + MV.hy, hp: (who === "betao" ? 0.02 + bv * (0.06 + ba * 0.05) : -0.08 - 0.32 * look2) + MV.hp * (1 - bv), lean: le,
         hB: hb, eB: [-0.1, -1, -0.45], hF: hf, eF: [-0.65, 0.45, 0.7] });
     }
     function garSpots(R) {
@@ -2286,6 +2314,45 @@ const STREET = (() => {
       if (s.act === "band") { if (IN.sayQ && IN.sayQ.some((q) => q.who || q.fn)) return true; ui.band && ui.band("menu", { pk: FS.pk }); return true; }
       if (s.act === "gtalk") { if (s.face) IN.yawT = Math.atan2(-(s.face[1] - IN.z), s.face[0] - IN.x); const L = GLINES[s.who] || ["♪"]; sayIn(s.who, L[IN.li++ % L.length], 3.2); return true; }
       return false;
+    }
+    // "flow": quando você tá mandando muito bem, a mente da banda vai pra um show de verdade
+    const FLOW_AT = 25;
+    function flowSet(R, D, on) {
+      if (!!FS.flow === on) return;
+      if (on) {
+        const th = FS.play.style === "reggae" ? "praia" : FS.play.style === "mpb" ? "luau" : "show", F = R.flow[th];
+        FS.garScene = FS.garScene || Object.assign({}, R.scene);
+        Object.assign(R.scene, F.scene); R.scene.lights = new Float32Array(F.lights.flat());
+        const ex = [F.beams, F.lamps, F.cans, F.smoke, F.fire, F.bulbs].filter(Boolean);
+        FS.flow = { th, F, t0: FS.t, objs: F.base.concat(F.crowd, ex) };
+      } else {
+        if (FS.garScene) { const keep = R.scene.lightCols; Object.assign(R.scene, FS.garScene); R.scene.lightCols = keep; R.scene.lights = new Float32Array(R.lights.flat()); }
+        FS.flow = null;
+      }
+      for (const k of ["bulbs", "fanB", "fanH", "fanR", "car"]) if (D[k]) D[k].hidden = on;
+      if (D.dog) { D.dog.hidden = D.tail.hidden = on && FS.flow && FS.flow.th !== "luau"; }
+      ui.band && ui.band("flow", { on: on ? 1 : 0, th: on ? FS.flow.th : null });
+    }
+    function flowFrame(R, D, B, t) {
+      const F = FS.flow.F, th = FS.flow.th, bar = Math.floor(B / 4), q = (((B % 1) + 1) % 1);
+      for (const c of F.crowd) {
+        const b = th === "luau" ? 0 : Math.max(0, Math.sin(B * Math.PI * (c.sp > 1 ? 2 : 1) + c.ph)) * c.amp * (th === "show" ? 2.2 : 1.2);
+        const sw = th === "show" ? 0 : Math.sin((B * Math.PI) / 2 + c.ph) * (th === "luau" ? 0.03 : 0.06);
+        c.mo = M.T(sw, b, 0);
+      }
+      const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72)), pulse = 0.6 + Math.exp(-q * 5) * 0.9;
+      if (th === "show") {
+        const C = F.cols[((bar % 4) + 4) % 4], C2 = F.cols[(((bar + 2) % 4) + 4) % 4];
+        F.beams.tint = C.map((x) => x * (0.7 + pulse * 0.5)); F.lamps.tint = C.map((x) => 0.6 + x * pulse);
+        for (let i = 0; i < 24; i++) { const k = i < 6 ? pulse * 1.2 : 0, cc = i % 2 ? C : C2; Lc[i * 3] = cc[0] * k; Lc[i * 3 + 1] = cc[1] * k; Lc[i * 3 + 2] = cc[2] * k; }
+      } else if (th === "luau") {
+        const fl = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07;
+        F.fire.tint = [fl, fl, fl]; F.fire.mo = M.mul(M.T(0, 0, 0.6), M.mul(M.S ? M.S(1, fl, 1) : M.I(), M.T(0, 0, -0.6)));
+        F.bulbs.tint = [0.9, 0.9, 0.9];
+        for (let i = 0; i < 24; i++) { const k = i === 0 ? 1.6 * fl : i < 6 ? 0.8 * (0.9 + Math.sin(t * 9 + i) * 0.1) : 0; Lc[i * 3] = k; Lc[i * 3 + 1] = 0.55 * k; Lc[i * 3 + 2] = 0.22 * k; }
+      } else {
+        for (let i = 0; i < 24; i++) { const k = i < 4 ? 0.8 + (i === 0 ? pulse * 0.3 : 0) : 0; Lc[i * 3] = k; Lc[i * 3 + 1] = 0.78 * k; Lc[i * 3 + 2] = 0.5 * k; }
+      }
     }
     function garFrame(R, D, dt, t) {
       if (!FS || !FS.gar) return;
@@ -2299,8 +2366,9 @@ const STREET = (() => {
       for (const n of R.npcR) {
         if (n.hide) continue;
         const st = INSIDE.STAGE[n.who];
-        n.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
-        n.y = bandMove(n.who, B, on).jump;
+        const mv = bandMove(n.who, B, on);
+        n.ov = { x: st[0] + mv.dx, z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
+        n.y = mv.jump + (n.who === "cabeca" ? INSIDE.KIT.Y : 0);
         const sv = on && (n.who === "gabi" || n.who === "betao") ? voiceOf(n.who) : null;
         if (!n.keepExpr) n.expr = sv && sv.inP ? sv.e : on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
         setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr);
@@ -2308,8 +2376,9 @@ const STREET = (() => {
       if (on) {
         const st = INSIDE.STAGE[FS.pk];
         const hype = FS.play.streak >= 12;
-        IN.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(FS.pk, B, t, true, hype) };
-        IN.y = bandMove(FS.pk, B, true, hype).jump;
+        const mv = bandMove(FS.pk, B, true, hype);
+        IN.ov = { x: st[0] + mv.dx, z: st[1], yaw: Math.PI / 2, pose: bandPose(FS.pk, B, t, true, hype) };
+        IN.y = mv.jump;
         FS.pex = FS.react > 0.2 ? "happy" : FS.react < -0.2 ? null : FS.play.streak > 8 ? "happy" : null;
         const pv = FS.pk === "gabi" || FS.pk === "betao" ? voiceOf(FS.pk) : null;
         if (pv && pv.inP && FS.react > -0.2) FS.pex = pv.e;
@@ -2328,10 +2397,21 @@ const STREET = (() => {
       const cab = rigOfW("cabeca");
       D.sticks.forEach((o, i) => {
         o.hidden = !(cab && cab.r.F); if (o.hidden) return;
-        const h = handOf(cab.r, cab.l, i ? "B" : "F"), tor = cab.r.F[CHARS.BONE.torso], dr = FS.drum || { rt: DRUMT.hh, lt: DRUMT.sn };
-        const tip = M.pt(tor, i ? dr.lt : dr.rt), d = V.norm(V.sub(tip, h)), up = [0, 1, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
-        o.mo = [ax[0], ax[1], ax[2], 0, ay[0], ay[1], ay[2], 0, d[0], d[1], d[2], 0, h[0], h[1], h[2], 1];
+        // a ponta da baqueta fica exatamente no ponto da batida (em cima da pele); a mão segura perto da outra ponta
+        const K = INSIDE.KIT, dr = FS.drum || { R: [0.3, 1.0, 0.5], L: [0.3, 0.8, -0.2], twirl: 0 }, T2 = i ? dr.L : dr.R;
+        const tip = [K.X + T2[2], K.Y + T2[1], K.Z - T2[0]], h = handOf(cab.r, cab.l, i ? "B" : "F");
+        let d = V.norm(V.sub(tip, h));
+        if (!i && dr.twirl) { const a = dr.twirl * Math.PI * 2, up = [0, 1, 0]; d = V.norm(V.add(V.mul(d, Math.cos(a)), V.mul(up, Math.sin(a)))); }
+        const o0 = !i && dr.twirl ? V.sub(h, V.mul(d, 0.1)) : V.sub(tip, V.mul(d, 0.392));
+        const up = Math.abs(d[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
+        o.mo = [ax[0], ax[1], ax[2], 0, ay[0], ay[1], ay[2], 0, d[0], d[1], d[2], 0, o0[0], o0[1], o0[2], 1];
+        o.ly = [0.02, 0];
       });
+      { // pandeirola na mão esquerda da Gabi (só nas partes sem voz)
+        const gr = rigOfW("gabi"), show = gr && gr.r.F && FS.play && (FS.pand || 0) > 0.5;
+        D.pand.hidden = !show;
+        if (show) { const h = handOf(gr.r, gr.l, "B"), T0 = gr.r.F[CHARS.BONE.torso]; D.pand.mo = M.mul(M.T(h[0], h[1], h[2]), M.mul([T0[0], T0[1], T0[2], 0, T0[4], T0[5], T0[6], 0, T0[8], T0[9], T0[10], 0, 0, 0, 0, 1], M.mul(M.RZ(1.2), M.T(0, -0.09, 0)))); }
+      }
       // garagem viva: ventilador que vira, o Reggae abanando o rabo (mais rápido com a música), lâmpadas no ritmo
       const fa = Math.sin(t * 0.5) * 0.9 - Math.PI / 2 - 0.3;
       D.fanH.mo = M.mul(M.T(2.95, 1.05, 4.35), M.RY(fa)); D.fanR.mo = M.mul(M.T(2.95, 1.05, 4.35), M.mul(M.RY(fa), M.RZ(t * 18)));
@@ -2340,8 +2420,13 @@ const STREET = (() => {
       D.dog.mo = M.mul(dogM, M.T(0, on ? Math.abs(Math.sin(B * Math.PI)) * 0.01 : Math.sin(t * 1.5) * 0.004, 0));
       const pulse = on ? 0.75 + Math.exp(-((((B % 1) + 1) % 1)) * 5) * 0.9 : 0.85 + Math.sin(t * 3) * 0.08;
       D.bulbs.tint = [pulse, pulse, pulse];
-      const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72));
-      for (let i = 0; i < 24; i++) { const k = i < 5 ? (i === 0 ? pulse * 0.6 + 0.3 : 0.75) : 0; Lc[i * 3] = 1 * k; Lc[i * 3 + 1] = 0.74 * k; Lc[i * 3 + 2] = 0.45 * k; }
+      if (on && !FS.flow && FS.play.streak >= FLOW_AT) flowSet(R, D, true);
+      else if (FS.flow && (!on || FS.play.streak === 0)) flowSet(R, D, false);
+      if (FS.flow) flowFrame(R, D, B, t);
+      else {
+        const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72));
+        for (let i = 0; i < 24; i++) { const k = i < 5 ? (i === 0 ? pulse * 0.6 + 0.3 : 0.75) : 0; Lc[i * 3] = 1 * k; Lc[i * 3 + 1] = 0.74 * k; Lc[i * 3 + 2] = 0.45 * k; }
+      }
       garSpots(R);
       // câmeras do ensaio: geral, quem você escolheu, o batera, de lado — troca a cada 4 compassos
       if (on) {
@@ -2353,7 +2438,17 @@ const STREET = (() => {
           { eye: [0.5, 1.35, 4.8], at: [0, 1.0, 6.3], fov: 0.85 },
           { eye: [sp[0] - 0.4, 1.6, sp[1] - 1.7], at: [sp[0] + 0.1, 1.35, sp[1]], fov: 0.75 },
         ];
-        IN.cutCam = cams[k];
+        if (FS.flow) {
+          const k2 = Math.floor(Math.max(0, B) / 8) % 5;
+          const fc = [
+            FS.flow.th === "luau" ? { eye: [0.5 + sw, 1.75, -1.4], at: [0, 1.0, 4.6], fov: 0.95 } : FS.flow.th === "praia" ? { eye: [0.4 + sw, 1.3, -4.4], at: [0, 1.2, 4.6], fov: 0.95 } : { eye: [0.4 + sw, 0.95, -4.4], at: [0, 1.25, 4.6], fov: 0.95 },
+            { eye: [1.3, 2.5, 7.7], at: [-0.3, 0.3, -2.5], fov: 1.1 },
+            { eye: [-5.4, 2.3, 0.8], at: [0.3, 0.8, 4.4], fov: 1.0 },
+            { eye: [sp[0] + 0.35, 1.5, sp[1] - 1.55], at: [sp[0] - 0.15, 1.3, sp[1]], fov: 0.8 },
+            { eye: [Math.sin(t * 0.2) * 2, 5.2, -7.8], at: [0, 0.8, 4.2], fov: 0.9 },
+          ];
+          IN.cutCam = fc[k2];
+        } else IN.cutCam = cams[k];
       } else if (!IN.cut) IN.cutCam = null;
     }
     function inFrame(dt, t) {
@@ -2545,7 +2640,7 @@ const STREET = (() => {
       IN.cam.at = V.lerp(IN.cam.at, at, Math.min(1, dt * 7));
       }
       const sc = R.scene;
-      sc.objects = R.base.concat(Object.values(D).flat(), ...R.decks.map((d) => Object.values(d.objs)), (R.booths || []).map((b) => b.door), R.npcR.map((n) => n.rig.objs[0]), rig.objs, R.notes);
+      sc.objects = (R.id === "garagem" && FS && FS.flow ? FS.flow.objs : R.base).concat(Object.values(D).flat(), ...R.decks.map((d) => Object.values(d.objs)), (R.booths || []).map((b) => b.door), R.npcR.map((n) => n.rig.objs[0]), rig.objs, R.notes);
       if (IN.skates) sc.objects.push({ g: skatePropG, mo: M.I() });
       else if (!look.skates) sc.objects.push({ g: rig.board.g, mo: M.mul(M.T(0.95, 0.42, 0.16), M.mul(M.RY(0.25), M.mul(M.RX(1.3), M.RZ(Math.PI)))) });
       if (R.id === "garagem" && FS && FS.lay) {
