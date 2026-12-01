@@ -1867,11 +1867,6 @@ const CHARS = (() => {
         g.moveTo(x + (sd < 0 ? 28 : -28), y + 2);
         g.quadraticCurveTo(x - 4 * sd, y - 18, x + (sd < 0 ? -30 : 30), y - 4);
         g.stroke();
-        g.lineWidth = 3;
-        g.beginPath();
-        g.moveTo(x - 20, y + 10);
-        g.quadraticCurveTo(x, y + 14, x + 18, y + 8);
-        g.stroke();
       }
       // sobrancelhas: grossas e afinando nas pontas
       const browK = (sd, lift) => {
@@ -1898,15 +1893,6 @@ const CHARS = (() => {
       g.moveTo(X + 114, Y + 168);
       g.quadraticCurveTo(X + 128, Y + 176, X + 144, Y + 166);
       g.stroke();
-      // maçãs do rosto (traço de sombra estilo cartum)
-      g.strokeStyle = "rgba(90,40,15,.35)";
-      g.lineWidth = 4;
-      for (const sd of [-1, 1]) {
-        g.beginPath();
-        g.moveTo(X + 128 + sd * 70, Y + 146);
-        g.lineTo(X + 128 + sd * 58, Y + 164);
-        g.stroke();
-      }
       // meio sorriso confiante
       g.strokeStyle = INK;
       g.lineWidth = 6;
