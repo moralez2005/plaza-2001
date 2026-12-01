@@ -366,6 +366,7 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
 <script>/*CITY*/</script>
 <script>/*LEVEL*/</script>
 <script>/*MUSIC*/</script>
+<script>/*SFX*/</script>
 <script>/*RADIO*/</script>
 <script>/*INSIDE*/</script>
 <script>/*GAME*/</script>
@@ -529,7 +530,7 @@ function bandMenuKey(k){const S=RADIO.raizes();if(k==='escape'){$('bandO').class
 $('bMem').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&RZP.unlock){GH.m=+b.dataset.m;bandMenu()}});
 $('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||(!RZP.unlock&&+b.dataset.s))return;if(GH.s===+b.dataset.s)bandStart();else{GH.s=+b.dataset.s;bandMenu()}});
 function ghMsg(s,ms){$('ghMsg').textContent=s;GH.msgT=ms?performance.now()+ms:0}
-function bandStart(){const S=RADIO.raizes(),song=S[GH.s],mem=MEMB[GH.m][0];$('bandO').classList.remove('on');
+function bandStart(){sfxLoad();const S=RADIO.raizes(),song=S[GH.s],mem=MEMB[GH.m][0];$('bandO').classList.remove('on');
   Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,falls:0,fx:[],first:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
   const sy=RZP.sync[song.id];let per=song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;if(sy&&sy.auto){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=per;GH.ph=0}GH.cal=sy&&sy.auto?6:0;
   RADIO.playTrack({a:song.a,t:song.t,id:song.id,s:0,once:1,onEnd:()=>{if(GH.st==='play'||GH.st==='sync')bandFinish()},onFail:()=>{if(GH.st)bandFail('Esse vídeo não abriu agora. Tenta outra música!')}});
@@ -564,13 +565,13 @@ function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.
 function ghShift(d){if(!d)return;const t=GH.t;GH.ph+=d;GH.end+=d;for(const n of GH.notes)if(!n.done&&n.t>t-.05)n.t+=d}
 function ghWin(){return GH.cal<6?.3:.16}
 function ghPress(l){if(GH.st!=='play')return;const t=GH.t,W=ghWin();let best=null,bd=1;for(const n of GH.notes){if(n.t-t>W+.05)break;if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
-  if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14)ghShift(err*.12);if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
+  if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14)ghShift(err*.12);if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;if(GH.flow&&GH.combo%20===0)sfxPlay('uhul',.3);GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
   else{GH.combo=0;GH.meter-=.015;GH.fx.push({l,t:performance.now(),bad:1});ghCheckFail()}}
 function ghMiss(){GH.combo=0;GH.meter-=GH.cal<6?.02:GH.first?.04:.055;game.bandCmd('miss');ghCheckFail()}
-function ghCheckFail(){if(GH.meter<=0&&GH.st==='play'){GH.meter=.3;GH.falls++;ghMsg(GH.falls>2?'Desafinou de novo... segura o tempo, a banda não para!':'Desafinou! Respira e volta pro tempo, a banda segue',2600);game.bandCmd('miss',{big:1})}}
+function ghCheckFail(){if(GH.meter<=0&&GH.st==='play'){GH.meter=.3;GH.falls++;sfxPlay('erro',.3);ghMsg(GH.falls>2?'Desafinou de novo... segura o tempo, a banda não para!':'Desafinou! Respira e volta pro tempo, a banda segue',2600);game.bandCmd('miss',{big:1})}}
 function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.max(1,GH.tot),pct=Math.round((GH.hit/tot)*100),stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=55?2:1,first=GH.first,song=GH.song,mem=GH.mem;
   const key=song.id+':'+mem,b=RZP.best[key];if(!b||pct>b.pct)RZP.best[key]={st:stars,pct};if(first)RZP.unlock=1;saveRZP();
-  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem});GH.res={t:song.t,st:stars,pct,c:GH.maxc,f:GH.falls};bandReopen()}
+  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem});sfxPlay('aplauso',.14+.07*stars);GH.res={t:song.t,st:stars,pct,c:GH.maxc,f:GH.falls};bandReopen()}
 function bandReopen(){clearTimeout(GH.reT);GH.reT=setTimeout(()=>{if(game.inside==='garagem'&&!GH.st&&!paused)bandMenu()},first0()?7000:4200)}
 function first0(){return GH.first}
 function bandFail(msg){const t=GH.song&&GH.song.t;bandStop();crowdSfx(false);toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1});GH.res={t,fail:1};bandReopen()}
@@ -606,12 +607,22 @@ function bandKey(e,k){if($('bandO').classList.contains('on')){e.preventDefault()
 let crowdN=null;
 function crowdBuf(ac,sec,claps,roar){const n=ac.sampleRate*sec,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0,lp2=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;lp+=(w-lp)*.05;lp2+=(lp-lp2)*.2;d[i]=lp2*roar*(0.7+0.3*Math.sin(i/ac.sampleRate*(1.3+c*.4)))}
   for(let k=0;k<claps*sec;k++){const s0=Math.floor(Math.random()*(n-800)),L=300+Math.random()*500,a=.25+Math.random()*.4;for(let i=0;i<L;i++)d[s0+i]+=(Math.random()*2-1)*a*Math.exp(-i/(L*.18))}}return b}
-function crowdSfx(on){try{fAc=fAc||new (window.AudioContext||window.webkitAudioContext)();const ac=fAc;if(ac.state==='suspended')ac.resume();
-  if(!on){if(crowdN){const g=crowdN.g;g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(0,ac.currentTime,.35);const s=crowdN.s;setTimeout(()=>{try{s.stop()}catch(e){}},1500);crowdN=null}return}
-  if(crowdN)return;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=.6;
-  const cheer=ac.createBufferSource();cheer.buffer=crowdBuf(ac,3,90,1.6);const cg=ac.createGain();cg.gain.setValueAtTime(.0001,ac.currentTime);cg.gain.exponentialRampToValueAtTime(.3,ac.currentTime+.25);cg.gain.exponentialRampToValueAtTime(.02,ac.currentTime+3);cheer.connect(bp);bp.connect(cg);cg.connect(ac.destination);cheer.start();
-  const loop=ac.createBufferSource();loop.buffer=crowdBuf(ac,4,12,1.1);loop.loop=true;const lg=ac.createGain();lg.gain.value=.0001;lg.gain.setTargetAtTime(.05,ac.currentTime+1.5,.6);const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;loop.connect(lp);lp.connect(lg);lg.connect(ac.destination);loop.start();crowdN={s:loop,g:lg}}catch(e){}}
-function bandFlow(d){const f=$('flowFx');if(!f)return;$('flowT').textContent=d.on?({praia:'☀ NO FLOW · PRAIA ☀',show:'⚡ NO FLOW · SHOW ⚡',luau:'🔥 NO FLOW · LUAU 🔥'}[d.th]||'NO FLOW'):'';f.classList.remove('go');void f.offsetWidth;f.classList.add('go');crowdSfx(!!d.on);if(!d.on&&GH.st==='play')ghMsg('Perdeu o flow... volta pra garagem!',1600)}
+// sons de verdade (aplauso, gritos, praia, fogueira): decodifica uma vez e toca pelo WebAudio, por cima da música
+const SFX={buf:{},ld:0,loops:[]};
+function sfxLoad(){try{fAc=fAc||new (window.AudioContext||window.webkitAudioContext)();if(fAc.state==='suspended')fAc.resume();if(SFX.ld||typeof SFX_DATA==='undefined')return;SFX.ld=1;
+  for(const k in SFX_DATA){const bin=atob(SFX_DATA[k].split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);fAc.decodeAudioData(u.buffer).then(b=>SFX.buf[k]=b).catch(()=>{})}}catch(e){}}
+function sfxPlay(k,vol=.5,loop=0,fadeIn=0){try{const b=SFX.buf[k];if(!b||!fAc)return null;const ac=fAc,s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;
+  if(fadeIn){g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.setTargetAtTime(vol,ac.currentTime,fadeIn)}else g.gain.value=vol;s.connect(g);g.connect(ac.destination);
+  if(loop){s.loop=true;s.loopStart=.06;s.loopEnd=b.duration-.06;SFX.loops.push({s,g})}s.start();return {s,g}}catch(e){return null}}
+function sfxStopLoops(t=.35){if(!fAc)return;for(const L of SFX.loops){try{L.g.gain.cancelScheduledValues(fAc.currentTime);L.g.gain.setTargetAtTime(0,fAc.currentTime,t);const s=L.s;setTimeout(()=>{try{s.stop()}catch(e){}},t*5000)}catch(e){}}SFX.loops=[]}
+// plateia do flow: grito + aplauso na entrada, palmas de fundo e o clima do lugar (ondas e gaivotas na praia, fogueira no luau)
+function crowdSfx(on,th){try{sfxLoad();const ac=fAc;
+  if(!on){if(crowdN){crowdN=null;sfxStopLoops()}return}
+  if(crowdN)return;crowdN=1;
+  if(!sfxPlay('cheer',.55)){const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;const cheer=ac.createBufferSource();cheer.buffer=crowdBuf(ac,3,90,1.6);const cg=ac.createGain();cg.gain.setValueAtTime(.0001,ac.currentTime);cg.gain.exponentialRampToValueAtTime(.3,ac.currentTime+.25);cg.gain.exponentialRampToValueAtTime(.02,ac.currentTime+3);cheer.connect(bp);bp.connect(cg);cg.connect(ac.destination);cheer.start()}
+  setTimeout(()=>{if(!crowdN)return;sfxPlay('crowd',th==='luau'?.05:.11,1,.8);if(th==='praia')sfxPlay('praia',.3,1,.8);else if(th==='luau')sfxPlay('luau',.32,1,.8)},2500)}catch(e){}}
+window.__sfx={SFX,sfxLoad,sfxPlay,crowdSfx,get on(){return crowdN}};
+function bandFlow(d){const f=$('flowFx');if(!f)return;$('flowT').textContent=d.on?({praia:'☀ NO FLOW · PRAIA ☀',show:'⚡ NO FLOW · SHOW ⚡',luau:'🔥 NO FLOW · LUAU 🔥'}[d.th]||'NO FLOW'):'';f.classList.remove('go');void f.offsetWidth;f.classList.add('go');GH.flow=d.on?d.th:null;crowdSfx(!!d.on,d.th);if(!d.on&&GH.st==='play'){ghMsg('Perdeu o flow... volta pra garagem!',1600);sfxPlay('erro',.35)}}
 ui.band=(ev,d)=>{if(ev==='menu')bandMenu();else if(ev==='stop'){bandStop();crowdSfx(false)}else if(ev==='flow')bandFlow(d||{})};
 window.__band={GH,ghPress,get RZP(){return RZP}};
 ui.inside=(ev,d)=>{
