@@ -191,11 +191,11 @@ const E = (() => {
 
   // ---------- shaders ----------
   const VS = `attribute vec3 P;attribute vec3 N;attribute vec3 S;attribute vec3 C;attribute float M;attribute vec2 U;
-attribute vec3 B;uniform mat4 BN[12];uniform float SK;
+attribute vec3 B;uniform mat4 BN[12];uniform float SK;uniform vec2 LY;uniform vec3 EYV;
 uniform mat4 VP;uniform mat4 MO;uniform float SM;
 varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vM;varying vec2 vU;
-void main(){mat4 W=MO;if(SK>.5)W=BN[int(B.x)]*(1.-B.z)+BN[int(B.y)]*B.z;vec4 w=W*vec4(P,1.);vW=w.xyz;vN=mat3(W)*mix(N,S,SM*step(.15,abs(M-.25)));vC=C;vM=M;vU=U;gl_Position=VP*w;}`;
-  const LC_DEF = new Float32Array(Array.from({ length: 24 }, () => [1, 0.74, 0.42]).flat()), NOFO = new Float32Array([0, 0]);
+void main(){mat4 W=MO;if(SK>.5)W=BN[int(B.x)]*(1.-B.z)+BN[int(B.y)]*B.z;vec4 w=W*vec4(P,1.);vW=w.xyz;vN=mat3(W)*mix(N,S,SM*step(.15,abs(M-.25)));vC=C;vM=M;vU=U;float bi=B.z<.5?B.x:B.y;float zl=LY.x+(SK>.5&&(abs(bi-9.)<.5||abs(bi-11.)<.5)?LY.y:0.);gl_Position=VP*vec4(w.xyz+normalize(EYV-w.xyz)*zl,1.);}`;
+  const LC_DEF = new Float32Array(Array.from({ length: 24 }, () => [1, 0.74, 0.42]).flat()), NOFO = new Float32Array([0, 0]), LY0 = new Float32Array([0, 0]);
   const FS = `precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vM;varying vec2 vU;
 uniform vec3 EYE;uniform vec3 SUN;uniform vec3 FOG;uniform float FOGD;uniform vec3 SHADE;uniform vec3 SKYT;uniform sampler2D TEX;uniform vec3 TINT;uniform float PASS;
 uniform vec3 AMB;uniform float NIGHT;uniform float WET;uniform vec3 WINC;uniform vec3 LP[24];uniform vec3 LC[24];uniform float NL;uniform float UVL;uniform vec4 FR;uniform vec2 FO;
@@ -232,9 +232,9 @@ void main(){
  float d=length(vW-EYE);c=mix(c,FOG,1.-exp(-d*FOGD));
  gl_FragColor=vec4(c,a);}`;
   // contorno: o casco é inflado na tela (pixels fixos) e empurrado pra trás na profundidade
-  const OVS = `attribute vec3 P;attribute vec3 N;attribute vec3 S;attribute float M;attribute vec3 B;uniform mat4 BN[12];uniform float SK;uniform mat4 V;uniform mat4 PR;uniform mat4 MO;uniform vec2 RES;uniform float W;uniform vec3 EYE;
+  const OVS = `attribute vec3 P;attribute vec3 N;attribute vec3 S;attribute float M;attribute vec3 B;uniform mat4 BN[12];uniform float SK;uniform vec2 LY;uniform mat4 V;uniform mat4 PR;uniform mat4 MO;uniform vec2 RES;uniform float W;uniform vec3 EYE;
 varying float vD;varying float vF;
-void main(){mat4 K=MO;if(SK>.5)K=BN[int(B.x)]*(1.-B.z)+BN[int(B.y)]*B.z;vec4 w=K*vec4(P,1.);vF=M>3.5?1.:dot(normalize(mat3(K)*N),normalize(EYE-w.xyz));vec4 vp=V*w;vD=-vp.z;vp.z-=.012+vD*.002;vec4 c=PR*vp;
+void main(){mat4 K=MO;if(SK>.5)K=BN[int(B.x)]*(1.-B.z)+BN[int(B.y)]*B.z;vec4 w=K*vec4(P,1.);vF=M>3.5?1.:dot(normalize(mat3(K)*N),normalize(EYE-w.xyz));float bi=B.z<.5?B.x:B.y;w.xyz+=normalize(EYE-w.xyz)*(LY.x+(SK>.5&&(abs(bi-9.)<.5||abs(bi-11.)<.5)?LY.y:0.));vec4 vp=V*w;vD=-vp.z;vp.z-=.012+vD*.002;vec4 c=PR*vp;
  vec3 sn=mat3(V)*(mat3(K)*S);vec2 d=(PR*vec4(sn,0.)).xy;float l=length(d);d=l>1e-5?d/l:vec2(0.);
  float w2=W*clamp(16./max(vD,.01),.5,1.);
  c.xy+=d*w2*2./RES*c.w;gl_Position=c;}`;
@@ -428,6 +428,7 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
         gl.uniformMatrix4fv(po.u.MO, false, o.mo || ID);
         gl.uniform1f(po.u.SK, o.bones ? 1 : 0);
         if (o.bones) gl.uniformMatrix4fv(po.u["BN[0]"], false, o.bones);
+        if (po.u.LY) gl.uniform2fv(po.u.LY, o.ly || LY0);
         gl.drawArrays(gl.TRIANGLES, 0, o.g.count);
       }
       for (const k in po.at) gl.disableVertexAttribArray(po.at[k]);
@@ -435,6 +436,7 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       gl.useProgram(pm.p);
       gl.uniformMatrix4fv(pm.u.VP, false, VP);
       gl.uniform3fv(pm.u.EYE, cam.eye);
+      if (pm.u.EYV) gl.uniform3fv(pm.u.EYV, cam.eye);
       gl.uniform3fv(pm.u.SUN, sc.sun);
       gl.uniform3fv(pm.u.FOG, sc.fog);
       gl.uniform1f(pm.u.FOGD, sc.fogd);
@@ -466,6 +468,8 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
           gl.uniform1f(pm.u.SM, o.g.smooth);
           gl.uniform3fv(pm.u.TINT, o.tint || [1, 1, 1]);
           if (o.face) { gl.uniform4fv(pm.u.FR, o.face.r); gl.uniform2fv(pm.u.FO, o.face.o); } else gl.uniform2fv(pm.u.FO, NOFO);
+          // camadas (como no canva): o.ly = [puxar o objeto pra frente, puxar mais o antebraço/mão], em metros na direção da câmera
+          if (pm.u.LY) gl.uniform2fv(pm.u.LY, o.ly || LY0);
           gl.drawArrays(gl.TRIANGLES, 0, o.g.count);
           tris += o.g.count / 3;
         }

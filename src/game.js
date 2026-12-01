@@ -578,6 +578,7 @@ const STREET = (() => {
       if (!IN) return;
       if (FS && FS.met) { metView(false); FS = null; }
       if (FS && FS.gar) { if (FS.play) ui.band && ui.band("stop"); FS = null; }
+      rig.objs[0].ly = null;
       rig.objs[0].hidden = false;
       const p = PLACES.find((q) => q.id === IN.id);
       // sai na calçada olhando pro lado (a câmera fica na calçada, não dentro da loja)
@@ -2144,12 +2145,13 @@ const STREET = (() => {
         FS.play = { who: d.who, song: d.song, hits: 0, miss: 0, streak: 0, t0: FS.t };
         FS.per = d.per || 0.5; FS.ph = d.ph || 0; IN.lock = 1; IN.dancing = null;
         for (const n of IN.R.npcR) { n.expr = null; n.keepExpr = 0; }
-      } else if (ev === "tick") {
+      } else if (ev === "charts") { FS.charts = d.all || null; FS.ci = {}; FS.lane = {}; }
+      else if (ev === "tick") {
         if (d.per) { FS.per = d.per; FS.ph = d.ph; }
-        if (d.t != null) FS.B = (d.t - FS.ph) / FS.per;
+        if (d.t != null) { FS.B = (d.t - FS.ph) / FS.per; FS.clockT = d.t; }
       } else if (ev === "hit" && FS.play) { FS.play.hits++; FS.play.streak++; FS.react = 0.5; }
       else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = -0.6; }
-      else if (ev === "end") garEnd(d || {});
+      else if (ev === "end") { FS.charts = null; FS.clockT = null; garEnd(d || {}); }
     }
     function garEnd(d) {
       const P = FS.play; FS.play = null; IN.lock = 0; IN.ov = null; IN.cutCam = null;
@@ -2173,6 +2175,17 @@ const STREET = (() => {
     // alvos das baquetas no espaço do tronco do Cabeça (sentado): chimbal, caixa, surdo e prato
     const DRUMT = { hh: [0.44, 0.2, 0.6], sn: [0.36, -0.02, 0.3], ft: [0.44, -0.2, -0.48], cr: [0.78, 0.5, -0.6], tm: [0.62, 0.12, 0.02] };
     const MOVES = { kf: ["bob", "bang", "sway", "lean", "bob", "neck"], diogo: ["sway", "neck", "bang", "lean", "sway", "bob"], betao: ["bob", "sway", "bob", "lean"], gabi: ["sway", "bob", "hip", "sway"], cabeca: ["bang", "bob", "bang", "bang"] };
+    // nota mais recente e a próxima de cada músico (o mapa de notas segue a batida da música)
+    function noteEv(who, t) {
+      const L = FS.charts && FS.charts[who];
+      if (!L || !L.length) return null;
+      let i = FS.ci[who] || 0;
+      if (i > 0 && L[i - 1].t > t + 0.5) i = 0;
+      while (i < L.length && L[i].t <= t) i++;
+      FS.ci[who] = i;
+      const last = i > 0 ? L[i - 1] : null, next = i < L.length ? L[i] : null;
+      return { age: last ? t - last.t : 9, lane: last ? last.l : 0, next: next ? next.t - t : 9, nlane: next ? next.l : 0, chord: last ? L.slice(Math.max(0, i - 3), i).filter((n) => Math.abs(n.t - last.t) < 0.02).map((n) => n.l) : [] };
+    }
     function bandMove(who, B, on, hype) {
       const o = { dip: 0, lean: 0, hp: 0, twist: 0, roll: 0, step: 0, jump: 0 };
       if (!on) return o;
@@ -2198,20 +2211,45 @@ const STREET = (() => {
         // cada mão sobe e desce batendo no alvo da vez; no fim do compasso, virada no surdo e prato no começo
         const lift = (f) => (on ? Math.pow(Math.sin(f * Math.PI), 0.7) * 0.16 : 0.08 + Math.sin(t * 2) * 0.02);
         const fill = on && beat === 3 && bar % 4 === 3, crash = on && beat === 0 && bar % 4 === 0 && q < 0.5;
-        const rt = crash ? DRUMT.cr : DRUMT.hh, lt = fill ? (e8 < 0.5 ? DRUMT.tm : DRUMT.ft) : DRUMT.sn;
-        const R = [rt[0] - 0.12, rt[1] + 0.12 + lift(e8), rt[2] - 0.02], L = [lt[0] - 0.12, lt[1] + 0.12 + (beat % 2 || fill ? lift(fill ? e8 : q) : 0.12), lt[2] + 0.04];
+        let rt = crash ? DRUMT.cr : DRUMT.hh, lt = fill ? (e8 < 0.5 ? DRUMT.tm : DRUMT.ft) : DRUMT.sn;
+        let rh = lift(e8), lh = beat % 2 || fill ? lift(fill ? e8 : q) : 0.12, kick = on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0;
+        const ne = on && FS.clockT != null ? noteEv("cabeca", FS.clockT) : null;
+        if (ne) {
+          // a baqueta encosta no tambor na hora da nota e sobe entre uma e outra (desce de novo antes da próxima)
+          const h = (age, nx) => 0.17 * Math.min(1, age * 7, Math.max(0, nx) * 7);
+          const ch = ne.chord.length ? ne.chord : [ne.lane];
+          if (ch.includes(3)) rt = DRUMT.cr; else rt = DRUMT.hh;
+          if (ch.includes(1) || ne.nlane === 1) lt = DRUMT.sn;
+          rh = ch.includes(2) || ch.includes(3) || ne.nlane >= 2 ? h(ne.age, ne.next) : 0.14;
+          lh = ch.includes(1) || ne.nlane === 1 ? h(ne.age, ne.next) : 0.14;
+          kick = ch.includes(0) && ne.age < 0.12 ? 0.07 : 0;
+        }
+        const R = [rt[0] - 0.12, rt[1] + 0.12 + rh, rt[2] - 0.02], L = [lt[0] - 0.12, lt[1] + 0.12 + lh, lt[2] + 0.04];
         FS.drum = { rt, lt };
-        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04 + MV.hp * 0.6, hy: sway, hF: [R[0], R[1] + 0.8, R[2]], hB: [L[0], L[1] + 0.8, L[2]], eF: [-0.2, -1, 0.9], eB: [-0.2, -1, -0.9], fxF: 0.34, fxB: 0.32, lf: on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0 });
+        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04 + MV.hp * 0.6, hy: sway, hF: [R[0], R[1] + 0.8, R[2]], hB: [L[0], L[1] + 0.8, L[2]], eF: [-0.2, -1, 0.9], eB: [-0.2, -1, -0.9], fxF: 0.34, fxB: 0.32, lf: kick });
       }
       if (who === "gabi") return POSE({ py: 0.94 - bob, dip: MV.dip, roll: MV.roll, twist: sway * 0.6 + MV.twist, hy: sway * 0.4, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5, lean: 0.04 + MV.lean * 0.5, fxF: MV.step, fxB: -MV.step, hF: [0.25, 1.63, 0.03], eF: [-0.3, -1, 0.7],
         hB: on ? [0.16 + Math.sin(ph / 2) * 0.06, 1.0 + Math.abs(Math.sin(ph)) * 0.08, -0.3] : [0.02, 0.95, -0.27] });
       // cordas (como nas fotos): instrumento baixo, mão esquerda por trás do braço trocando de casa a cada acorde,
       // a direita nas cordas perto dos captadores com o antebraço apoiado por cima do corpo; o K.F. olha pro braço do baixo
       const I = INST[who], Lk = CHARS.lenOf(ART.LOOKS[who] || look), PY = Lk.thigh + Lk.shin + 0.235;
-      const chord = on ? [0.5, 0.36, 0.62, 0.44][((bar % 4) + 4) % 4] : 0.45, press = on ? Math.max(0, Math.cos(q * Math.PI * 2)) * 0.008 : 0;
-      const fret = instPt(who, [-0.015 - press, 0.17 + I.L * chord, 0.012]);
-      const pluck = who === "kf" ? (on ? -Math.abs(Math.sin(ph * 2)) * 0.02 : 0) : (on ? Math.cos(e8 * Math.PI * 2) * 0.04 : 0);
-      const pick = instPt(who, [0.075, who === "betao" ? 0.02 : -0.03, 0.03 + pluck]);
+      const ne = on && FS.clockT != null ? noteEv(who, FS.clockT) : null;
+      // casa do braço: cada pista é uma posição; a mão desliza até a próxima nota
+      const POS = [0.3, 0.42, 0.55, 0.68];
+      FS.lane = FS.lane || {};
+      const tgtC = ne ? POS[ne.next < 0.25 ? ne.nlane : ne.lane] : on ? [0.5, 0.36, 0.62, 0.44][((bar % 4) + 4) % 4] : 0.45;
+      const cur = FS.lane[who] == null ? tgtC : FS.lane[who];
+      const chord = (FS.lane[who] = cur + (tgtC - cur) * 0.2);
+      const hit = ne ? Math.exp(-ne.age * 14) : 0, press = hit * 0.01;
+      const fret = instPt(who, [0.03 - press, 0.17 + I.L * chord, -0.035]);
+      // direita: baixo belisca (puxa a corda pra dentro); guitarra/violão palhetam pra baixo na nota e voltam
+      let pluck, py2 = 0;
+      if (who === "kf") pluck = ne ? -0.035 * hit : on ? -Math.abs(Math.sin(ph * 2)) * 0.02 : 0;
+      else { pluck = 0; py2 = ne ? 0.05 - 0.1 * Math.min(1, ne.age * 9) * (ne.next > 0.12 ? 1 : 0.5) : on ? Math.cos(e8 * Math.PI * 2) * 0.04 : 0; }
+      // moinho de vento no fim da frase (Diogo e K.F. com combo alto): o braço direito dá uma volta grande
+      let wind = 0;
+      if (on && (who === "diogo" || (who === "kf" && hype)) && ((bar % 8) + 8) % 8 === 7 && beat >= 2) wind = Math.sin(((beat - 2 + q) / 2) * Math.PI);
+      const pick = instPt(who, [0.1 + wind * 0.25, (who === "betao" ? 0.02 : -0.03) + py2 + wind * 0.45, 0.03 + pluck]);
       const look2 = who === "kf" ? (on && beat < 2 ? 1 : 0.35) : who === "diogo" ? (on && bar % 2 ? 0.8 : 0.2) : 0;
       // as mãos seguem o instrumento mesmo com o tronco inclinando/rodando (alvo calculado com a mesma pose do tronco)
       const tw = sway * 0.5 + MV.twist, le = 0.06 + 0.04 * look2 + MV.lean, ro = MV.roll, dp = bob + MV.dip;
@@ -2256,11 +2294,14 @@ const STREET = (() => {
       } else { IN.ov = null; FS.pex = null; IN.y = 0; }
       setExpr(rig.objs[0], look.face, FS.pex);
       // instrumentos presos no tronco; baquetas nas mãos do Cabeça
+      FS.lay = [];
       for (const o of D.inst) {
         const w = o.who, rr = rigOfW(w);
         const show = rr && rr.r.F && (w !== FS.pk || on);
         o.hidden = !show;
         if (show) o.mo = rr.r.F[CHARS.BONE.torso];
+        // camadas: perna/corpo embaixo, instrumento por cima, antebraço e mão por cima de tudo (ajustado antes de desenhar)
+        if (rr && rr.r.objs) { rr.r.objs[0].ly = null; if (show) FS.lay.push({ body: rr.r.objs[0], inst: o, T: o.mo }); }
       }
       const cab = rigOfW("cabeca");
       D.sticks.forEach((o, i) => {
@@ -2485,6 +2526,15 @@ const STREET = (() => {
       sc.objects = R.base.concat(Object.values(D).flat(), ...R.decks.map((d) => Object.values(d.objs)), (R.booths || []).map((b) => b.door), R.npcR.map((n) => n.rig.objs[0]), rig.objs, R.notes);
       if (IN.skates) sc.objects.push({ g: skatePropG, mo: M.I() });
       else if (!look.skates) sc.objects.push({ g: rig.board.g, mo: M.mul(M.T(0.95, 0.42, 0.16), M.mul(M.RY(0.25), M.mul(M.RX(1.3), M.RZ(Math.PI)))) });
+      if (R.id === "garagem" && FS && FS.lay) {
+        // camadas só valem olhando de frente pro músico (de costas, o instrumento não pode aparecer por cima das costas)
+        const ce = (window.__cam || IN.cam).eye;
+        for (const L of FS.lay) {
+          const T = L.T, f = V.norm([T[0], T[1], T[2]]), d = V.norm(V.sub(ce, [T[12], T[13], T[14]]));
+          const k = Math.max(0, Math.min(1, (f[0] * d[0] + f[1] * d[1] + f[2] * d[2] - 0.05) / 0.4));
+          L.inst.ly = [0.07 * k, 0]; L.body.ly = k > 0 ? [0, 0.17 * k] : null;
+        }
+      }
       Rn.draw(sc, window.__cam || IN.cam);
     }
     function acceptMission() {

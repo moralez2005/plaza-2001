@@ -557,7 +557,7 @@ function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marc
   while(60/per>135)per*=2;while(60/per<62)per/=2;
   let sx=0,sy=0;for(const x of T){const a=(x/per)*Math.PI*2;sx+=Math.cos(a);sy+=Math.sin(a)}let ph=(Math.atan2(sy,sx)/(Math.PI*2))*per;if(ph<0)ph+=per;
   GH.per=per;GH.ph=ph;RZP.sync[GH.song.id]={per,ph};saveRZP();ghBegin()}
-function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
+function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;{const all={};for(const m of ['kf','diogo','betao','cabeca'])all[m]=m===GH.mem?GH.notes:makeChart(GH.song,m,GH.per,GH.ph,st,en,0);game.bandCmd('charts',{all})}GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
   ghMsg(GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':GH.cal<6?'Bora! As primeiras notas acertam o tempo':'Bora!',GH.first?5000:2200);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
 function ghShift(d){if(!d)return;const t=GH.t;GH.ph+=d;GH.end+=d;for(const n of GH.notes)if(!n.done&&n.t>t-.05)n.t+=d}
 function ghWin(){return GH.cal<6?.3:.16}
