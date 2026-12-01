@@ -148,7 +148,7 @@ const CHARS = (() => {
   // Betão: primo do Diogo, 25 anos, dono da garagem onde a Raízes ensaia. Loiro escuro de cabelo curto,
   // cavanhaque, camisa xadrez aberta por cima da regata, bermuda jeans e chinelo: o mesmo jeito desencanado do Diogo
   LOOKS.betao = {
-    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xa8823a, hairStyle: "short", top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
+    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xa8823a, hairSun: 0xe8c878, hairStyle: "surf", headband: 0xc8582a, headband2: 0xffd23f, shells: 0xf6f0dc, top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
     pants: 0x5a7aa8, bermuda: true, socks: 0xe8b894, chinelo: 0x2a2a30, strap: 0xffd23f, shoe: 0x2a2a30, shoeToe: 0x2a2a30, sole: 0x2a2a30, lace: 0x2a2a30,
     tee: "loose", sleeve: "short", rasta: true, flare: 0.2, pantsR: 0.95,
     len: { thigh: 0.51, shin: 0.51, torso: 0.52, up: 0.32, fore: 0.3 }, headScale: 0.92, shoulder: 1.12,
@@ -1527,6 +1527,26 @@ const CHARS = (() => {
       }
       // franjinha reta e meio desfiada
       for (let i = 0; i < 7; i++) shard(t, [0.115, 0.37, -0.12 + i * 0.04], [0.17, 0.28 - (i % 2) * 0.025, -0.125 + i * 0.042], 0.028, 0.012, i % 2 ? hairL : hair);
+    } else if (L.hairStyle === "surf") {
+      // praieiro + hippie: base curta, mechas bagunçadas por cima com pontas queimadas de sol, ondinha na nuca
+      // e sobre as orelhas, franja caída de lado e a faixa de pano na testa
+      cap({ prof: P(1.04), back: 0.1, bang: 0.31, pow: 3 });
+      const sun = c(L.hairSun || 0xe8c878);
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + 0.2, x = Math.cos(a) * 0.1 - 0.02, z = Math.sin(a) * 0.11;
+        shard(t, [x * 0.45, 0.4, z * 0.45], [x * 1.48 + (R() - 0.5) * 0.03, 0.31 + R() * 0.05, z * 1.5], 0.05, 0.02, i % 3 === 0 ? sun : i % 3 === 1 ? hairL : hair);
+      }
+      for (let i = 0; i < 5; i++) shard(t, [-0.05 + i * 0.02, 0.425, -0.06 + i * 0.03], [0.02 + i * 0.025 + (R() - 0.5) * 0.04, 0.415 + R() * 0.015, -0.1 + i * 0.05], 0.04, 0.016, i % 2 ? sun : hairL);
+      for (let i = 0; i < 7; i++) { const z = -0.13 + i * 0.043; shard(t, [-0.12, 0.31, z], [-0.17, 0.13 - (i % 2) * 0.03, z * 1.2], 0.036, 0.014, i % 2 ? hair : sun); }
+      for (const s of [-1, 1]) { shard(t, [0.0, 0.34, s * 0.15], [0.03, 0.2, s * 0.175], 0.04, 0.014, hairL); shard(t, [-0.06, 0.33, s * 0.15], [-0.07, 0.19, s * 0.18], 0.035, 0.013, sun); }
+      shard(t, [0.08, 0.415, 0.03], [0.175, 0.3, -0.09], 0.05, 0.016, hair); shard(t, [0.06, 0.41, -0.05], [0.165, 0.32, -0.135], 0.036, 0.014, sun);
+      if (L.headband) {
+        const hb = c(L.headband);
+        t.tube([-0.012, 0.3, 0], [-0.012, 0.332, 0], 0.17, 0.168, 14, hb, FLAT, { cap: false });
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; if (i % 2) t.ball([-0.012 + Math.cos(a) * 0.171, 0.316, Math.sin(a) * 0.17], 0.008, c(L.headband2 || 0xffd23f), FLAT, 4, 3); }
+        lump([-0.18, 0.315, 0.03], 0.026, 1, 1, 1, hb);
+        shard(t, [-0.18, 0.31, 0.03], [-0.22, 0.2, 0.06], 0.02, 0.008, hb); shard(t, [-0.18, 0.31, 0.03], [-0.21, 0.21, 0.0], 0.018, 0.008, hb);
+      }
     } else if (L.hairStyle === "short") {
       cap({ prof: P(1.03), back: 0.12, bang: 0.32, pow: 3 });
     } else if (L.hairStyle === "bald") {
@@ -1550,8 +1570,9 @@ const CHARS = (() => {
       t.box(0.06, 0.29, -0.11, 0.27, 0.31, 0.11, c(0x1b1530), { m: FLAT });
       t.box(0.14, 0.33, -0.03, 0.17, 0.37, 0.03, c(0xffd23f), { m: 1 });
     } else if (L.hairStyle === "cap") {
-      cap({ prof: P(1.03), back: 0.14, bang: 0.24, pow: 2 });
-      t.ball([0, 0.29, 0], 0.168, c(L.capC || 0xff4fa3), FLAT, 10, 4, { sy: 0.85, cut: 0.45 });
+      // camadas: o cabelo fica por baixo (menor que a copa) e o boné por cima, com folga pra não "brigar"
+      cap({ prof: P(0.95), back: 0.14, bang: 0.24, pow: 2 });
+      t.ball([0, 0.29, 0], 0.178, c(L.capC || 0xff4fa3), FLAT, 12, 5, { sy: 0.88, cut: 0.45 });
       t.box(-0.34, 0.305, -0.09, -0.08, 0.33, 0.09, c(L.capC || 0xff4fa3), { m: FLAT });
     }
     // fones

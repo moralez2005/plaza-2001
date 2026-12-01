@@ -2203,8 +2203,8 @@ const STREET = (() => {
       const blink = ((FS.clockT * 0.31 + (who === "betao" ? 0.5 : 0)) % 1) < 0.045;
       let e = null;
       if (inP) {
-        if (held && ne.age > 0.14) e = cho ? (ne.lane >= 2 ? "forte" : "sing") : ne.lane === 3 ? "alto" : "sing";
-        else if (open) e = ne.lane === 3 ? "alto" : cho && ne.lane >= 1 ? "forte" : "voc";
+        if (held && ne.age > 0.14) e = cho && ne.lane >= 2 ? "forte" : "sing";
+        else if (open) e = cho && ne.lane >= 1 ? "forte" : "voc";
         else if (blink) e = "happy";
       }
       return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane, alto: ne.lane === 3 && (open || held) };
