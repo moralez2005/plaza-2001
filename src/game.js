@@ -836,8 +836,8 @@ const STREET = (() => {
       const k = lookKey();
       if (phoneCache[k]) return phoneCache[k];
       const hs = look.hairStyle, big = hs === "afro";
-      const pz = big ? 0.27 : look.beanie ? 0.178 : hs === "spiky" ? 0.168 : hs === "taper" ? 0.172 : 0.166;
-      const r = big ? 0.33 : look.beanie ? 0.24 : hs === "spiky" ? 0.27 : hs === "taper" ? 0.31 : 0.21;
+      const pz = big ? 0.27 : hs === "afroLow" ? 0.19 : look.beanie ? 0.178 : hs === "spiky" ? 0.168 : hs === "taper" ? 0.172 : 0.166;
+      const r = big ? 0.33 : hs === "afroLow" ? 0.31 : look.beanie ? 0.24 : hs === "spiky" ? 0.27 : hs === "taper" ? 0.31 : 0.21;
       return (phoneCache[k] = Rn.upload(INSIDE.phoneMesh(r, pz, 0.2)));
     }
     const hookG = Rn.upload(INSIDE.phoneMesh(0.16, 0.13, 0.0));

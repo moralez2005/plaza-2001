@@ -26,7 +26,7 @@ const CHARS = (() => {
     kf: {
       cam: { body: 0xc9ced8, trim: 0xe8242c, lens: 0x2a2d38 },
       name: "K.F.", face: "kf", skin: 0xc68e62, hair: 0x2b170c, top: 0xff6a1a, top2: 0xd8460a, pants: 0x4f86d6, shoe: 0xe02a2a, shoeToe: 0xffffff, shoe2: 0xe02a2a, sole: 0xf4f1ea, tee: "loose", flare: 1.3,
-      deck: 0x3fd0ff, deckShape: "shark", hairStyle: "afro", sleeve: "short", belt: true, print: "nerd", wristband: 0xe8262b,
+      deck: 0x3fd0ff, deckShape: "shark", hairStyle: "afroLow", fadePaint: true, sleeve: "short", belt: true, print: "nerd", wristband: 0xe8262b,
       len: { thigh: 0.49, shin: 0.49, torso: 0.5, up: 0.31, fore: 0.29 }, headScale: 0.9, shoulder: 1.14, pantsR: 1.0, pyAdd: 0.06,
       headProf: "mature", stance: "regular", shades: true, ride: { lean: 0.2, twist: 0.32, hy: -1.05, hp: 0.02 }, idle: "peace",
     },
@@ -1309,6 +1309,19 @@ const CHARS = (() => {
         const rp = (a) => [0.156 + Math.cos(a) * 0.011, 0.151 + Math.sin(a) * 0.011, 0];
         for (let i = 0; i < 7; i++) t.tube(rp(Math.PI * (0.05 + i * 0.13) - Math.PI), rp(Math.PI * (0.05 + (i + 1) * 0.13) - Math.PI), 0.0035, 0.0035, 4, c(0xeef1f7), 2, { cap: false });
       }
+      if (look.fadePaint) {
+        // degradê pintado na própria cabeça (segue exatamente os polígonos do crânio, nada fica pra fora):
+        // escurece trás e lados da cor do cabelo (embaixo dos cachos) até a pele original na nuca, em curva de U
+        const hc = c(look.hair), mul = [0, 1, 2].map((i) => Math.min(1, hc[i] / Math.max(0.02, skin[i])));
+        const lineY = (p) => { const a = Math.atan2(p[2], p[0]), f = Math.cos(a); return f >= 0.1 ? 9 : 0.06 + 0.17 * Math.pow(Math.max(0, 1 + f - 0.1), 0.75); };
+        for (let i = 0; i < t.v.length; i += 12) {
+          if (t.v[i + 9] !== 4) continue;
+          const p = [t.v[i], t.v[i + 1], t.v[i + 2]], y0 = lineY(p);
+          if (y0 > 1) continue;
+          const w = Math.max(0, Math.min(1, (p[1] - y0) / 0.21)), k = Math.pow(w, 1.25) * 0.96;
+          for (let j = 0; j < 3; j++) t.v[i + 6 + j] = 1 + (mul[j] - 1) * k;
+        }
+      }
       for (const z of [-1, 1]) t.ball([-0.005, 0.2, z * 0.138], 0.032, V.mul(skin, 0.95), 0, 5, 3, { sz: 0.55 });
       hairAndGear(t, look);
     }, look.headScale || 1);
@@ -1363,6 +1376,25 @@ const CHARS = (() => {
         shard(t, V.sub(o, V.mul(out, 0.02)), mid, 0.034, 0.026, hairL);
         shard(t, mid, V.add(mid, V.add(V.mul(out, 0.03), [0, -0.03, -sgn * 0.03])), 0.026, 0.02, hair);
       }
+    } else if (L.hairStyle === "afroLow") {
+      // black power baixo (K.F.): volume redondo de cachos colado na cabeça, começando acima das orelhas;
+      // embaixo dele não tem peça nenhuma — o degradê é pintado na própria cabeça (fadePaint, na montagem da cabeça)
+      const PR = P(1.0);
+      const headPt = (a, y, off) => {
+        let k = 0; while (k < PR.length - 2 && PR[k + 1][0] < y) k++;
+        const A = PR[k], B = PR[k + 1], u = Math.max(0, Math.min(1, (y - A[0]) / (B[0] - A[0] || 1)));
+        const rx = A[1] + (B[1] - A[1]) * u, rz = A[2] + (B[2] - A[2]) * u, cx = A[3] + (B[3] - A[3]) * u;
+        const n = V.norm([Math.cos(a) / rx, (y - 0.25) * 2.2, Math.sin(a) / rz]);
+        return V.add([cx + Math.cos(a) * rx, y, Math.sin(a) * rz], V.mul(n, off));
+      };
+      cap({ prof: P(1.006), back: 0.27, bang: 0.3, pow: 3 });
+      for (let ring = 0; ring < 5; ring++) {
+        const y = 0.29 + ring * 0.032, n = Math.round(22 - ring * 3), off = 0.018 + ring * 0.01;
+        for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + ring * 0.37; if (Math.cos(a) > 0.55 && ring < 2) continue; lump(headPt(a, Math.min(y, 0.41), off), 0.05 + R() * 0.012, 1.05, 0.85, 1.05, (i + ring) % 4 === 1 ? hairL : hair); }
+      }
+      lump([-0.02, 0.45, 0], 0.09, 1.25, 0.6, 1.2, hair);
+      // franja de cachinhos na frente, sem descer na testa
+      for (let i = 0; i < 6; i++) { const a = -0.55 + i * 0.22; lump(headPt(a, 0.33, 0.045), 0.04, 1, 0.9, 1, i % 2 ? hairL : hair); }
     } else if (L.hairStyle === "taper") {
       // cacheado com taper: laterais e nuca baixinhas (degradê pra pele), volume de cachos em cima
       // e uma franja de cachos caindo na testa
@@ -1578,10 +1610,10 @@ const CHARS = (() => {
         t.ball([0.03, 0.19, z], 0.028, c(0xf4f4f4), FLAT, 6, 4);
       }
     } else if (L.walkman) {
-      const big = L.hairStyle === "afro";
-      const PZ = big ? 0.27 : 0.158, AY = big ? 0.3 : 0.27, AR = big ? 0.33 : 0.17, AZ = big ? 0.275 : 0.155;
+      const big = L.hairStyle === "afro", mid = L.hairStyle === "afroLow";
+      const PZ = big ? 0.27 : mid ? 0.2 : 0.158, AY = big ? 0.3 : mid ? 0.26 : 0.27, AR = big ? 0.33 : mid ? 0.3 : 0.17, AZ = big ? 0.275 : mid ? 0.25 : 0.155;
       for (const s of [-1, 1]) {
-        t.ball([0.01, 0.2, s * PZ], big ? 0.058 : 0.042, c(L.phones), FLAT, 8, 4, { sz: 0.5 });
+        t.ball([0.01, 0.2, s * PZ], big ? 0.058 : mid ? 0.05 : 0.042, c(L.phones), FLAT, 8, 4, { sz: 0.5 });
         t.tube([0.01, 0.2, s * (PZ - 0.02)], [0.01, 0.2, s * (PZ - 0.05)], 0.026, 0.026, 6, c(0xd5dbe8), 1);
         t.box(-0.006, 0.2, s * (PZ - 0.004) - 0.005, 0.006, AY + 0.01, s * (PZ - 0.004) + 0.005, c(0xd5dbe8), { m: 1 });
       }
