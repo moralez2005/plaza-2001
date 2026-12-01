@@ -943,6 +943,7 @@ const CHARS = (() => {
     leg: [[1, 0], [0.5, 0.95], [-0.45, 1], [-1, 0.3], [-1, -0.3], [-0.45, -1], [0.5, -0.95]],
     limb: [[1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0], [-0.5, -0.87], [0.5, -0.87]],
   };
+  const SMOOTH = 1; // seções do corpo com o dobro de lados (mais redondinho, sem perder as facetas)
   const FLAT = 0.25; // material de facetas chapadas (roupa, cabelo, calçado)
   // extrusão de um perfil lateral (x,y) com largura variável em z — calçados e patins
   function extrude(t, prof, wfn, col, mat = FLAT) {
@@ -979,11 +980,17 @@ const CHARS = (() => {
     // seção desenhada em volta de um osso (twist gira a seção pra gerar facetas diagonais)
     const sec = (bone, y, S, rx, rz, w, o = {}) => {
       const Fm = F[bone], tw = o.twist || 0, ct = Math.cos(tw), st = Math.sin(tw);
-      const pts = S.map(([x, z], i) => {
-        const k = o.f ? o.f(i) : 1;
-        const xx = x * ct - z * st, zz = x * st + z * ct;
-        return M.pt(Fm, [(o.ox || 0) + xx * rx * k, y, (o.oz || 0) + zz * rz * k]);
-      });
+      // perfil 2D da seção; com SMOOTH cada lado ganha um ponto no meio empurrado pra fora (mais redondo, ainda facetado)
+      const loc = S.map(([x, z], i) => { const k = o.f ? o.f(i) : 1, xx = x * ct - z * st, zz = x * st + z * ct; return [xx * rx * k, zz * rz * k]; });
+      let L2 = loc;
+      if (SMOOTH) {
+        L2 = [];
+        for (let i = 0; i < loc.length; i++) {
+          const p = loc[i], q = loc[(i + 1) % loc.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, rm = Math.hypot(mx, mz) || 1e-6, ra = (Math.hypot(p[0], p[1]) + Math.hypot(q[0], q[1])) / 2, s = 1 + (ra / rm - 1) * 0.7;
+          L2.push(p, [mx * s, mz * s]);
+        }
+      }
+      const pts = L2.map(([xx, zz]) => M.pt(Fm, [(o.ox || 0) + xx, y, (o.oz || 0) + zz]));
       return { pts, w: w || [bone, bone, 0] };
     };
     const chain = (rings, cols, capA, capB, mat = 0) => {

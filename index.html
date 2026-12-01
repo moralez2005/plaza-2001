@@ -624,8 +624,13 @@ void main(){vec4 a=IVP*vec4(uv,1.,1.);vec3 d=normalize(a.xyz/a.w-EYE);float y=d.
  gl_FragColor=vec4(c,1.);}`;
   const BLITVS = `attribute vec2 Q;varying vec2 uv;void main(){uv=Q*.5+.5;gl_Position=vec4(Q,0.,1.);}`;
   const BLITFS = `precision mediump float;varying vec2 uv;uniform sampler2D T;
-uniform float AL;
-void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);
+uniform float AL;uniform vec2 TX;
+float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;
+ vec3 n=texture2D(T,uv+vec2(0.,TX.y)).rgb,s=texture2D(T,uv-vec2(0.,TX.y)).rgb,e=texture2D(T,uv+vec2(TX.x,0.)).rgb,w=texture2D(T,uv-vec2(TX.x,0.)).rgb;
+ float lc=lu(c),ln=lu(n),ls=lu(s),le=lu(e),lw=lu(w),mn=min(lc,min(min(ln,ls),min(le,lw))),mx=max(lc,max(max(ln,ls),max(le,lw))),ct=mx-mn;
+ if(ct>max(.06,mx*.12)){vec2 dir=normalize(vec2(-(ln-ls),(le-lw))+1e-5)*TX*.75;
+  vec3 a=.5*(texture2D(T,uv+dir).rgb+texture2D(T,uv-dir).rgb);c=mix(c,a,clamp(ct*1.6,0.,.62));}float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);
  vec2 q=uv-.5;if(AL<.5)c*=1.-.22*pow(length(q)*1.35,2.6);gl_FragColor=vec4(c,AL>.5?t.a:1.);}`;
 
   function Renderer(canvas, opt = {}) {
@@ -788,7 +793,8 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       gl.uniformMatrix4fv(po.u.V, false, VW);
       gl.uniformMatrix4fv(po.u.PR, false, PR);
       gl.uniform2f(po.u.RES, lw, lh);
-      gl.uniform1f(po.u.W, sc.ink_w || 1.25);
+      const inkK = Math.pow(lh / 400, 0.9);
+      gl.uniform1f(po.u.W, (sc.ink_w || 1.25) * inkK);
       gl.uniform3fv(po.u.INK, sc.ink);
       gl.uniform3fv(po.u.EYE, cam.eye);
       gl.uniform3fv(po.u.FOG, sc.fog);
@@ -796,7 +802,7 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       for (const o of objs) {
         if (!o.g.outline) continue;
         bindMesh(po, o.g);
-        gl.uniform1f(po.u.W, (sc.ink_w || 1.25) * (o.inkw || 1));
+        gl.uniform1f(po.u.W, (sc.ink_w || 1.25) * (o.inkw || 1) * inkK);
         gl.uniformMatrix4fv(po.u.MO, false, o.mo || ID);
         gl.uniform1f(po.u.SK, o.bones ? 1 : 0);
         if (o.bones) gl.uniformMatrix4fv(po.u["BN[0]"], false, o.bones);
@@ -864,6 +870,7 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(pb.u.T, 0);
       gl.uniform1f(pb.u.AL, TR ? 1 : 0);
+      if (pb.u.TX) gl.uniform2f(pb.u.TX, 1 / lw, 1 / lh);
       if (TR) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(pb.at.Q);
@@ -2488,6 +2495,7 @@ const CHARS = (() => {
     leg: [[1, 0], [0.5, 0.95], [-0.45, 1], [-1, 0.3], [-1, -0.3], [-0.45, -1], [0.5, -0.95]],
     limb: [[1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0], [-0.5, -0.87], [0.5, -0.87]],
   };
+  const SMOOTH = 1; // seções do corpo com o dobro de lados (mais redondinho, sem perder as facetas)
   const FLAT = 0.25; // material de facetas chapadas (roupa, cabelo, calçado)
   // extrusão de um perfil lateral (x,y) com largura variável em z — calçados e patins
   function extrude(t, prof, wfn, col, mat = FLAT) {
@@ -2524,11 +2532,17 @@ const CHARS = (() => {
     // seção desenhada em volta de um osso (twist gira a seção pra gerar facetas diagonais)
     const sec = (bone, y, S, rx, rz, w, o = {}) => {
       const Fm = F[bone], tw = o.twist || 0, ct = Math.cos(tw), st = Math.sin(tw);
-      const pts = S.map(([x, z], i) => {
-        const k = o.f ? o.f(i) : 1;
-        const xx = x * ct - z * st, zz = x * st + z * ct;
-        return M.pt(Fm, [(o.ox || 0) + xx * rx * k, y, (o.oz || 0) + zz * rz * k]);
-      });
+      // perfil 2D da seção; com SMOOTH cada lado ganha um ponto no meio empurrado pra fora (mais redondo, ainda facetado)
+      const loc = S.map(([x, z], i) => { const k = o.f ? o.f(i) : 1, xx = x * ct - z * st, zz = x * st + z * ct; return [xx * rx * k, zz * rz * k]; });
+      let L2 = loc;
+      if (SMOOTH) {
+        L2 = [];
+        for (let i = 0; i < loc.length; i++) {
+          const p = loc[i], q = loc[(i + 1) % loc.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, rm = Math.hypot(mx, mz) || 1e-6, ra = (Math.hypot(p[0], p[1]) + Math.hypot(q[0], q[1])) / 2, s = 1 + (ra / rm - 1) * 0.7;
+          L2.push(p, [mx * s, mz * s]);
+        }
+      }
+      const pts = L2.map(([xx, zz]) => M.pt(Fm, [(o.ox || 0) + xx, y, (o.oz || 0) + zz]));
       return { pts, w: w || [bone, bone, 0] };
     };
     const chain = (rings, cols, capA, capB, mat = 0) => {
@@ -12421,7 +12435,12 @@ const STREET = (() => {
 
     // ---------- laço ----------
     let tPrev = performance.now(), acc = 0, frames = 0, slow = 0, lowIdx = 0;
-    const LOWS = [opt.lowH || 400, 320, 260];
+    // resolução interna proporcional ao tamanho da tela (tela grande = mais linhas), com degraus pra baixo se pesar
+    // e de volta pra cima se sobrar fôlego. window.__lowH (testes) trava num valor fixo
+    const QF = [0.9, 0.74, 0.6, 0.46], qH = (f) => Math.round(Math.max(360, Math.min(1100, canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2) * f)));
+    const LOWS = window.__lowH ? [window.__lowH, 320, 260] : new Proxy([], { get: (t, k) => (k === "length" ? QF.length : qH(QF[k])) });
+    let fastN = 0;
+    Rn.size(LOWS[0]);
     function frame(now) {
       requestAnimationFrame(frame);
       const rawDt = (now - tPrev) / 1000;
@@ -12479,7 +12498,9 @@ const STREET = (() => {
       frames++;
       if (acc > 2) {
         const avg = acc / frames;
-        if (avg > 0.03 && lowIdx < LOWS.length - 1 && !window.__lowLock) { lowIdx++; Rn.size(LOWS[lowIdx]); }
+        if (avg > 0.03 && lowIdx < LOWS.length - 1 && !window.__lowLock) { lowIdx++; fastN = 0; Rn.size(LOWS[lowIdx]); }
+        else if (avg < 0.0185 && lowIdx > 0 && !window.__lowLock) { if (++fastN >= 3) { lowIdx--; fastN = 0; Rn.size(LOWS[lowIdx]); } }
+        else fastN = 0;
         acc = 0;
         frames = 0;
       }
@@ -12667,7 +12688,7 @@ const STREET = (() => {
       };
     }
     requestAnimationFrame(frame);
-    addEventListener("resize", () => Rn.size());
+    addEventListener("resize", () => Rn.size(LOWS[lowIdx]));
 
     // cada um começa onde é a primeira missão da sua história
     const SPAWN = { kf: [0, 14, Math.PI], julie: [15.5, 39.4, Math.PI], manu: [76, -48.5, Math.PI], gabi: [-1, 124.5, 0], kaua: [64, 213.5, 0], kauane: [0, -176, Math.PI] };

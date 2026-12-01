@@ -4587,7 +4587,12 @@ const STREET = (() => {
 
     // ---------- laço ----------
     let tPrev = performance.now(), acc = 0, frames = 0, slow = 0, lowIdx = 0;
-    const LOWS = [opt.lowH || 400, 320, 260];
+    // resolução interna proporcional ao tamanho da tela (tela grande = mais linhas), com degraus pra baixo se pesar
+    // e de volta pra cima se sobrar fôlego. window.__lowH (testes) trava num valor fixo
+    const QF = [0.9, 0.74, 0.6, 0.46], qH = (f) => Math.round(Math.max(360, Math.min(1100, canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2) * f)));
+    const LOWS = window.__lowH ? [window.__lowH, 320, 260] : new Proxy([], { get: (t, k) => (k === "length" ? QF.length : qH(QF[k])) });
+    let fastN = 0;
+    Rn.size(LOWS[0]);
     function frame(now) {
       requestAnimationFrame(frame);
       const rawDt = (now - tPrev) / 1000;
@@ -4645,7 +4650,9 @@ const STREET = (() => {
       frames++;
       if (acc > 2) {
         const avg = acc / frames;
-        if (avg > 0.03 && lowIdx < LOWS.length - 1 && !window.__lowLock) { lowIdx++; Rn.size(LOWS[lowIdx]); }
+        if (avg > 0.03 && lowIdx < LOWS.length - 1 && !window.__lowLock) { lowIdx++; fastN = 0; Rn.size(LOWS[lowIdx]); }
+        else if (avg < 0.0185 && lowIdx > 0 && !window.__lowLock) { if (++fastN >= 3) { lowIdx--; fastN = 0; Rn.size(LOWS[lowIdx]); } }
+        else fastN = 0;
         acc = 0;
         frames = 0;
       }
@@ -4833,7 +4840,7 @@ const STREET = (() => {
       };
     }
     requestAnimationFrame(frame);
-    addEventListener("resize", () => Rn.size());
+    addEventListener("resize", () => Rn.size(LOWS[lowIdx]));
 
     // cada um começa onde é a primeira missão da sua história
     const SPAWN = { kf: [0, 14, Math.PI], julie: [15.5, 39.4, Math.PI], manu: [76, -48.5, Math.PI], gabi: [-1, 124.5, 0], kaua: [64, 213.5, 0], kauane: [0, -176, Math.PI] };

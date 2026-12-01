@@ -252,8 +252,13 @@ void main(){vec4 a=IVP*vec4(uv,1.,1.);vec3 d=normalize(a.xyz/a.w-EYE);float y=d.
  gl_FragColor=vec4(c,1.);}`;
   const BLITVS = `attribute vec2 Q;varying vec2 uv;void main(){uv=Q*.5+.5;gl_Position=vec4(Q,0.,1.);}`;
   const BLITFS = `precision mediump float;varying vec2 uv;uniform sampler2D T;
-uniform float AL;
-void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);
+uniform float AL;uniform vec2 TX;
+float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;
+ vec3 n=texture2D(T,uv+vec2(0.,TX.y)).rgb,s=texture2D(T,uv-vec2(0.,TX.y)).rgb,e=texture2D(T,uv+vec2(TX.x,0.)).rgb,w=texture2D(T,uv-vec2(TX.x,0.)).rgb;
+ float lc=lu(c),ln=lu(n),ls=lu(s),le=lu(e),lw=lu(w),mn=min(lc,min(min(ln,ls),min(le,lw))),mx=max(lc,max(max(ln,ls),max(le,lw))),ct=mx-mn;
+ if(ct>max(.06,mx*.12)){vec2 dir=normalize(vec2(-(ln-ls),(le-lw))+1e-5)*TX*.75;
+  vec3 a=.5*(texture2D(T,uv+dir).rgb+texture2D(T,uv-dir).rgb);c=mix(c,a,clamp(ct*1.6,0.,.62));}float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);
  vec2 q=uv-.5;if(AL<.5)c*=1.-.22*pow(length(q)*1.35,2.6);gl_FragColor=vec4(c,AL>.5?t.a:1.);}`;
 
   function Renderer(canvas, opt = {}) {
@@ -416,7 +421,8 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       gl.uniformMatrix4fv(po.u.V, false, VW);
       gl.uniformMatrix4fv(po.u.PR, false, PR);
       gl.uniform2f(po.u.RES, lw, lh);
-      gl.uniform1f(po.u.W, sc.ink_w || 1.25);
+      const inkK = Math.pow(lh / 400, 0.9);
+      gl.uniform1f(po.u.W, (sc.ink_w || 1.25) * inkK);
       gl.uniform3fv(po.u.INK, sc.ink);
       gl.uniform3fv(po.u.EYE, cam.eye);
       gl.uniform3fv(po.u.FOG, sc.fog);
@@ -424,7 +430,7 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       for (const o of objs) {
         if (!o.g.outline) continue;
         bindMesh(po, o.g);
-        gl.uniform1f(po.u.W, (sc.ink_w || 1.25) * (o.inkw || 1));
+        gl.uniform1f(po.u.W, (sc.ink_w || 1.25) * (o.inkw || 1) * inkK);
         gl.uniformMatrix4fv(po.u.MO, false, o.mo || ID);
         gl.uniform1f(po.u.SK, o.bones ? 1 : 0);
         if (o.bones) gl.uniformMatrix4fv(po.u["BN[0]"], false, o.bones);
@@ -492,6 +498,7 @@ void main(){vec4 t=texture2D(T,uv);vec3 c=t.rgb;float l=dot(c,vec3(.299,.587,.11
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(pb.u.T, 0);
       gl.uniform1f(pb.u.AL, TR ? 1 : 0);
+      if (pb.u.TX) gl.uniform2f(pb.u.TX, 1 / lw, 1 / lh);
       if (TR) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
       gl.enableVertexAttribArray(pb.at.Q);
