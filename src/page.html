@@ -518,7 +518,7 @@ function bandMenu(){const S=RADIO.raizes();GH.st='menu';if(!RZP.unlock){GH.m=0;G
   $('bMem').innerHTML=MEMB.map(([k,n,i],j)=>`<b class="${j===GH.m?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-m="${j}">${n}<small>${i}</small></b>`).join('');
   $('bSongs').innerHTML=S.map((s,j)=>{const b=RZP.best[s.id+':'+MEMB[GH.m][0]];return `<li class="${j===GH.s?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-s="${j}"><span>${s.t}<br><small>${s.a}</small></span><em>${b?'★'.repeat(b.st)+' '+b.pct+'%':''}</em></li>`}).join('');
   $('bSub').textContent=RZP.unlock?'Garagem do Betão · escolha quem toca e a música':'Primeiro ensaio: o K.F. no baixo, começando com Céu Azul';
-  const r=GH.res,R2=$('bRes');R2.classList.toggle('on',!!r);if(r)R2.innerHTML=r.fail?`Desafinou em ${r.t}! <small>Enter tenta de novo · ↑ ↓ escolhe outra</small>`:`${r.t}: ${'★'.repeat(r.st)} ${r.pct}% · maior combo ${r.c}<small>Enter toca de novo · ↑ ↓ escolhe outra música · ← → troca de integrante</small>`;
+  const r=GH.res,R2=$('bRes');R2.classList.toggle('on',!!r);if(r)R2.innerHTML=r.fail?`Desafinou em ${r.t}! <small>Enter tenta de novo · ↑ ↓ escolhe outra</small>`:`${r.t}: ${'★'.repeat(r.st)} ${r.pct}% · maior combo ${r.c}${r.f?` · desafinou ${r.f}x`:''}<small>Enter toca de novo · ↑ ↓ escolhe outra música · ← → troca de integrante</small>`;
   $('bandO').classList.add('on')}
 function bandLeave(){$('bandO').classList.remove('on');GH.st='';GH.res=null;ui.inside('leave')}
 $('bOut').addEventListener('click',bandLeave);
@@ -530,7 +530,7 @@ $('bMem').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b
 $('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||(!RZP.unlock&&+b.dataset.s))return;if(GH.s===+b.dataset.s)bandStart();else{GH.s=+b.dataset.s;bandMenu()}});
 function ghMsg(s,ms){$('ghMsg').textContent=s;GH.msgT=ms?performance.now()+ms:0}
 function bandStart(){const S=RADIO.raizes(),song=S[GH.s],mem=MEMB[GH.m][0];$('bandO').classList.remove('on');
-  Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,fx:[],first:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
+  Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,falls:0,fx:[],first:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
   const sy=RZP.sync[song.id];let per=song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;if(sy&&sy.auto){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=per;GH.ph=0}GH.cal=sy&&sy.auto?6:0;
   RADIO.playTrack({a:song.a,t:song.t,id:song.id,s:0,once:1,onEnd:()=>{if(GH.st==='play'||GH.st==='sync')bandFinish()},onFail:()=>{if(GH.st)bandFail('Esse vídeo não abriu agora. Tenta outra música!')}});
   RADIO.setVol(null);$('gh').classList.add('on');$('ghSong').classList.add('on');$('ghSong').innerHTML=`♪ ${song.t}<small>${song.a} · ${MEMB[GH.m][1]} (${MEMB[GH.m][2]})</small>`;
@@ -546,7 +546,9 @@ function makeChart(song,mem,per,ph,st,en,easy){let h=0;for(const c of song.id+me
     if(mem==='kf'){if(b===0)add(tb,r);else if(b===2&&(!easy||bar%2))add(tb,(r+2)%4);if(!easy&&!brk&&b===1&&R()<.45)add(tb+per/2,(r+1)%4);if(!easy&&b===3&&R()<.3)add(tb,(r+3)%4)}
     else if(mem==='diogo'){if(brk){if(b===0)add(tb,r);continue}if(reg){add(tb+per/2,b%2?2:1);if(b===0&&bar%2===0)add(tb,0)}else{add(tb,(r+b)%4);if(R()<.3&&b%2)add(tb+per/2,(r+b+1)%4)}}
     else if(mem==='betao'){if(b===0||b===2)add(tb,(r+(b?1:0))%4);else if(!brk&&R()<.55)add(tb,(r+b)%4);if(!brk&&b===3&&R()<.25)add(tb+per/2,(r+2)%4)}
-    else if(mem==='gabi'){const sing=((bar%4)+4)%4<2&&!brk;if(!sing){if(b===0&&((bar%4)+4)%4===3)add(tb,mel);continue}
+    else if(mem==='betaoV'){const b4=((bar%4)+4)%4,cho=((phr%4)+4)%4===2,sing=(b4>=2||cho)&&!brk;if(!sing)continue;
+      if(b===0||b===2||R()<.55)add(tb,(r+b)%4);if(R()<.35)add(tb+per/2,(r+b+1)%4)}
+    else if(mem==='gabi'){const cho=((phr%4)+4)%4===2,sing=(((bar%4)+4)%4<2||cho)&&!brk;if(!sing){if(b===0&&((bar%4)+4)%4===3)add(tb,mel);continue}
       if(b===0||R()<.5){mel=Math.max(0,Math.min(3,mel+(R()<.5?-1:1)));add(tb,mel)}if(R()<.2)add(tb+per/2,Math.max(0,Math.min(3,mel+(R()<.5?-1:1))))}
     else if(mem==='cabeca'){if(reg){if(b===2){add(tb,0);add(tb,1)}}else{if(b===0||b===2)add(tb,0);if(b===1||b===3)add(tb,1)}if(!brk&&R()<.5)add(tb+per/2,2);if(b===0&&((bar%4)+4)%4===0)add(tb,3)}}
   out.sort((a,b)=>a.t-b.t);const keep=[],last=[-9,-9,-9,-9];for(const n of out){if(n.t-last[n.l]<per*.45)continue;last[n.l]=n.t;keep.push(n)}return keep}
@@ -557,7 +559,7 @@ function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marc
   while(60/per>135)per*=2;while(60/per<62)per/=2;
   let sx=0,sy=0;for(const x of T){const a=(x/per)*Math.PI*2;sx+=Math.cos(a);sy+=Math.sin(a)}let ph=(Math.atan2(sy,sx)/(Math.PI*2))*per;if(ph<0)ph+=per;
   GH.per=per;GH.ph=ph;RZP.sync[GH.song.id]={per,ph};saveRZP();ghBegin()}
-function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;{const all={};for(const m of ['kf','diogo','betao','cabeca'])all[m]=m===GH.mem?GH.notes:makeChart(GH.song,m,GH.per,GH.ph,st,en,0);game.bandCmd('charts',{all})}GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
+function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;{const all={};for(const m of ['kf','diogo','betao','cabeca','gabi','betaoV'])all[m]=m===GH.mem?GH.notes:makeChart(GH.song,m,GH.per,GH.ph,st,en,0);game.bandCmd('charts',{all})}GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
   ghMsg(GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':GH.cal<6?'Bora! As primeiras notas acertam o tempo':'Bora!',GH.first?5000:2200);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
 function ghShift(d){if(!d)return;const t=GH.t;GH.ph+=d;GH.end+=d;for(const n of GH.notes)if(!n.done&&n.t>t-.05)n.t+=d}
 function ghWin(){return GH.cal<6?.3:.16}
@@ -565,10 +567,10 @@ function ghPress(l){if(GH.st!=='play')return;const t=GH.t,W=ghWin();let best=nul
   if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14)ghShift(err*.12);if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
   else{GH.combo=0;GH.meter-=.015;GH.fx.push({l,t:performance.now(),bad:1});ghCheckFail()}}
 function ghMiss(){GH.combo=0;GH.meter-=GH.cal<6?.02:GH.first?.04:.055;game.bandCmd('miss');ghCheckFail()}
-function ghCheckFail(){if(GH.meter<=0&&GH.st==='play')bandFail()}
+function ghCheckFail(){if(GH.meter<=0&&GH.st==='play'){GH.meter=.3;GH.falls++;ghMsg(GH.falls>2?'Desafinou de novo... segura o tempo, a banda não para!':'Desafinou! Respira e volta pro tempo, a banda segue',2600);game.bandCmd('miss',{big:1})}}
 function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.max(1,GH.tot),pct=Math.round((GH.hit/tot)*100),stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=55?2:1,first=GH.first,song=GH.song,mem=GH.mem;
   const key=song.id+':'+mem,b=RZP.best[key];if(!b||pct>b.pct)RZP.best[key]={st:stars,pct};if(first)RZP.unlock=1;saveRZP();
-  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem});GH.res={t:song.t,st:stars,pct,c:GH.maxc};bandReopen()}
+  bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem});GH.res={t:song.t,st:stars,pct,c:GH.maxc,f:GH.falls};bandReopen()}
 function bandReopen(){clearTimeout(GH.reT);GH.reT=setTimeout(()=>{if(game.inside==='garagem'&&!GH.st&&!paused)bandMenu()},first0()?7000:4200)}
 function first0(){return GH.first}
 function bandFail(msg){const t=GH.song&&GH.song.t;bandStop();toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1});GH.res={t,fail:1};bandReopen()}

@@ -18,7 +18,7 @@ const CHARS = (() => {
   FACE.lucas = [0, 2048];
   FACE.mila = [512, 2048];
   FACE.diogo = [1024, 2048]; FACE.breno = [1280, 2048]; FACE.cabeca = [1536, 2048]; FACE.analivia = [1792, 2048];
-  FACE.betao = [512, 3200];
+  FACE.betao = [1792, 3200];
   for (let i = 0; i < 28; i++) FACE["fx" + i] = [(i % 16) * 128, 2304 + Math.floor(i / 16) * 128, 128];
   const SPR = { cloud: R(1920, 256, 128, 128), dollar: R(1920, 384, 128, 128), checker: R(1024, 960, 64, 64), cat: R(1088, 960, 64, 64), nerd: R(512, 1920, 128, 128), shark: R(1536, 256, 128, 384), lion: R(1664, 256, 128, 384), crown: R(1792, 256, 128, 384), eq: R(256, 2048, 256, 128), reggae: R(768, 2048, 128, 128), num: R(896, 2048, 128, 128), hib: R(768, 2176, 128, 128), star: R(896, 2176, 128, 128) };
 
@@ -586,9 +586,9 @@ const CHARS = (() => {
   }
   // ---------- expressões: cópias do rosto com olhos e boca trocados (o shader troca na hora) ----------
   // happy: olhos fechados rindo; goofy: sorriso bobo; nervous: olho arregalado, boca tremida e gotinha de suor;
-  // smile: olhar suave e sorriso; surprise: boca em "o"; sing: olhos fechados e boca aberta (curtindo a música)
-  const EXPR_LIST = { kf: ["goofy", "happy"], julie: ["happy", "smile"], kaua: ["nervous", "happy"], mila: ["smile", "happy"], gabi: ["happy", "surprise"], kauane: ["happy", "surprise"],
-    diogo: ["happy"], cabeca: ["happy"], breno: ["happy"], analivia: ["happy"], lucas: ["happy"], betao: ["happy"] };
+  // smile: olhar suave e sorriso; surprise: boca em "o"; sing: olhos fechados e boca aberta (curtindo a música); voc: cantando de olho aberto
+  const EXPR_LIST = { kf: ["goofy", "happy"], julie: ["happy", "smile"], kaua: ["nervous", "happy"], mila: ["smile", "happy"], gabi: ["happy", "surprise", "voc", "sing"], kauane: ["happy", "surprise"],
+    diogo: ["happy"], cabeca: ["happy"], breno: ["happy"], analivia: ["happy"], lucas: ["happy"], betao: ["happy", "voc", "sing"] };
   const EXPR = {};
   {
     let k = 0;
@@ -616,6 +616,11 @@ const CHARS = (() => {
     } else if (ex0 === "sing") {
       closedDown(); mouthCover(); blushA(0.25);
       g.fillStyle = "#5a1622"; g.beginPath(); g.ellipse(X + 128, my - 2, 13, 17, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
+    } else if (ex0 === "voc") {
+      // cantando de olho aberto: boca aberta de "a"
+      mouthCover();
+      g.fillStyle = "#5a1622"; g.beginPath(); g.ellipse(X + 128, my - 1, 17, 15, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
+      g.fillStyle = "#ffffff"; g.fillRect(X + 116, my - 14, 24, 5);
     } else if (ex0 === "goofy") {
       mouthCover(); blushA(0.45);
       g.lineWidth = 7; g.beginPath(); g.moveTo(X + 94, my - 16); g.quadraticCurveTo(X + 130, my + 18, X + 164, my - 20); g.stroke();

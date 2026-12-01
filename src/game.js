@@ -2150,7 +2150,7 @@ const STREET = (() => {
         if (d.per) { FS.per = d.per; FS.ph = d.ph; }
         if (d.t != null) { FS.B = (d.t - FS.ph) / FS.per; FS.clockT = d.t; }
       } else if (ev === "hit" && FS.play) { FS.play.hits++; FS.play.streak++; FS.react = 0.5; }
-      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = -0.6; }
+      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = d && d.big ? -1 : -0.6; }
       else if (ev === "end") { FS.charts = null; FS.clockT = null; garEnd(d || {}); }
     }
     function garEnd(d) {
@@ -2185,6 +2185,16 @@ const STREET = (() => {
       FS.ci[who] = i;
       const last = i > 0 ? L[i - 1] : null, next = i < L.length ? L[i] : null;
       return { age: last ? t - last.t : 9, lane: last ? last.l : 0, next: next ? next.t - t : 9, nlane: next ? next.l : 0, chord: last ? L.slice(Math.max(0, i - 3), i).filter((n) => Math.abs(n.t - last.t) < 0.02).map((n) => n.l) : [] };
+    }
+    // voz: Gabi (feminina) e Betão (masculina) abrem a boca em cada sílaba; nota longa fecha o olho e segura
+    function voiceOf(who) {
+      if (FS.clockT == null) return null;
+      const ne = noteEv(who === "betao" ? "betaoV" : "gabi", FS.clockT);
+      if (!ne) return null;
+      const per = FS.per || 0.5, gap = ne.age + ne.next, inP = ne.age < per * 2.2 || ne.next < per * 0.6;
+      const open = ne.age < Math.min(0.24, gap * 0.62), held = ne.next > per * 1.4 && ne.age < per * 1.3;
+      const e = !inP ? null : held && ne.age > 0.14 ? "sing" : open ? "voc" : null;
+      return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane };
     }
     function bandMove(who, B, on, hype) {
       const o = { dip: 0, lean: 0, hp: 0, twist: 0, roll: 0, step: 0, jump: 0 };
@@ -2228,8 +2238,15 @@ const STREET = (() => {
         FS.drum = { rt, lt };
         return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04 + MV.hp * 0.6, hy: sway, hF: [R[0], R[1] + 0.8, R[2]], hB: [L[0], L[1] + 0.8, L[2]], eF: [-0.2, -1, 0.9], eB: [-0.2, -1, -0.9], fxF: 0.34, fxB: 0.32, lf: kick });
       }
-      if (who === "gabi") return POSE({ py: 0.94 - bob, dip: MV.dip, roll: MV.roll, twist: sway * 0.6 + MV.twist, hy: sway * 0.4, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5, lean: 0.04 + MV.lean * 0.5, fxF: MV.step, fxB: -MV.step, hF: [0.25, 1.63, 0.03], eF: [-0.3, -1, 0.7],
-        hB: on ? [0.16 + Math.sin(ph / 2) * 0.06, 1.0 + Math.abs(Math.sin(ph)) * 0.08, -0.3] : [0.02, 0.95, -0.27] });
+      if (who === "gabi") {
+        // cantando: chega no microfone, cabeça sobe na sílaba; nota longa abre a mão livre pro alto; fora da vez dela, curte afastada
+        const v = on ? voiceOf("gabi") : null, sg = v && v.inP ? 1 : 0, a = v ? v.amt : 0, hd = v && v.held ? 1 : 0;
+        FS.gv = (FS.gv || 0) + (sg - (FS.gv || 0)) * 0.12; FS.gh = (FS.gh || 0) + (hd - (FS.gh || 0)) * 0.1;
+        const k = FS.gv, hk = FS.gh;
+        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6), hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06, lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
+          hF: [0.27 - (1 - k) * 0.06, 1.565 - (1 - k) * 0.04, 0.03], eF: [-0.3, -1, 0.7],
+          hB: on ? [0.16 + Math.sin(ph / 2) * 0.06 * (1 - hk) + hk * 0.12, 1.0 + Math.abs(Math.sin(ph)) * 0.08 + hk * 0.42 + k * a * 0.05, -0.3 - hk * 0.18] : [0.02, 0.95, -0.27] });
+      }
       // cordas (como nas fotos): instrumento baixo, mão esquerda por trás do braço trocando de casa a cada acorde,
       // a direita nas cordas perto dos captadores com o antebraço apoiado por cima do corpo; o K.F. olha pro braço do baixo
       const I = INST[who], Lk = CHARS.lenOf(ART.LOOKS[who] || look), PY = Lk.thigh + Lk.shin + 0.235;
@@ -2250,12 +2267,14 @@ const STREET = (() => {
       let wind = 0;
       if (on && (who === "diogo" || (who === "kf" && hype)) && ((bar % 8) + 8) % 8 === 7 && beat >= 2) wind = Math.sin(((beat - 2 + q) / 2) * Math.PI);
       const pick = instPt(who, [0.1 + wind * 0.25, (who === "betao" ? 0.02 : -0.03) + py2 + wind * 0.45, 0.03 + pluck]);
+      let bv = 0, ba = 0;
+      if (who === "betao") { const v = on ? voiceOf("betao") : null; FS.bv = (FS.bv || 0) + ((v && v.inP ? 1 : 0) - (FS.bv || 0)) * 0.12; bv = FS.bv; ba = v ? v.amt + (v.held ? 0.5 : 0) : 0; }
       const look2 = who === "kf" ? (on && beat < 2 ? 1 : 0.35) : who === "diogo" ? (on && bar % 2 ? 0.8 : 0.2) : 0;
       // as mãos seguem o instrumento mesmo com o tronco inclinando/rodando (alvo calculado com a mesma pose do tronco)
-      const tw = sway * 0.5 + MV.twist, le = 0.06 + 0.04 * look2 + MV.lean, ro = MV.roll, dp = bob + MV.dip;
+      const tw = (sway * 0.5 + MV.twist) * (1 - bv * 0.7), le = 0.06 + 0.04 * look2 + MV.lean * (1 - bv * 0.6) + bv * 0.05, ro = MV.roll * (1 - bv * 0.6), dp = bob + MV.dip * (1 - bv * 0.5);
       const Mt = M.mul(M.T(0, PY - dp, 0), M.mul(M.RY(tw), M.mul(M.RZ(-le), M.RX(ro))));
       const hb = M.pt(Mt, fret), hf = M.pt(Mt, pick);
-      return POSE({ dip: dp, roll: ro, fxF: MV.step + 0.04, fxB: -MV.step - 0.04, fzF: 0.16, fzB: -0.16, twist: tw, hy: who === "betao" && on ? -0.1 : -0.3 * look2 + sway * 0.5, hp: (who === "betao" ? 0.02 : -0.08 - 0.32 * look2) + MV.hp, lean: le,
+      return POSE({ dip: dp, roll: ro, fxF: MV.step + 0.04, fxB: -MV.step - 0.04, fzF: 0.16, fzB: -0.16, twist: tw, hy: who === "betao" && on ? -0.1 * (1 - bv) : -0.3 * look2 + sway * 0.5, hp: (who === "betao" ? 0.02 + bv * (0.06 + ba * 0.05) : -0.08 - 0.32 * look2) + MV.hp * (1 - bv), lean: le,
         hB: hb, eB: [-0.1, -1, -0.45], hF: hf, eF: [-0.65, 0.45, 0.7] });
     }
     function garSpots(R) {
@@ -2282,7 +2301,8 @@ const STREET = (() => {
         const st = INSIDE.STAGE[n.who];
         n.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
         n.y = bandMove(n.who, B, on).jump;
-        if (!n.keepExpr) n.expr = on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
+        const sv = on && (n.who === "gabi" || n.who === "betao") ? voiceOf(n.who) : null;
+        if (!n.keepExpr) n.expr = sv && sv.inP ? sv.e : on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
         setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr);
       }
       if (on) {
@@ -2291,6 +2311,8 @@ const STREET = (() => {
         IN.ov = { x: st[0], z: st[1], yaw: Math.PI / 2, pose: bandPose(FS.pk, B, t, true, hype) };
         IN.y = bandMove(FS.pk, B, true, hype).jump;
         FS.pex = FS.react > 0.2 ? "happy" : FS.react < -0.2 ? null : FS.play.streak > 8 ? "happy" : null;
+        const pv = FS.pk === "gabi" || FS.pk === "betao" ? voiceOf(FS.pk) : null;
+        if (pv && pv.inP && FS.react > -0.2) FS.pex = pv.e;
       } else { IN.ov = null; FS.pex = null; IN.y = 0; }
       setExpr(rig.objs[0], look.face, FS.pex);
       // instrumentos presos no tronco; baquetas nas mãos do Cabeça
