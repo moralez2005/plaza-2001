@@ -76,6 +76,6 @@ Na chuva de meteoros: Enter conversa, pega e senta no pano. F liga a câmera, as
 e Enter bate a foto. Com um meteoro na foto, dá pra fazer um pedido. C troca o ângulo e N passa a
 música da fita do Vavá.
 
-No ensaio da Raízes: Enter no meio da garagem abre o menu (← → integrante, ↑ ↓ música). Na primeira vez em cada
-música, aperte Espaço 8 vezes junto com a batida pra acertar o tempo. Depois é D F J K (ou as setas) quando a nota
-chegar no círculo. As teclas - e = adiantam ou atrasam as notas, e Esc para a música.
+No ensaio da Raízes: Enter no meio da garagem abre o menu (← → integrante, ↑ ↓ música). As notas começam
+sozinhas: é D F J K (ou as setas) quando a nota chegar no círculo, e as primeiras notas acertam o tempo da música.
+As teclas - e = adiantam ou atrasam as notas, e Esc para a música.

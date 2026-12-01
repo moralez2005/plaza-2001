@@ -347,7 +347,7 @@ html.embed body{padding:8px 8px 0;gap:6px;background:#1b1530;min-height:0;height
     <b>Metas</b><ul class="goals" id="goals"></ul>
   </div></div>
 </div></div>
-<div class="keys gkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / tocar</span><span><kbd>D F J K</kbd> ou <kbd>Setas</kbd> notas</span><span><kbd>Espaço</kbd> marca o tempo</span><span><kbd>- =</kbd> ajusta o sincronismo</span><span><kbd>Esc</kbd> para a música</span></div>
+<div class="keys gkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / tocar</span><span><kbd>D F J K</kbd> ou <kbd>Setas</kbd> notas</span><span><kbd>- =</kbd> ajusta o sincronismo</span><span><kbd>Esc</kbd> para a música</span></div>
 <div class="keys mkeys"><span><kbd>Setas</kbd> andar</span><span><kbd>Enter</kbd> conversar / pegar / sentar</span><span><kbd>F</kbd> câmera (setas miram, Enter bate a foto)</span><span><kbd>C</kbd> ângulo</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys fkeys"><span><kbd>Setas</kbd> andar (a escada da esquerda sobe)</span><span><kbd>Enter</kbd> conversar / pegar</span><span><kbd>Espaço</kbd> dançar / parar</span><span><kbd>J</kbd> troca o passo</span><span><kbd>K</kbd> passo especial (K.F.: break)</span><span><kbd>L</kbd> dança a dois</span><span><kbd>C</kbd> câmera</span><span><kbd>N</kbd> próxima música</span><span><kbd>Esc</kbd> pausa</span></div>
 <div class="keys">
@@ -527,7 +527,7 @@ $('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if
 function ghMsg(s,ms){$('ghMsg').textContent=s;GH.msgT=ms?performance.now()+ms:0}
 function bandStart(){const S=RADIO.raizes(),song=S[GH.s],mem=MEMB[GH.m][0];$('bandO').classList.remove('on');
   Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,fx:[],first:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
-  const sy=RZP.sync[song.id];if(sy){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=song.bpm?60/song.bpm:.6;GH.ph=0}GH.needSync=!sy;
+  const sy=RZP.sync[song.id];let per=song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;if(sy&&sy.auto){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=per;GH.ph=0}GH.cal=sy&&sy.auto?6:0;
   RADIO.playTrack({a:song.a,t:song.t,id:song.id,s:0,once:1,onEnd:()=>{if(GH.st==='play'||GH.st==='sync')bandFinish()},onFail:()=>{if(GH.st)bandFail('Esse vídeo não abriu agora. Tenta outra música!')}});
   RADIO.setVol(null);$('gh').classList.add('on');$('ghSong').classList.add('on');$('ghSong').innerHTML=`♪ ${song.t}<small>${song.a} · ${MEMB[GH.m][1]} (${MEMB[GH.m][2]})</small>`;
   ghMsg('Afinando...');game.bandCmd('start',{who:mem,song:song.id,per:GH.per,ph:GH.ph});cancelAnimationFrame(GH.raf);GH.raf=requestAnimationFrame(ghLoop)}
@@ -553,12 +553,14 @@ function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marc
   while(60/per>135)per*=2;while(60/per<62)per/=2;
   let sx=0,sy=0;for(const x of T){const a=(x/per)*Math.PI*2;sx+=Math.cos(a);sy+=Math.sin(a)}let ph=(Math.atan2(sy,sx)/(Math.PI*2))*per;if(ph<0)ph+=per;
   GH.per=per;GH.ph=ph;RZP.sync[GH.song.id]={per,ph};saveRZP();ghBegin()}
-function ghBegin(){GH.st='play';const st=GH.t+2.3,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
-  ghMsg(GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':'Bora!',GH.first?5000:1800);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
-function ghPress(l){if(GH.st!=='play')return;const t=GH.t;let best=null,bd=1;for(const n of GH.notes){if(n.t-t>.3)break;if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
-  if(best&&bd<=.16){best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
+function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
+  ghMsg(GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':GH.cal<6?'Bora! As primeiras notas acertam o tempo':'Bora!',GH.first?5000:2200);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
+function ghShift(d){if(!d)return;const t=GH.t;GH.ph+=d;GH.end+=d;for(const n of GH.notes)if(!n.done&&n.t>t-.05)n.t+=d}
+function ghWin(){return GH.cal<6?.3:.16}
+function ghPress(l){if(GH.st!=='play')return;const t=GH.t,W=ghWin();let best=null,bd=1;for(const n of GH.notes){if(n.t-t>W+.05)break;if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
+  if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14)ghShift(err*.12);if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
   else{GH.combo=0;GH.meter-=.015;GH.fx.push({l,t:performance.now(),bad:1});ghCheckFail()}}
-function ghMiss(){GH.combo=0;GH.meter-=GH.first?.04:.055;game.bandCmd('miss');ghCheckFail()}
+function ghMiss(){GH.combo=0;GH.meter-=GH.cal<6?.02:GH.first?.04:.055;game.bandCmd('miss');ghCheckFail()}
 function ghCheckFail(){if(GH.meter<=0&&GH.st==='play')bandFail()}
 function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.max(1,GH.tot),pct=Math.round((GH.hit/tot)*100),stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=55?2:1,first=GH.first,song=GH.song,mem=GH.mem;
   const key=song.id+':'+mem,b=RZP.best[key];if(!b||pct>b.pct)RZP.best[key]={st:stars,pct};if(first)RZP.unlock=1;saveRZP();
@@ -566,9 +568,9 @@ function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.ma
 function bandFail(msg){bandStop();toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1})}
 function bandStop(){if(!GH.st||GH.st==='menu'){GH.st='';return}GH.st='';cancelAnimationFrame(GH.raf);$('gh').classList.remove('on');$('ghSong').classList.remove('on');ghMsg('');try{RADIO.stopTrack();RADIO.pause(true)}catch(e){}}
 function ghLoop(){if(!GH.st||GH.st==='menu')return;GH.raf=requestAnimationFrame(ghLoop);const t=ghClock();
-  if(GH.st==='load'){if(RADIO.ready()&&RADIO.time()>.05){GH.t=RADIO.time();GH.dur=RADIO.dur()||GH.song.len;if(GH.needSync){GH.st='sync';GH.taps=[];ghMsg('Marca o tempo! Aperte ESPAÇO junto com a batida (8x) · Enter pula')}else ghBegin()}
+  if(GH.st==='load'){if(RADIO.ready()&&RADIO.time()>.05){GH.t=RADIO.time();GH.dur=RADIO.dur()||GH.song.len;ghBegin()}
     else if(performance.now()-GH.loadT>15000){bandFail('O som não carregou. Confere a internet e tenta de novo!');return}}
-  if(GH.st==='play'){for(const n of GH.notes){if(n.t-t>0)break;if(!n.done&&t-n.t>.17){n.done=1;ghMiss();if(!GH.st)return}}if(t>GH.end+1.5||(GH.dur&&t>GH.dur-.4)){bandFinish();return}}
+  if(GH.st==='play'){for(const n of GH.notes){if(n.t-t>0)break;if(!n.done&&t-n.t>ghWin()+.01){n.done=1;ghMiss();if(!GH.st)return}}if(t>GH.end+1.5||(GH.dur&&t>GH.dur-.4)){bandFinish();return}}
   game.bandCmd('tick',{t,per:GH.per,ph:GH.ph});ghDraw(t)}
 function ghDraw(t){const c=$('ghC'),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
   const hz=46,yH=H-78,cx=W/2-10,wN=W*.86,wF=W*.3,LEAD=GH.lead,s0=1/3.4;
@@ -589,9 +591,7 @@ function ghDraw(t){const c=$('ghC'),g=c.getContext('2d'),W=c.width,H=c.height;g.
 function bandKey(e,k){if($('bandO').classList.contains('on')){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','w','s'].includes(k))return true;bandMenuKey(k);return true}
   if(!GH.st||GH.st==='menu')return false;
   if(k==='escape'){e.preventDefault();bandStop();toastC('Música parada');game.bandCmd('end',{quit:1});return true}
-  if(k===' '){e.preventDefault();if(!e.repeat&&GH.st==='sync')ghTap();return true}
-  if(k==='enter'){e.preventDefault();if(GH.st==='sync'){GH.ph=GH.t%GH.per;ghBegin()}return true}
-  if(k==='-'||k==='='){e.preventDefault();const d=k==='-'?-.015:.015;GH.ph+=d;for(const n of GH.notes)n.t+=d;GH.end+=d;if(GH.song){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph};saveRZP()}toastC(k==='-'?'Notas um pouco antes':'Notas um pouco depois');return true}
+  if(k==='-'||k==='='){e.preventDefault();const d=k==='-'?-.015:.015;GH.ph+=d;for(const n of GH.notes)n.t+=d;GH.end+=d;if(GH.song){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}toastC(k==='-'?'Notas um pouco antes':'Notas um pouco depois');return true}
   const l=LKEYS.indexOf(k)>=0?LKEYS.indexOf(k):LARR.indexOf(k);if(l>=0){e.preventDefault();if(!e.repeat)ghPress(l);return true}
   e.preventDefault();return true}
 ui.band=(ev,d)=>{if(ev==='menu')bandMenu();else if(ev==='stop')bandStop()};

@@ -1115,7 +1115,7 @@ const INSIDE = (() => {
     const amp = (x, z, w, h, d, c) => { st.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, dark); fl.quad([x - w / 2 + 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, 0.05, z - d / 2 - 0.005], [x + w / 2 - 0.04, h - 0.14, z - d / 2 - 0.005], [x - w / 2 + 0.04, h - 0.14, z - d / 2 - 0.005], hex(0x4a4650)); for (let k = 0; k < 4; k++) thin.ball([x - w / 2 + 0.1 + k * 0.08, h - 0.07, z - d / 2 - 0.01], 0.018, hex(c), 1, 5, 3); S(x - w / 2, z - d / 2, x + w / 2, z + d / 2); };
     amp(-2.5, 5.2, 0.62, 0.62, 0.34, 0xe8c860); amp(2.5, 5.2, 0.7, 0.92, 0.45, 0xd8dce4); amp(-2.5, 6.2, 0.5, 0.5, 0.3, 0xe8c860);
     // pedestais de microfone (Betão e Gabi)
-    for (const [w2, hm] of [["betao", 1.6], ["gabi", 1.47]]) {
+    for (const [w2, hm] of [["betao", 1.66], ["gabi", 1.41]]) {
       const [x, z] = STAGE[w2], z0 = z - 0.55, mz = z - 0.3;
       st.tube([x, 0, z0], [x, 0.03, z0], 0.14, 0.14, 8, dark); st.tube([x, 0, z0], [x, hm - 0.12, z0], 0.014, 0.014, 4, metal);
       st.tube([x, hm - 0.12, z0], [x, hm, mz], 0.012, 0.012, 4, metal); st.tube([x, hm, mz - 0.02], [x, hm - 0.03, mz + 0.06], 0.022, 0.026, 6, dark); st.ball([x, hm + 0.012, mz + 0.07], 0.034, hex(0x9aa0aa), 1, 6, 4);

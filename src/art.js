@@ -576,6 +576,8 @@ const ART = (() => {
       } else if (k === "push") o[k] = b.push !== undefined ? b.push : undefined;
       else o[k] = a[k] + ((b[k] ?? (ZERO0[k] ? 0 : a[k])) - a[k]) * t;
     }
+    // direção do cotovelo: só existe enquanto a pose pede (tocando instrumento)
+    for (const k of ["eF", "eB"]) { if (b[k]) o[k] = a[k] ? a[k].map((v, i) => v + (b[k][i] - v) * t) : b[k].slice(); else delete o[k]; }
     // chaves que só a pose nova tem (ex.: dip da dança) entram aos poucos a partir de 0
     for (const k in b) if (!(k in o) && typeof b[k] === "number" && ZERO0[k]) o[k] = b[k] * t;
     if (b.push !== undefined && t > 0.5) o.push = b.push;

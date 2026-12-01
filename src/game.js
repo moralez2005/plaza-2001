@@ -2065,23 +2065,55 @@ const STREET = (() => {
       kf: ["Faz tempo que eu não pegava no baixo...", "O Cabeça na batera, quem diria.", "Bora mais uma!"],
     };
     // instrumentos, montados no espaço do tronco de quem toca (x pra frente, y pra cima, z pro lado do braço)
+    // instrumentos (referência: o baixo preto de escudo tartaruga das fotos do K.F., a Strato e o violão de nylon).
+    // cada um é montado no próprio eixo (x = frente do tampo, y = rumo do braço, z = de lado) e posto no tronco já inclinado:
+    // corpo baixo, na altura do quadril, e o braço subindo na diagonal pro lado esquerdo de quem toca
+    const INST = {
+      kf: { C: [0.15, -0.17, 0.08], U: [0, 0.45, -0.89], L: 0.74, strings: 4 },
+      diogo: { C: [0.15, -0.11, 0.07], U: [0, 0.5, -0.87], L: 0.56, strings: 6 },
+      betao: { C: [0.16, -0.08, 0.07], U: [0, 0.36, -0.93], L: 0.56, strings: 6 },
+    };
+    const instFrame = (I) => { const U = V.norm(I.U), X = [1, 0, 0], Z = V.cross(X, U); return { U, X, Z, m: [X[0], X[1], X[2], 0, U[0], U[1], U[2], 0, Z[0], Z[1], Z[2], 0, I.C[0], I.C[1], I.C[2], 1] }; };
+    const instPt = (w, p) => { const I = INST[w], f = instFrame(I); return M.pt(f.m, p); };
     const instG = (() => {
-      // corpo em dois "bojos" achatados de frente, braço comprido subindo pro lado da mão que faz os acordes
-      const NECK0 = [0.18, 0.15, -0.08], ND = [0.02, 0.35, -0.94];
-      const body = (m, c, big) => {
-        const k = big ? 1.18 : 1, sx = big ? 0.42 : 0.26;
-        m.ball([0.17, 0.06, 0.1 * k], 0.17 * k, hex(c), 0, 12, 7, { sx }); m.ball([0.17, 0.15, -0.04 * k], 0.12 * k, hex(c), 0, 12, 7, { sx });
+      const chrome = hex(0xd8dce4), dk = hex(0x16141c), rose = hex(0x3a2216), maple = hex(0xd8a868), pearl = hex(0xf4f0e4);
+      const neck = (m, L, w, wood, head, strings, slot) => {
+        m.box(-0.02, 0.17, -w, 0.022, 0.17 + L, w, hex(wood));
+        m.box(0.022, 0.17, -w * 0.95, 0.03, 0.17 + L, w * 0.95, rose);
+        for (let i = 1; i < 14; i++) { const y = 0.17 + L * (1 - Math.pow(0.88, i)) * 1.12; if (y > 0.17 + L) break; m.box(0.03, y, -w * 0.95, 0.034, y + 0.004, w * 0.95, hex(0xc8ccd4)); if ([3, 5, 7, 9, 12].includes(i)) m.box(0.031, y + 0.02, -0.006, 0.035, y + 0.032, 0.006, pearl); }
+        m.box(-0.012, 0.17 + L, -w * 1.25, 0.016, 0.17 + L + 0.17, w * 1.5, hex(head));
+        if (slot) m.box(0.0, 0.17 + L + 0.03, -0.012, 0.02, 0.17 + L + 0.15, 0.012, dk);
+        const pegs = strings === 4 ? 4 : 6;
+        for (let i = 0; i < pegs; i++) { const y = 0.17 + L + 0.03 + (i % (pegs === 4 ? 4 : 3)) * (pegs === 4 ? 0.038 : 0.045), z = pegs === 4 ? w * 1.5 + 0.015 : (i < 3 ? 1 : -1) * (w * 1.4 + 0.012); m.ball([0.0, y, z], 0.012, chrome, 1, 6, 4); m.tube([0.0, y, z], [0.0, y, z + Math.sign(z) * 0.03], 0.006, 0.006, 4, chrome, 1); }
+        for (let i = 0; i < strings; i++) { const z = (i / (strings - 1) - 0.5) * w * 1.5; m.box(0.036, -0.15, z - 0.0015, 0.04, 0.17 + L, z + 0.0015, hex(0xe8e8e8), { m: 1 }); }
       };
-      const neck = (m, L, w) => {
-        const e = V.add(NECK0, V.mul(ND, L));
-        m.tube(NECK0, e, w, w * 0.85, 6, hex(0x5a3416)); m.tube(V.add(e, [0, -0.01, 0.03]), V.add(e, V.mul(ND, 0.17)), w * 1.6, w * 1.3, 4, hex(0x2a1a10));
-        for (let i = 1; i < 9; i++) { const p = V.add(NECK0, V.mul(ND, L * (i / 9))); m.tube(V.add(p, [w * 0.9, 0, 0]), V.add(p, [w * 1.05, 0, 0]), w * 0.95, w * 0.95, 4, hex(0xd8d4c8)); }
-      };
-      const front = (m, x) => { m.ball([x, 0.04, 0.06], 0.075, hex(0xf6f2e4), 0, 10, 5, { sx: 0.15 }); for (const y of [0.02, 0.1]) m.box(x + 0.004, y - 0.012, -0.03, x + 0.012, y + 0.012, 0.07, hex(0x1b1530)); };
-      const bass = new Mesh(); body(bass, 0xb8201a); front(bass, 0.212); neck(bass, 0.8, 0.026);
-      const guit = new Mesh(); body(guit, 0x2457c8); front(guit, 0.212); neck(guit, 0.62, 0.023);
-      const viol = new Mesh(); body(viol, 0xd8a060, true); viol.tube([0.25, 0.12, 0.02], [0.262, 0.12, 0.02], 0.055, 0.055, 12, hex(0x2a1a10)); viol.box(0.24, -0.05, -0.02, 0.262, -0.03, 0.12, hex(0x5a3416)); neck(viol, 0.6, 0.024);
-      const stick = new Mesh(); stick.tube([0, 0, 0], [0, 0, 0.36], 0.012, 0.009, 4, hex(0xe8d0a0));
+      const bass = new Mesh(); bass.tf = instFrame(INST.kf).m;
+      bass.ball([0, -0.06, 0.01], 0.2, dk, 0, 14, 8, { sx: 0.2, sz: 1.02 }); bass.ball([0, 0.1, -0.02], 0.15, dk, 0, 14, 8, { sx: 0.2 });
+      bass.ball([0, 0.22, 0.09], 0.065, dk, 0, 10, 6, { sx: 0.3, sy: 1.4 }); bass.ball([0, 0.2, -0.1], 0.055, dk, 0, 10, 6, { sx: 0.35, sy: 1.2 });
+      bass.ball([0.036, 0.02, 0.05], 0.14, hex(0x8a2a18), 0, 12, 6, { sx: 0.05 }); bass.ball([0.038, 0.06, 0.07], 0.06, hex(0x5a1a10), 0, 8, 4, { sx: 0.05 });
+      for (const y of [-0.04, 0.05]) bass.box(0.038, y, -0.05, 0.05, y + 0.03, 0.05, dk);
+      bass.box(0.036, -0.17, -0.05, 0.046, -0.12, 0.05, chrome, { m: 1 }); for (const [y, z] of [[-0.14, 0.13], [-0.09, 0.15], [-0.04, 0.16]]) bass.tube([0.04, y, z], [0.06, y, z], 0.014, 0.012, 6, chrome, 1);
+      neck(bass, INST.kf.L, 0.026, 0xc89458, 0x16141c, 4);
+      bass.tf = null;
+      const guit = new Mesh(); guit.tf = instFrame(INST.diogo).m; const blue = hex(0x2f78c8);
+      guit.ball([0, -0.05, 0.01], 0.17, blue, 0, 14, 8, { sx: 0.2 }); guit.ball([0, 0.09, 0], 0.13, blue, 0, 14, 8, { sx: 0.2 });
+      guit.ball([0, 0.2, 0.08], 0.055, blue, 0, 10, 6, { sx: 0.32, sy: 1.5 }); guit.ball([0, 0.18, -0.09], 0.045, blue, 0, 10, 6, { sx: 0.4, sy: 1.3 });
+      guit.ball([0.033, 0.0, 0.04], 0.13, pearl, 0, 12, 6, { sx: 0.05 });
+      for (const y of [-0.08, -0.01, 0.06]) guit.box(0.035, y, -0.035, 0.046, y + 0.018, 0.035, pearl);
+      guit.box(0.034, -0.15, -0.045, 0.045, -0.11, 0.045, chrome, { m: 1 }); guit.tube([0.04, -0.12, 0.11], [0.06, -0.12, 0.11], 0.012, 0.01, 6, pearl);
+      neck(guit, INST.diogo.L, 0.022, 0xe0b070, 0xe0b070, 6);
+      guit.tf = null;
+      const viol = new Mesh(); viol.tf = instFrame(INST.betao).m; const top = hex(0xe8c080), side = hex(0x7a3a1a);
+      viol.ball([0, -0.07, 0], 0.22, side, 0, 16, 8, { sx: 0.3 }); viol.ball([0, 0.13, 0], 0.17, side, 0, 16, 8, { sx: 0.3 });
+      viol.ball([0.02, -0.07, 0], 0.212, top, 0, 16, 8, { sx: 0.22 }); viol.ball([0.02, 0.13, 0], 0.162, top, 0, 16, 8, { sx: 0.22 });
+      viol.tube([0.066, 0.08, 0], [0.072, 0.08, 0], 0.07, 0.07, 16, hex(0x3a6a3a)); viol.tube([0.068, 0.08, 0], [0.075, 0.08, 0], 0.058, 0.058, 16, dk);
+      viol.box(0.06, -0.15, -0.07, 0.075, -0.12, 0.07, hex(0x3a1a0c));
+      neck(viol, INST.betao.L, 0.026, 0x7a4a22, 0x7a3a1a, 6, true);
+      viol.tf = null;
+      // correia por cima do ombro esquerdo (do chifre do instrumento até as costas)
+      const strap = (m, w) => { const a = instPt(w, [0, 0.24, -0.1]), b = [0.06, 0.47, -0.17], c2 = [-0.12, 0.44, -0.08], d = [-0.12, -0.05, 0.2]; for (const [p, q] of [[a, b], [b, c2], [c2, d]]) m.tube(p, q, 0.02, 0.02, 4, hex(0x1b1530)); };
+      strap(bass, "kf"); strap(guit, "diogo"); strap(viol, "betao");
+      const stick = new Mesh(); stick.tube([0, 0, 0], [0, 0, 0.38], 0.011, 0.008, 5, hex(0xe8d0a0)); stick.ball([0, 0, 0.38], 0.012, hex(0xe8d0a0), 0, 5, 3);
       return { kf: Rn.upload(bass), diogo: Rn.upload(guit), betao: Rn.upload(viol), stick: Rn.upload(stick) };
     })();
     const rigOfW = (who) => (who === FS.pk ? { r: rig, l: look } : (() => { const n = fNpc(who); return n && !n.hide ? { r: n.rig, l: ART.LOOKS[n.look] } : null; })());
@@ -2138,20 +2170,32 @@ const STREET = (() => {
       say([pool[Math.floor(Math.random() * pool.length)].filter(Boolean)].filter((x) => x[0] !== who));
     }
     // poses da banda: cada um no seu instrumento, no tempo (B = batida da música)
+    // alvos das baquetas no espaço do tronco do Cabeça (sentado): chimbal, caixa, surdo e prato
+    const DRUMT = { hh: [0.44, 0.2, 0.6], sn: [0.36, -0.02, 0.3], ft: [0.44, -0.2, -0.48], cr: [0.78, 0.5, -0.6], tm: [0.62, 0.12, 0.02] };
     function bandPose(who, B, t, on) {
       const ph = B * Math.PI, bob = on ? Math.abs(Math.sin(ph)) * 0.018 : 0, sway = on ? Math.sin(ph / 2) * 0.07 : Math.sin(t * 0.6) * 0.03;
-      const e8 = (((B * 2) % 1) + 1) % 1, strum = on ? Math.cos(e8 * Math.PI * 2) * 0.07 : Math.sin(t * 1.3) * 0.02;
+      const e8 = (((B * 2) % 1) + 1) % 1, beat = ((Math.floor(B) % 4) + 4) % 4, bar = Math.floor(B / 4), q = (((B % 1) + 1) % 1);
       if (who === "cabeca") {
-        const hit = (f) => (on ? (1 - Math.cos(f * Math.PI * 2)) * 0.5 * 0.16 : 0.05 + Math.sin(t * 2) * 0.02);
-        const q = (((B % 1) + 1) % 1), beat = Math.floor(B) % 4;
-        const hh = [0.4, 0.98 + hit(e8), 0.62], sn = beat === 1 || beat === 3 ? [0.32, 0.82 + hit(q), 0.32] : [0.34, 0.95 + hit(q) * 0.5, 0.24];
-        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04, hy: sway, hF: hh, hB: sn, fxF: 0.34, fxB: 0.32, lf: on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0 });
+        // cada mão sobe e desce batendo no alvo da vez; no fim do compasso, virada no surdo e prato no começo
+        const lift = (f) => (on ? Math.pow(Math.sin(f * Math.PI), 0.7) * 0.16 : 0.08 + Math.sin(t * 2) * 0.02);
+        const fill = on && beat === 3 && bar % 4 === 3, crash = on && beat === 0 && bar % 4 === 0 && q < 0.5;
+        const rt = crash ? DRUMT.cr : DRUMT.hh, lt = fill ? (e8 < 0.5 ? DRUMT.tm : DRUMT.ft) : DRUMT.sn;
+        const R = [rt[0] - 0.12, rt[1] + 0.12 + lift(e8), rt[2] - 0.02], L = [lt[0] - 0.12, lt[1] + 0.12 + (beat % 2 || fill ? lift(fill ? e8 : q) : 0.12), lt[2] + 0.04];
+        FS.drum = { rt, lt };
+        return SITP(t, { py: 0.8, lean: 0.12 + (on ? Math.abs(Math.sin(ph)) * 0.03 : 0), hp: 0.04, hy: sway, hF: [R[0], R[1] + 0.8, R[2]], hB: [L[0], L[1] + 0.8, L[2]], eF: [-0.2, -1, 0.9], eB: [-0.2, -1, -0.9], fxF: 0.34, fxB: 0.32, lf: on && (beat === 0 || beat === 2) && q < 0.2 ? 0.06 : 0 });
       }
-      if (who === "gabi") return POSE({ py: 0.94 - bob, twist: sway, hy: sway * 0.6, hp: on ? 0.08 : 0.04, lean: 0.03, hF: [0.24, 1.38, 0.05], hB: on ? [0.12 + Math.sin(ph / 2) * 0.06, 1.08 + Math.abs(Math.sin(ph)) * 0.06, -0.3] : [0.02, 0.95, -0.27] });
-      // cordas: mão do braço no braço do instrumento, a outra palhetando
-      const L = who === "kf" ? 0.8 : 0.62, f = who === "kf" ? 0.62 : 0.66, nx = 0.18 + 0.02 * L * f + 0.03, ny = 0.15 + 0.35 * L * f + 0.94, nz = -(0.08 + 0.94 * L * f);
-      return POSE({ py: 0.94 - bob, twist: sway * 0.6, hy: who === "betao" && on ? -0.1 : sway, hp: who === "betao" ? 0.06 : -0.12, lean: 0.05,
-        hB: [nx, ny + (on ? Math.sin(t * 1.7) * 0.015 : 0), nz], hF: [0.27, 1.03 + strum, 0.08] });
+      if (who === "gabi") return POSE({ py: 0.94 - bob, twist: sway * 0.6, hy: sway * 0.4, hp: on ? 0.02 : 0.04, lean: 0.04, hF: [0.25, 1.63, 0.03], eF: [-0.3, -1, 0.7],
+        hB: on ? [0.16 + Math.sin(ph / 2) * 0.06, 1.0 + Math.abs(Math.sin(ph)) * 0.08, -0.3] : [0.02, 0.95, -0.27] });
+      // cordas (como nas fotos): instrumento baixo, mão esquerda por trás do braço trocando de casa a cada acorde,
+      // a direita nas cordas perto dos captadores com o antebraço apoiado por cima do corpo; o K.F. olha pro braço do baixo
+      const I = INST[who], Lk = CHARS.lenOf(ART.LOOKS[who] || look), PY = Lk.thigh + Lk.shin + 0.235;
+      const chord = on ? [0.5, 0.36, 0.62, 0.44][((bar % 4) + 4) % 4] : 0.45, press = on ? Math.max(0, Math.cos(q * Math.PI * 2)) * 0.008 : 0;
+      const fret = instPt(who, [-0.015 - press, 0.17 + I.L * chord, 0.012]);
+      const pluck = who === "kf" ? (on ? -Math.abs(Math.sin(ph * 2)) * 0.02 : 0) : (on ? Math.cos(e8 * Math.PI * 2) * 0.04 : 0);
+      const pick = instPt(who, [0.075, who === "betao" ? 0.02 : -0.03, 0.03 + pluck]);
+      const look2 = who === "kf" ? (on && beat < 2 ? 1 : 0.35) : who === "diogo" ? (on && bar % 2 ? 0.8 : 0.2) : 0;
+      return POSE({ py: 0.94 - bob, twist: sway * 0.5, hy: who === "betao" && on ? -0.1 : -0.3 * look2 + sway * 0.5, hp: who === "betao" ? 0.02 : -0.08 - 0.32 * look2, lean: 0.06 + 0.04 * look2,
+        hB: [fret[0], fret[1] + PY, fret[2]], eB: [-0.1, -1, -0.45], hF: [pick[0], pick[1] + PY, pick[2]], eF: [-0.65, 0.45, 0.7] });
     }
     function garSpots(R) {
       R.spots = R.spots.filter((s) => s.act === "door" || s.act === "band");
@@ -2195,8 +2239,8 @@ const STREET = (() => {
       const cab = rigOfW("cabeca");
       D.sticks.forEach((o, i) => {
         o.hidden = !(cab && cab.r.F); if (o.hidden) return;
-        const h = handOf(cab.r, cab.l, i ? "B" : "F"), tor = cab.r.F[CHARS.BONE.torso];
-        const tip = M.pt(tor, i ? [0.6, 0.0, 0.05] : [0.55, 0.15, 0.55]), d = V.norm(V.sub(tip, h)), up = [0, 1, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
+        const h = handOf(cab.r, cab.l, i ? "B" : "F"), tor = cab.r.F[CHARS.BONE.torso], dr = FS.drum || { rt: DRUMT.hh, lt: DRUMT.sn };
+        const tip = M.pt(tor, i ? dr.lt : dr.rt), d = V.norm(V.sub(tip, h)), up = [0, 1, 0], ax = V.norm(V.cross(up, d)), ay = V.cross(d, ax);
         o.mo = [ax[0], ax[1], ax[2], 0, ay[0], ay[1], ay[2], 0, d[0], d[1], d[2], 0, h[0], h[1], h[2], 1];
       });
       garSpots(R);

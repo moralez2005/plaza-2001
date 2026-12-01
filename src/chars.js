@@ -18,7 +18,7 @@ const CHARS = (() => {
   FACE.lucas = [0, 2048];
   FACE.mila = [512, 2048];
   FACE.diogo = [1024, 2048]; FACE.breno = [1280, 2048]; FACE.cabeca = [1536, 2048]; FACE.analivia = [1792, 2048];
-  FACE.betao = [1536, 2432, 128];
+  FACE.betao = [512, 3200];
   for (let i = 0; i < 28; i++) FACE["fx" + i] = [(i % 16) * 128, 2304 + Math.floor(i / 16) * 128, 128];
   const SPR = { cloud: R(1920, 256, 128, 128), dollar: R(1920, 384, 128, 128), checker: R(1024, 960, 64, 64), cat: R(1088, 960, 64, 64), nerd: R(512, 1920, 128, 128), shark: R(1536, 256, 128, 384), lion: R(1664, 256, 128, 384), crown: R(1792, 256, 128, 384), eq: R(256, 2048, 256, 128), reggae: R(768, 2048, 128, 128), num: R(896, 2048, 128, 128), hib: R(768, 2176, 128, 128), star: R(896, 2176, 128, 128) };
 
@@ -145,14 +145,14 @@ const CHARS = (() => {
     len: { thigh: 0.5, shin: 0.5, torso: 0.5, up: 0.31, fore: 0.29 }, headScale: 0.92, shoulder: 1.06, pantsR: 0.85, flare: 0.2,
     npc: { mouth: "smile", brow: 0x5a3a20, iris: "#5a7a4a", blush: 0 }, idle: "calm",
   };
-  // Betão: primo do Diogo, 25 anos, dono da garagem onde a Raízes ensaia. Loiro de cabelo comprido repartido no meio,
+  // Betão: primo do Diogo, 25 anos, dono da garagem onde a Raízes ensaia. Loiro escuro de cabelo curto,
   // cavanhaque, camisa xadrez aberta por cima da regata, bermuda jeans e chinelo: o mesmo jeito desencanado do Diogo
   LOOKS.betao = {
-    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xe2c070, hairStyle: "long", part: "center", top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
+    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xa8823a, hairStyle: "short", top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
     pants: 0x5a7aa8, bermuda: true, socks: 0xe8b894, chinelo: 0x2a2a30, strap: 0xffd23f, shoe: 0x2a2a30, shoeToe: 0x2a2a30, sole: 0x2a2a30, lace: 0x2a2a30,
     tee: "loose", sleeve: "short", rasta: true, flare: 0.2, pantsR: 0.95,
     len: { thigh: 0.51, shin: 0.51, torso: 0.52, up: 0.32, fore: 0.3 }, headScale: 0.92, shoulder: 1.12,
-    npc: { mouth: "smile", brow: 0xb8903a, iris: "#4a6a8a", blush: 0.08, mustache: 0xc89a48, goatee: 0xc89a48 }, idle: "calm",
+    npc: { mouth: "smile", brow: 0x7a5a24, iris: "#3a5a7a", blush: 0.08, mustache: 0x9a7432, goatee: 0x9a7432 }, idle: "calm",
   };
   // Ana Lívia: amiga da Kauane, estilo parecido mas de patricinha. Loira, olhos verdes, óculos de aro fino, jaqueta
   // felpuda rosa-bebê, blusinha branca, jeans claro boca de sino e tênis branco de plataforma
@@ -877,7 +877,9 @@ const CHARS = (() => {
     for (const [s, sz, ht] of [["F", 0.19, p.hF], ["B", -0.19, p.hB]]) {
       const sh = M.pt(torso, [0, LEN.torso - 0.08, sz * (look.shoulder || 1)]);
       const tgt = M.pt(ht[3] ? feetBase : base, ht);
-      const hint = M.dir(torso, [-0.4, -0.5, sz * 5]);
+      // cotovelo: por padrão pra trás e pra baixo; a pose pode mandar pra onde (eF/eB, no espaço do tronco) — tocando
+      // instrumento o braço de palhetar passa por cima do corpo do violão em vez de atravessar
+      const eh = s === "F" ? p.eF : p.eB, hint = eh ? M.dir(torso, eh) : M.dir(torso, [-0.4, -0.5, sz * 5]);
       const k = ik(sh, tgt, LEN.up, LEN.fore + 0.04, hint);
       F[BONE["up" + s]] = seg(sh, k.mid, fwd);
       F[BONE["fore" + s]] = seg(k.mid, k.end, fwd);
