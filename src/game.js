@@ -2155,7 +2155,7 @@ const STREET = (() => {
         if (d.per) { FS.per = d.per; FS.ph = d.ph; }
         if (d.t != null) { FS.B = (d.t - FS.ph) / FS.per; FS.clockT = d.t; }
       } else if (ev === "hit" && FS.play) { FS.play.hits++; FS.play.streak++; FS.react = 0.5; }
-      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = d && d.big ? -1 : -0.6; }
+      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = d && d.big ? -1 : -0.6; FS.missT = FS.t; }
       else if (ev === "end") { FS.charts = null; FS.clockT = null; garEnd(d || {}); }
     }
     function garEnd(d) {
@@ -2197,11 +2197,29 @@ const STREET = (() => {
       if (!ne) return null;
       const per = FS.per || 0.5, gap = ne.age + ne.next, inP = ne.age < per * 2.2 || ne.next < per * 0.6;
       const open = ne.age < Math.min(0.24, gap * 0.62), held = ne.next > per * 1.4 && ne.age < per * 1.3;
-      const e = !inP ? null : held && ne.age > 0.14 ? "sing" : open ? "voc" : null;
-      return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane };
+      // olhar de quem canta: nota aguda arregala (alto), refrão aperta o olho (forte), nota longa fecha o olho (sing),
+      // e de vez em quando pisca entre uma frase e outra
+      const phr = Math.floor(Math.floor((FS.B || 0) / 4) / 4), cho = ((phr % 4) + 4) % 4 === 2;
+      const blink = ((FS.clockT * 0.31 + (who === "betao" ? 0.5 : 0)) % 1) < 0.045;
+      let e = null;
+      if (inP) {
+        if (held && ne.age > 0.14) e = cho ? (ne.lane >= 2 ? "forte" : "sing") : ne.lane === 3 ? "alto" : "sing";
+        else if (open) e = ne.lane === 3 ? "alto" : cho && ne.lane >= 1 ? "forte" : "voc";
+        else if (blink) e = "happy";
+      }
+      return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane, alto: ne.lane === 3 && (open || held) };
     }
     // cada um reage do seu jeito (nada de todo mundo pulando junto): o K.F. na dele e ligado no batera, o Diogo agitado,
     // o Betão tranquilo, a Gabi no quadril, o Cabeça batendo cabeça. No refrão, Gabi e Betão se olham
+    // rosto de quem canta: careta leve logo depois de um erro; cantando, o olhar da voz; fora da vez, curtindo
+    // (sorriso de olho fechado no tempo, mais vezes quando a sequência tá boa)
+    function singerFace(who, sv, B, ph, on) {
+      if (!on) return null;
+      if (FS.missT != null && FS.t - FS.missT < 0.55 && (who === "gabi" || who === "betao")) return "careta";
+      if (sv && sv.inP) return sv.e;
+      const good = FS.play && FS.play.streak > 8;
+      return Math.sin(B * (good ? 0.5 : 0.25) + ph) > (good ? 0.2 : 0.55) ? "happy" : null;
+    }
     function bandMove(who, B, on, hype) {
       const o = { dip: 0, lean: 0, hp: 0, twist: 0, roll: 0, step: 0, jump: 0, dx: 0, hy: 0 };
       if (!on) return o;
@@ -2272,7 +2290,7 @@ const STREET = (() => {
         const cF = [0.32, 1.28, 0.03 + (1 - clap) * 0.12], cB = [0.32, 1.28, -0.03 - (1 - clap) * 0.12];
         const pB = [0.3, 1.22 + (beat % 2 ? 0.1 : 0) + shake * 0.03, -0.16], pF = [0.3 + (beat % 2 ? 0 : 0.02), 1.16 + (beat % 2 ? 0.14 : 0.02) + (1 - Math.min(1, q * 6)) * 0.0, -0.06];
         hF = mix(mix(hF, cF, ck), pF, pk2); hB = mix(mix(hB, cB, ck), pB, pk2);
-        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6) + MV.hy, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06, lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
+        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6) + MV.hy, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06 + (v && v.alto ? 0.08 : 0), lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
           hF, eF: [-0.3, -1, 0.7], hB });
       }
       // cordas (como nas fotos): instrumento baixo, mão esquerda por trás do braço trocando de casa a cada acorde,
@@ -2370,7 +2388,7 @@ const STREET = (() => {
         n.ov = { x: st[0] + mv.dx, z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
         n.y = mv.jump + (n.who === "cabeca" ? INSIDE.KIT.Y : 0);
         const sv = on && (n.who === "gabi" || n.who === "betao") ? voiceOf(n.who) : null;
-        if (!n.keepExpr) n.expr = sv && sv.inP ? sv.e : on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
+        if (!n.keepExpr) n.expr = singerFace(n.who, sv, B, n.ph, on);
         setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr);
       }
       if (on) {
@@ -2381,7 +2399,7 @@ const STREET = (() => {
         IN.y = mv.jump;
         FS.pex = FS.react > 0.2 ? "happy" : FS.react < -0.2 ? null : FS.play.streak > 8 ? "happy" : null;
         const pv = FS.pk === "gabi" || FS.pk === "betao" ? voiceOf(FS.pk) : null;
-        if (pv && pv.inP && FS.react > -0.2) FS.pex = pv.e;
+        if (pv) FS.pex = singerFace(FS.pk, pv, B, 0, true);
       } else { IN.ov = null; FS.pex = null; IN.y = 0; }
       setExpr(rig.objs[0], look.face, FS.pex);
       // instrumentos presos no tronco; baquetas nas mãos do Cabeça

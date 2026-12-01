@@ -2128,6 +2128,10 @@ const CHARS = (() => {
   {
     let k = 0;
     for (const key in EXPR_LIST) for (const e of EXPR_LIST[key]) { (EXPR[key] = EXPR[key] || {})[e] = [(k % 8) * 256, 2688 + Math.floor(k / 8) * 256, 256]; k++; }
+    // olhares dos cantores (Gabi e Betão): ficam no canto livre embaixo do atlas
+    EXPR.gabi.alto = [1024, 3840, 256]; EXPR.gabi.forte = [1280, 3840, 256]; EXPR.betao.alto = [1536, 3840, 256]; EXPR.betao.forte = [1792, 3840, 256];
+    // careta leve (quando a banda erra): dois cantos livres
+    EXPR.gabi.careta = [1536, 3200, 256]; EXPR.betao.careta = [1792, 2432, 256];
     for (let i = 0; i < 28; i++) ["happy", "sing"].forEach((e, j) => { const q = i * 2 + j; (EXPR["fx" + i] = EXPR["fx" + i] || {})[e] = [(q % 16) * 128, 3456 + Math.floor(q / 16) * 128, 128]; });
   }
   function faceExpr(g, key, L, ex0, slot) {
@@ -2151,6 +2155,44 @@ const CHARS = (() => {
     } else if (ex0 === "sing") {
       closedDown(); mouthCover(); blushA(0.25);
       g.fillStyle = "#5a1622"; g.beginPath(); g.ellipse(X + 128, my - 2, 13, 17, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
+    } else if (ex0 === "careta") {
+      // careta leve de "ops": um olho apertado, o outro meio fechado, sobrancelha de preocupado e dente cerrado de lado
+      const brow = "#" + (((L.npc && L.npc.brow) || L.browCol || L.hair || 0x3a2214).toString(16).padStart(6, "0"));
+      for (const s of [-1, 1]) {
+        cover(ex(s), ey - 8, 46, 42); g.strokeStyle = INK; g.lineWidth = 8; g.beginPath();
+        if (s < 0) { g.moveTo(ex(s) - 20, ey - 8); g.lineTo(ex(s) + 6, ey); g.lineTo(ex(s) - 20, ey + 8); }
+        else { g.moveTo(ex(s) - 20, ey + 2); g.quadraticCurveTo(ex(s), ey - 6, ex(s) + 20, ey + 2); }
+        g.stroke();
+        g.strokeStyle = brow; g.lineWidth = 9; g.beginPath(); g.moveTo(ex(s) - s * 22, ey - 30); g.lineTo(ex(s) + s * 20, ey - 40); g.stroke();
+      }
+      g.strokeStyle = INK; mouthCover(); blushA(0.2);
+      g.save(); g.translate(X + 132, my - 4); g.rotate(-0.12);
+      g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect ? g.roundRect(-26, -9, 52, 18, 7) : g.rect(-26, -9, 52, 18); g.fill(); g.lineWidth = 6; g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); for (const x of [-12, 0, 12]) { g.moveTo(x, -8); g.lineTo(x, 8); } g.stroke(); g.restore();
+    } else if (ex0 === "alto" || ex0 === "forte") {
+      // alto: nota aguda, sobrancelha lá em cima, olho arregalado olhando pra cima e boca em "ó"
+      // forte: refrão com força, sobrancelha franzida, olho apertadinho e boca bem aberta
+      const iris = key === "gabi" ? "#6b6a3a" : (L.npc && L.npc.iris) || "#4a2e1a", lash = key === "gabi" || (L.npc && L.npc.lash), brow = "#" + (((L.npc && L.npc.brow) || L.browCol || L.hair || 0x3a2214).toString(16).padStart(6, "0"));
+      for (const s of [-1, 1]) {
+        cover(ex(s), ey - 10, 48, 46);
+        if (ex0 === "alto") {
+          g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(ex(s), ey, 23, 25, 0, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+          g.fillStyle = iris; g.beginPath(); g.arc(ex(s) + s * 1, ey - 7, 12, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(ex(s) + s * 1, ey - 7, 6, 0, 7); g.fill();
+          g.fillStyle = "#ffffff"; g.beginPath(); g.arc(ex(s) + 5, ey - 12, 3.5, 0, 7); g.fill();
+          if (lash) { g.lineWidth = 4; for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(ex(s) + s * (12 + k * 6), ey - 22 + Math.abs(k) * 3); g.lineTo(ex(s) + s * (18 + k * 8), ey - 31 + Math.abs(k) * 3); g.stroke(); } }
+          g.strokeStyle = brow; g.lineWidth = 9; g.beginPath(); g.moveTo(ex(s) - 22, ey - 44); g.quadraticCurveTo(ex(s), ey - 60, ex(s) + 22, ey - 44); g.stroke();
+        } else {
+          g.strokeStyle = INK; g.lineWidth = 8; g.beginPath(); g.moveTo(ex(s) - 22, ey + 2); g.quadraticCurveTo(ex(s), ey - 8, ex(s) + 22, ey + 2); g.stroke();
+          g.lineWidth = 5; g.beginPath(); g.moveTo(ex(s) - 16, ey + 9); g.quadraticCurveTo(ex(s), ey + 13, ex(s) + 16, ey + 9); g.stroke();
+          if (lash) { g.lineWidth = 4; g.beginPath(); g.moveTo(ex(s) + s * 22, ey + 2); g.lineTo(ex(s) + s * 30, ey - 4); g.stroke(); }
+          g.strokeStyle = brow; g.lineWidth = 9; g.beginPath(); g.moveTo(ex(s) - s * 24, ey - 32); g.lineTo(ex(s) + s * 18, ey - 22); g.stroke();
+        }
+      }
+      g.strokeStyle = INK; mouthCover(); blushA(ex0 === "forte" ? 0.45 : 0.3);
+      g.fillStyle = "#5a1622"; g.beginPath();
+      if (ex0 === "alto") g.ellipse(X + 128, my, 13, 19, 0, 0, 7); else g.ellipse(X + 128, my - 2, 22, 15, 0, 0, 7);
+      g.fill(); g.lineWidth = key === "gabi" ? 7 : 6; if (key === "gabi") g.strokeStyle = "#c8283c"; g.stroke(); g.strokeStyle = INK;
+      if (ex0 === "forte") { g.fillStyle = "#ffffff"; g.fillRect(X + 112, my - 15, 32, 5); g.fillStyle = "#ff7a8a"; g.beginPath(); g.ellipse(X + 128, my + 7, 10, 4, 0, 0, 7); g.fill(); }
     } else if (ex0 === "voc") {
       // cantando de olho aberto: boca aberta de "a"
       mouthCover();
@@ -2174,6 +2216,7 @@ const CHARS = (() => {
       g.fillStyle = "#5a1622"; g.beginPath(); g.ellipse(X + 128, my - 2, 11, 14, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
       for (const s of [-1, 1]) { g.lineWidth = 6; g.beginPath(); g.moveTo(ex(s) - 20, ey - 58); g.quadraticCurveTo(ex(s), ey - 70, ex(s) + 20, ey - 58); g.stroke(); }
     }
+    if (L.npc && L.npc.mustache && ex0 !== "nervous") { g.fillStyle = "#" + L.npc.mustache.toString(16).padStart(6, "0"); g.beginPath(); g.moveTo(X + 96, my - 16); g.quadraticCurveTo(X + 112, my - 36, X + 128, my - 26); g.quadraticCurveTo(X + 144, my - 36, X + 160, my - 16); g.quadraticCurveTo(X + 128, my - 22, X + 96, my - 16); g.fill(); }
     g.restore();
   }
   // retângulo do rosto no atlas e o deslocamento até a expressão (pro shader)
@@ -6064,8 +6107,9 @@ const RADIO = (() => {
     { a: "Skank", t: "Tão Seu", id: "fGMENaXBPGM", bpm: 0, len: 222, style: "reggae" },
     { a: "Skank", t: "Jackie Tequila", id: "W__6QCxJIyo", bpm: 74, len: 250, style: "reggae" },
     { a: "Raimundos", t: "A Mais Pedida", id: "h_wiS-d7O6Y", bpm: 125, len: 234, style: "rock" },
-    { a: "Marisa Monte", t: "Ainda Bem", id: "gA1nKo3q3t4", bpm: 125, len: 216, style: "mpb" },
+    { a: "Marisa Monte", t: "Ainda Bem", id: "gA1nKo3q3t4", bpm: 125, len: 216, style: "mpb", voz: "gabi" },
     { a: "Tribalistas", t: "Velha Infância", id: "iyJDuJggiEM", bpm: 113, len: 250, style: "mpb" },
+    { a: "Marjorie Estiano", t: "Você Sempre Será", id: "pZkBBDseRGY", bpm: 76, len: 232, style: "rock", voz: "gabi" },
   ];
   const SPECIAL = { juntos: { id: "iGbPR36zGx4", t: "Wherever You Will Go", a: "The Calling", s: 0 } };
   let spec = null, ALB_CACHE = null, holdOn = false;
@@ -6595,7 +6639,7 @@ const INSIDE = (() => {
       g.fillStyle = "#c8282c"; g.fillRect(x + 22, y, 3, h);
       g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#1b1530"; g.font = "italic 900 28px Rubik, Arial, sans-serif"; g.fillText("SETLIST ♪", x + 34, y + 28);
       g.font = "italic 700 15px Rubik, Arial, sans-serif"; g.fillStyle = "#1f3a8a";
-      ["Céu Azul", "Anjos", "Como Tudo Deve Ser", "Zóio de Lula", "Garota Nacional", "Pacato Cidadão", "Ainda Gosto Dela", "Tão Seu", "Jackie Tequila", "A Mais Pedida", "Ainda Bem", "Velha Infância"].forEach((t, k) => g.fillText((k + 1) + ". " + t, x + 32, y + 64 + k * 22));
+      ["Céu Azul", "Anjos", "Como Tudo Deve Ser", "Zóio de Lula", "Garota Nacional", "Pacato Cidadão", "Ainda Gosto Dela", "Tão Seu", "Jackie Tequila", "A Mais Pedida", "Ainda Bem", "Velha Infância", "Você Sempre Será"].forEach((t, k) => g.fillText((k + 1) + ". " + t, x + 32, y + 62 + k * 22));
       g.fillStyle = "rgba(255,210,60,.55)"; g.fillRect(x + w * 0.35, y - 4, 60, 18);
     }
     // fotos de capa chegam depois (decodificar a imagem é assíncrono)
@@ -9904,7 +9948,7 @@ const STREET = (() => {
         if (d.per) { FS.per = d.per; FS.ph = d.ph; }
         if (d.t != null) { FS.B = (d.t - FS.ph) / FS.per; FS.clockT = d.t; }
       } else if (ev === "hit" && FS.play) { FS.play.hits++; FS.play.streak++; FS.react = 0.5; }
-      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = d && d.big ? -1 : -0.6; }
+      else if (ev === "miss" && FS.play) { FS.play.miss++; FS.play.streak = 0; FS.react = d && d.big ? -1 : -0.6; FS.missT = FS.t; }
       else if (ev === "end") { FS.charts = null; FS.clockT = null; garEnd(d || {}); }
     }
     function garEnd(d) {
@@ -9946,11 +9990,29 @@ const STREET = (() => {
       if (!ne) return null;
       const per = FS.per || 0.5, gap = ne.age + ne.next, inP = ne.age < per * 2.2 || ne.next < per * 0.6;
       const open = ne.age < Math.min(0.24, gap * 0.62), held = ne.next > per * 1.4 && ne.age < per * 1.3;
-      const e = !inP ? null : held && ne.age > 0.14 ? "sing" : open ? "voc" : null;
-      return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane };
+      // olhar de quem canta: nota aguda arregala (alto), refrão aperta o olho (forte), nota longa fecha o olho (sing),
+      // e de vez em quando pisca entre uma frase e outra
+      const phr = Math.floor(Math.floor((FS.B || 0) / 4) / 4), cho = ((phr % 4) + 4) % 4 === 2;
+      const blink = ((FS.clockT * 0.31 + (who === "betao" ? 0.5 : 0)) % 1) < 0.045;
+      let e = null;
+      if (inP) {
+        if (held && ne.age > 0.14) e = cho ? (ne.lane >= 2 ? "forte" : "sing") : ne.lane === 3 ? "alto" : "sing";
+        else if (open) e = ne.lane === 3 ? "alto" : cho && ne.lane >= 1 ? "forte" : "voc";
+        else if (blink) e = "happy";
+      }
+      return { e, inP, amt: open ? 1 - ne.age / 0.24 : held ? 0.6 : 0, held: held && ne.age > 0.14, lane: ne.lane, alto: ne.lane === 3 && (open || held) };
     }
     // cada um reage do seu jeito (nada de todo mundo pulando junto): o K.F. na dele e ligado no batera, o Diogo agitado,
     // o Betão tranquilo, a Gabi no quadril, o Cabeça batendo cabeça. No refrão, Gabi e Betão se olham
+    // rosto de quem canta: careta leve logo depois de um erro; cantando, o olhar da voz; fora da vez, curtindo
+    // (sorriso de olho fechado no tempo, mais vezes quando a sequência tá boa)
+    function singerFace(who, sv, B, ph, on) {
+      if (!on) return null;
+      if (FS.missT != null && FS.t - FS.missT < 0.55 && (who === "gabi" || who === "betao")) return "careta";
+      if (sv && sv.inP) return sv.e;
+      const good = FS.play && FS.play.streak > 8;
+      return Math.sin(B * (good ? 0.5 : 0.25) + ph) > (good ? 0.2 : 0.55) ? "happy" : null;
+    }
     function bandMove(who, B, on, hype) {
       const o = { dip: 0, lean: 0, hp: 0, twist: 0, roll: 0, step: 0, jump: 0, dx: 0, hy: 0 };
       if (!on) return o;
@@ -10021,7 +10083,7 @@ const STREET = (() => {
         const cF = [0.32, 1.28, 0.03 + (1 - clap) * 0.12], cB = [0.32, 1.28, -0.03 - (1 - clap) * 0.12];
         const pB = [0.3, 1.22 + (beat % 2 ? 0.1 : 0) + shake * 0.03, -0.16], pF = [0.3 + (beat % 2 ? 0 : 0.02), 1.16 + (beat % 2 ? 0.14 : 0.02) + (1 - Math.min(1, q * 6)) * 0.0, -0.06];
         hF = mix(mix(hF, cF, ck), pF, pk2); hB = mix(mix(hB, cB, ck), pB, pk2);
-        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6) + MV.hy, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06, lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
+        return POSE({ py: 0.94 - bob, dip: MV.dip * (1 - k * 0.6), roll: MV.roll * (1 - k * 0.5), twist: sway * 0.6 + MV.twist * (1 - k * 0.7), hy: sway * 0.4 * (1 - k * 0.6) + MV.hy, hp: (on ? 0.02 : 0.04) + MV.hp * 0.5 * (1 - k) + k * (0.05 + a * 0.05) + hk * 0.06 + (v && v.alto ? 0.08 : 0), lean: 0.04 + MV.lean * 0.5 * (1 - k) + k * 0.06, fxF: MV.step, fxB: -MV.step,
           hF, eF: [-0.3, -1, 0.7], hB });
       }
       // cordas (como nas fotos): instrumento baixo, mão esquerda por trás do braço trocando de casa a cada acorde,
@@ -10119,7 +10181,7 @@ const STREET = (() => {
         n.ov = { x: st[0] + mv.dx, z: st[1], yaw: Math.PI / 2, pose: bandPose(n.who, B, t + n.ph, on) };
         n.y = mv.jump + (n.who === "cabeca" ? INSIDE.KIT.Y : 0);
         const sv = on && (n.who === "gabi" || n.who === "betao") ? voiceOf(n.who) : null;
-        if (!n.keepExpr) n.expr = sv && sv.inP ? sv.e : on && Math.sin(B * 0.25 + n.ph) > 0.55 ? "happy" : null;
+        if (!n.keepExpr) n.expr = singerFace(n.who, sv, B, n.ph, on);
         setExpr(n.rig.objs[0], faceOfLook(n.look), n.expr);
       }
       if (on) {
@@ -10130,7 +10192,7 @@ const STREET = (() => {
         IN.y = mv.jump;
         FS.pex = FS.react > 0.2 ? "happy" : FS.react < -0.2 ? null : FS.play.streak > 8 ? "happy" : null;
         const pv = FS.pk === "gabi" || FS.pk === "betao" ? voiceOf(FS.pk) : null;
-        if (pv && pv.inP && FS.react > -0.2) FS.pex = pv.e;
+        if (pv) FS.pex = singerFace(FS.pk, pv, B, 0, true);
       } else { IN.ov = null; FS.pex = null; IN.y = 0; }
       setExpr(rig.objs[0], look.face, FS.pex);
       // instrumentos presos no tronco; baquetas nas mãos do Cabeça
@@ -13038,9 +13100,9 @@ function makeChart(song,mem,per,ph,st,en,easy){let h=0;for(const c of song.id+me
     if(mem==='kf'){if(b===0)add(tb,r);else if(b===2&&(!easy||bar%2))add(tb,(r+2)%4);if(!easy&&!brk&&b===1&&R()<.45)add(tb+per/2,(r+1)%4);if(!easy&&b===3&&R()<.3)add(tb,(r+3)%4)}
     else if(mem==='diogo'){if(brk){if(b===0)add(tb,r);continue}if(reg){add(tb+per/2,b%2?2:1);if(b===0&&bar%2===0)add(tb,0)}else{add(tb,(r+b)%4);if(R()<.3&&b%2)add(tb+per/2,(r+b+1)%4)}}
     else if(mem==='betao'){if(b===0||b===2)add(tb,(r+(b?1:0))%4);else if(!brk&&R()<.55)add(tb,(r+b)%4);if(!brk&&b===3&&R()<.25)add(tb+per/2,(r+2)%4)}
-    else if(mem==='betaoV'){const b4=((bar%4)+4)%4,cho=((phr%4)+4)%4===2,sing=(b4>=2||cho)&&!brk;if(!sing)continue;
+    else if(mem==='betaoV'){const b4=((bar%4)+4)%4,cho=((phr%4)+4)%4===2,sing=(song.voz==='gabi'?cho:b4>=2||cho)&&!brk;if(!sing)continue;
       if(b===0||b===2||R()<.55)add(tb,(r+b)%4);if(R()<.35)add(tb+per/2,(r+b+1)%4)}
-    else if(mem==='gabi'){const cho=((phr%4)+4)%4===2,sing=(((bar%4)+4)%4<2||cho)&&!brk;if(!sing){if(b===0&&((bar%4)+4)%4===3)add(tb,mel);continue}
+    else if(mem==='gabi'){const cho=((phr%4)+4)%4===2,sing=(song.voz==='gabi'||((bar%4)+4)%4<2||cho)&&!brk;if(!sing){if(b===0&&((bar%4)+4)%4===3)add(tb,mel);continue}
       if(b===0||R()<.5){mel=Math.max(0,Math.min(3,mel+(R()<.5?-1:1)));add(tb,mel)}if(R()<.2)add(tb+per/2,Math.max(0,Math.min(3,mel+(R()<.5?-1:1))))}
     else if(mem==='cabeca'){if(reg){if(b===2){add(tb,0);add(tb,1)}}else{if(b===0||b===2)add(tb,0);if(b===1||b===3)add(tb,1)}if(!brk&&R()<.5)add(tb+per/2,2);if(b===0&&((bar%4)+4)%4===0)add(tb,3)}}
   out.sort((a,b)=>a.t-b.t);const keep=[],last=[-9,-9,-9,-9];for(const n of out){if(n.t-last[n.l]<per*.45)continue;last[n.l]=n.t;keep.push(n)}return keep}

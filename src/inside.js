@@ -269,7 +269,7 @@ const INSIDE = (() => {
       g.fillStyle = "#c8282c"; g.fillRect(x + 22, y, 3, h);
       g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#1b1530"; g.font = "italic 900 28px Rubik, Arial, sans-serif"; g.fillText("SETLIST ♪", x + 34, y + 28);
       g.font = "italic 700 15px Rubik, Arial, sans-serif"; g.fillStyle = "#1f3a8a";
-      ["Céu Azul", "Anjos", "Como Tudo Deve Ser", "Zóio de Lula", "Garota Nacional", "Pacato Cidadão", "Ainda Gosto Dela", "Tão Seu", "Jackie Tequila", "A Mais Pedida", "Ainda Bem", "Velha Infância"].forEach((t, k) => g.fillText((k + 1) + ". " + t, x + 32, y + 64 + k * 22));
+      ["Céu Azul", "Anjos", "Como Tudo Deve Ser", "Zóio de Lula", "Garota Nacional", "Pacato Cidadão", "Ainda Gosto Dela", "Tão Seu", "Jackie Tequila", "A Mais Pedida", "Ainda Bem", "Velha Infância", "Você Sempre Será"].forEach((t, k) => g.fillText((k + 1) + ". " + t, x + 32, y + 62 + k * 22));
       g.fillStyle = "rgba(255,210,60,.55)"; g.fillRect(x + w * 0.35, y - 4, 60, 18);
     }
     // fotos de capa chegam depois (decodificar a imagem é assíncrono)

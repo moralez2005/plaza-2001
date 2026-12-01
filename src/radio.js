@@ -693,8 +693,9 @@ const RADIO = (() => {
     { a: "Skank", t: "Tão Seu", id: "fGMENaXBPGM", bpm: 0, len: 222, style: "reggae" },
     { a: "Skank", t: "Jackie Tequila", id: "W__6QCxJIyo", bpm: 74, len: 250, style: "reggae" },
     { a: "Raimundos", t: "A Mais Pedida", id: "h_wiS-d7O6Y", bpm: 125, len: 234, style: "rock" },
-    { a: "Marisa Monte", t: "Ainda Bem", id: "gA1nKo3q3t4", bpm: 125, len: 216, style: "mpb" },
+    { a: "Marisa Monte", t: "Ainda Bem", id: "gA1nKo3q3t4", bpm: 125, len: 216, style: "mpb", voz: "gabi" },
     { a: "Tribalistas", t: "Velha Infância", id: "iyJDuJggiEM", bpm: 113, len: 250, style: "mpb" },
+    { a: "Marjorie Estiano", t: "Você Sempre Será", id: "pZkBBDseRGY", bpm: 76, len: 232, style: "rock", voz: "gabi" },
   ];
   const SPECIAL = { juntos: { id: "iGbPR36zGx4", t: "Wherever You Will Go", a: "The Calling", s: 0 } };
   let spec = null, ALB_CACHE = null, holdOn = false;

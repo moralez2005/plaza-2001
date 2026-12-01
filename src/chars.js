@@ -593,6 +593,10 @@ const CHARS = (() => {
   {
     let k = 0;
     for (const key in EXPR_LIST) for (const e of EXPR_LIST[key]) { (EXPR[key] = EXPR[key] || {})[e] = [(k % 8) * 256, 2688 + Math.floor(k / 8) * 256, 256]; k++; }
+    // olhares dos cantores (Gabi e Betão): ficam no canto livre embaixo do atlas
+    EXPR.gabi.alto = [1024, 3840, 256]; EXPR.gabi.forte = [1280, 3840, 256]; EXPR.betao.alto = [1536, 3840, 256]; EXPR.betao.forte = [1792, 3840, 256];
+    // careta leve (quando a banda erra): dois cantos livres
+    EXPR.gabi.careta = [1536, 3200, 256]; EXPR.betao.careta = [1792, 2432, 256];
     for (let i = 0; i < 28; i++) ["happy", "sing"].forEach((e, j) => { const q = i * 2 + j; (EXPR["fx" + i] = EXPR["fx" + i] || {})[e] = [(q % 16) * 128, 3456 + Math.floor(q / 16) * 128, 128]; });
   }
   function faceExpr(g, key, L, ex0, slot) {
@@ -616,6 +620,44 @@ const CHARS = (() => {
     } else if (ex0 === "sing") {
       closedDown(); mouthCover(); blushA(0.25);
       g.fillStyle = "#5a1622"; g.beginPath(); g.ellipse(X + 128, my - 2, 13, 17, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
+    } else if (ex0 === "careta") {
+      // careta leve de "ops": um olho apertado, o outro meio fechado, sobrancelha de preocupado e dente cerrado de lado
+      const brow = "#" + (((L.npc && L.npc.brow) || L.browCol || L.hair || 0x3a2214).toString(16).padStart(6, "0"));
+      for (const s of [-1, 1]) {
+        cover(ex(s), ey - 8, 46, 42); g.strokeStyle = INK; g.lineWidth = 8; g.beginPath();
+        if (s < 0) { g.moveTo(ex(s) - 20, ey - 8); g.lineTo(ex(s) + 6, ey); g.lineTo(ex(s) - 20, ey + 8); }
+        else { g.moveTo(ex(s) - 20, ey + 2); g.quadraticCurveTo(ex(s), ey - 6, ex(s) + 20, ey + 2); }
+        g.stroke();
+        g.strokeStyle = brow; g.lineWidth = 9; g.beginPath(); g.moveTo(ex(s) - s * 22, ey - 30); g.lineTo(ex(s) + s * 20, ey - 40); g.stroke();
+      }
+      g.strokeStyle = INK; mouthCover(); blushA(0.2);
+      g.save(); g.translate(X + 132, my - 4); g.rotate(-0.12);
+      g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect ? g.roundRect(-26, -9, 52, 18, 7) : g.rect(-26, -9, 52, 18); g.fill(); g.lineWidth = 6; g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); for (const x of [-12, 0, 12]) { g.moveTo(x, -8); g.lineTo(x, 8); } g.stroke(); g.restore();
+    } else if (ex0 === "alto" || ex0 === "forte") {
+      // alto: nota aguda, sobrancelha lá em cima, olho arregalado olhando pra cima e boca em "ó"
+      // forte: refrão com força, sobrancelha franzida, olho apertadinho e boca bem aberta
+      const iris = key === "gabi" ? "#6b6a3a" : (L.npc && L.npc.iris) || "#4a2e1a", lash = key === "gabi" || (L.npc && L.npc.lash), brow = "#" + (((L.npc && L.npc.brow) || L.browCol || L.hair || 0x3a2214).toString(16).padStart(6, "0"));
+      for (const s of [-1, 1]) {
+        cover(ex(s), ey - 10, 48, 46);
+        if (ex0 === "alto") {
+          g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(ex(s), ey, 23, 25, 0, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+          g.fillStyle = iris; g.beginPath(); g.arc(ex(s) + s * 1, ey - 7, 12, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(ex(s) + s * 1, ey - 7, 6, 0, 7); g.fill();
+          g.fillStyle = "#ffffff"; g.beginPath(); g.arc(ex(s) + 5, ey - 12, 3.5, 0, 7); g.fill();
+          if (lash) { g.lineWidth = 4; for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(ex(s) + s * (12 + k * 6), ey - 22 + Math.abs(k) * 3); g.lineTo(ex(s) + s * (18 + k * 8), ey - 31 + Math.abs(k) * 3); g.stroke(); } }
+          g.strokeStyle = brow; g.lineWidth = 9; g.beginPath(); g.moveTo(ex(s) - 22, ey - 44); g.quadraticCurveTo(ex(s), ey - 60, ex(s) + 22, ey - 44); g.stroke();
+        } else {
+          g.strokeStyle = INK; g.lineWidth = 8; g.beginPath(); g.moveTo(ex(s) - 22, ey + 2); g.quadraticCurveTo(ex(s), ey - 8, ex(s) + 22, ey + 2); g.stroke();
+          g.lineWidth = 5; g.beginPath(); g.moveTo(ex(s) - 16, ey + 9); g.quadraticCurveTo(ex(s), ey + 13, ex(s) + 16, ey + 9); g.stroke();
+          if (lash) { g.lineWidth = 4; g.beginPath(); g.moveTo(ex(s) + s * 22, ey + 2); g.lineTo(ex(s) + s * 30, ey - 4); g.stroke(); }
+          g.strokeStyle = brow; g.lineWidth = 9; g.beginPath(); g.moveTo(ex(s) - s * 24, ey - 32); g.lineTo(ex(s) + s * 18, ey - 22); g.stroke();
+        }
+      }
+      g.strokeStyle = INK; mouthCover(); blushA(ex0 === "forte" ? 0.45 : 0.3);
+      g.fillStyle = "#5a1622"; g.beginPath();
+      if (ex0 === "alto") g.ellipse(X + 128, my, 13, 19, 0, 0, 7); else g.ellipse(X + 128, my - 2, 22, 15, 0, 0, 7);
+      g.fill(); g.lineWidth = key === "gabi" ? 7 : 6; if (key === "gabi") g.strokeStyle = "#c8283c"; g.stroke(); g.strokeStyle = INK;
+      if (ex0 === "forte") { g.fillStyle = "#ffffff"; g.fillRect(X + 112, my - 15, 32, 5); g.fillStyle = "#ff7a8a"; g.beginPath(); g.ellipse(X + 128, my + 7, 10, 4, 0, 0, 7); g.fill(); }
     } else if (ex0 === "voc") {
       // cantando de olho aberto: boca aberta de "a"
       mouthCover();
@@ -639,6 +681,7 @@ const CHARS = (() => {
       g.fillStyle = "#5a1622"; g.beginPath(); g.ellipse(X + 128, my - 2, 11, 14, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
       for (const s of [-1, 1]) { g.lineWidth = 6; g.beginPath(); g.moveTo(ex(s) - 20, ey - 58); g.quadraticCurveTo(ex(s), ey - 70, ex(s) + 20, ey - 58); g.stroke(); }
     }
+    if (L.npc && L.npc.mustache && ex0 !== "nervous") { g.fillStyle = "#" + L.npc.mustache.toString(16).padStart(6, "0"); g.beginPath(); g.moveTo(X + 96, my - 16); g.quadraticCurveTo(X + 112, my - 36, X + 128, my - 26); g.quadraticCurveTo(X + 144, my - 36, X + 160, my - 16); g.quadraticCurveTo(X + 128, my - 22, X + 96, my - 16); g.fill(); }
     g.restore();
   }
   // retângulo do rosto no atlas e o deslocamento até a expressão (pro shader)
