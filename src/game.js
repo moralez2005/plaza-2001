@@ -2148,6 +2148,7 @@ const STREET = (() => {
       if (ev === "start") {
         FS.play = { who: d.who, song: d.song, style: d.style || "rock", hits: 0, miss: 0, streak: 0, t0: FS.t };
         sayIn("cabeca", "Um, dois, três, quatro!", 2.2);
+        try { crowdBuild(flowTh(FS.play.style)); } catch (e) {}
         FS.per = d.per || 0.5; FS.ph = d.ph || 0; IN.lock = 1; IN.dancing = null;
         for (const n of IN.R.npcR) { n.expr = null; n.keepExpr = 0; }
       } else if (ev === "charts") { FS.charts = d.all || null; FS.ci = {}; FS.lane = {}; }
@@ -2335,14 +2336,62 @@ const STREET = (() => {
     }
     // "flow": quando você tá mandando muito bem, a mente da banda vai pra um show de verdade
     const FLOW_AT = 25;
+    // plateia de verdade (personagens da festa reaproveitados): cada um com seu jeito de curtir e seu tempo
+    const CROWD = {}, flowTh = (st) => (st === "reggae" ? "praia" : st === "mpb" ? "luau" : "show");
+    function crowdBuild(th) {
+      if (CROWD[th]) return CROWD[th];
+      const R1 = ART.rng(th.length * 31 + 7), keys = Object.keys(ART.LOOKS).filter((k) => /^fx\d+$/.test(k) && k !== "fx27" && ART.LOOKS[k].name !== "Marcão");
+      for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(R1() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
+      // quem aparece de novo ganha outra camiseta (ninguém fica "gêmeo" na plateia)
+      const TOPS = [[0x2f6fd8, 0x1f4fb8], [0xe8262b, 0xb81a20], [0x1b1530, 0x2a2440], [0xffd23f, 0xe8b81f], [0x2fae6a, 0x1f8e4a], [0xf4f4f4, 0xdcdcdc], [0x8c5cff, 0x6a3ee0], [0xff8a1f, 0xe06a10]];
+      const used = {};
+      const out = [], add = (k, x, y, z, yaw, mood) => {
+        const n = (used[k] = (used[k] || 0) + 1), base = ART.LOOKS[k], tp = TOPS[(n * 3 + k.length) % TOPS.length];
+        const look = Object.assign({}, base, th === "show" ? { lei: null } : {}, n > 1 ? { top: tp[0], top2: tp[1], print: n % 2 ? base.print : null } : {});
+        out.push({ rig: ART.makeRig(Rn, look), face: base.face, x, y, z, yaw, mood, ph: R1() * 6.28, sp: 0.8 + R1() * 0.5, k });
+      };
+      if (th === "show") {
+        const moods = ["pump", "jump", "hands", "pump", "sway", "light", "jump", "pump"];
+        for (let i = 0; i < 44; i++) { const row = Math.floor(i / 9), x = -5.2 + (i % 9) * 1.3 + (row % 2) * 0.6 + (R1() - 0.5) * 0.35, z = 1.25 - row * 1.0 + (R1() - 0.5) * 0.3; add(keys[i % keys.length], x, -1.1, z, -Math.PI / 2 + (R1() - 0.5) * 0.4 - x * 0.03, moods[(i * 3 + row) % moods.length]); }
+      } else if (th === "praia") {
+        const moods = ["sway", "wave", "sway", "clap", "dance", "wave"];
+        for (let i = 0; i < 34; i++) { const row = Math.floor(i / 7), x = -5.2 + (i % 7) * 1.7 + (row % 2) * 0.8 + (R1() - 0.5) * 0.5, z = 1.4 - row * 1.3 + (R1() - 0.5) * 0.4; add(keys[i % keys.length], x, -0.7, z, -Math.PI / 2 + (R1() - 0.5) * 0.6 - x * 0.04, moods[(i * 5 + row) % moods.length]); }
+      } else {
+        // luau: roda sentada na areia em volta da fogueira, virada pra banda
+        const moods = ["sitsway", "sitclap", "sitlight", "sitsway", "hug"];
+        for (let i = 0; i < 14; i++) { const a = Math.PI * (1.1 + (i / 13) * 0.8), r = 2.3 + (i % 2) * 0.6, x = Math.cos(a) * r * 1.45, z = 0.6 + Math.sin(a) * r * 0.9 - 0.1; add(keys[i % keys.length], x, 0, z, -Math.PI / 2 - Math.atan2(x, 4.5 - z) * 0.8, moods[i % moods.length]); }
+        // em pé atrás da roda, curtindo de boa
+        for (let i = 0; i < 10; i++) { const x = (i < 5 ? -5.8 + i * 1.0 : 1.6 + (i - 5) * 1.0) + (R1() - 0.5) * 0.3, z = -3.4 - (i % 2) * 0.9 - R1() * 0.4; add(keys[(i + 14) % keys.length], x, 0, z, -Math.PI / 2 + (R1() - 0.5) * 0.5, ["sway", "light", "sway", "clap"][i % 4]); }
+      }
+      return (CROWD[th] = out);
+    }
+    function crowdPose(c, B, t) {
+      const b = B * c.sp + c.ph, q = (((B % 1) + 1) % 1), hit = Math.exp(-q * 6), s = Math.abs(Math.sin(b * Math.PI));
+      let p, hop = 0;
+      if (c.mood === "pump") { const up = 1.62 + hit * 0.38; p = POSE({ hF: [0.18, up, 0.2], hB: [0.02, 0.98, -0.26], hp: -0.18, lean: -0.05, hy: Math.sin(b * 0.5) * 0.25 }); hop = hit * 0.05; }
+      else if (c.mood === "jump") { hop = Math.max(0, Math.sin(b * Math.PI)) * 0.16; p = POSE({ hF: [0.05, 1.3 + hop * 2, 0.32], hB: [0.05, 1.3 + hop * 2, -0.32], hp: -0.1 }); }
+      else if (c.mood === "hands") { const w = Math.sin(b * Math.PI * 0.5) * 0.2; p = POSE({ hF: [0.08, 1.95, 0.3 + w], hB: [0.08, 1.95, -0.3 + w], hp: -0.25, roll: w * 0.4 }); }
+      else if (c.mood === "light") { const w = Math.sin(b * Math.PI * 0.25) * 0.25; p = POSE({ hF: [0.15, 1.9, 0.18 + w], hB: [0.02, 0.98, -0.26], hp: -0.2, roll: w * 0.3, twist: w * 0.3 }); }
+      else if (c.mood === "wave") { const w = Math.sin(b * Math.PI * 0.5) * 0.3; p = POSE({ hF: [0.1, 1.85, 0.22 + w], hB: [0.02, 0.98, -0.26], twist: w * 0.4, roll: w * 0.2, dip: 0.03 * s }); }
+      else if (c.mood === "clap") { const cl = (Math.floor(B) % 2) ? Math.exp(-q * 5) : 0; p = POSE({ hF: [0.32, 1.32, 0.03 + (1 - cl) * 0.12], hB: [0.32, 1.32, -0.03 - (1 - cl) * 0.12], dip: 0.025 * s, hy: Math.sin(b * 0.5) * 0.2 }); }
+      else if (c.mood === "dance") { const w = Math.sin(b * Math.PI); p = POSE({ twist: w * 0.3, roll: w * 0.12, dip: 0.05 * s, hF: [0.2, 1.15 + s * 0.2, 0.3], hB: [0.2, 1.15 + (1 - s) * 0.2, -0.3], fxF: w * 0.08, fxB: -w * 0.08 }); }
+      else if (c.mood === "sway") { const w = Math.sin(b * Math.PI * 0.5); p = POSE({ twist: w * 0.15, roll: w * 0.08, dip: 0.02 * s, hy: w * 0.2 }); }
+      else if (c.mood === "sitclap") { const cl = (Math.floor(B) % 2) ? Math.exp(-q * 5) : 0; p = SITG(t, { lean: 0.05, hp: 0.05, hF: [0.3, 0.72, 0.03 + (1 - cl) * 0.1], hB: [0.3, 0.72, -0.03 - (1 - cl) * 0.1] }); }
+      else if (c.mood === "sitlight") { const w = Math.sin(b * Math.PI * 0.25) * 0.2; p = SITG(t, { lean: -0.05, hp: -0.15, roll: w * 0.3, hF: [0.12, 1.32, 0.2 + w], hB: [-0.3, 0.13, -0.27, 1] }); }
+      else if (c.mood === "hug") p = HUGP(t, { roll: Math.sin(b * Math.PI * 0.5) * 0.08, hy: Math.sin(b * 0.3) * 0.2 });
+      else { const w = Math.sin(b * Math.PI * 0.5); p = SITG(t, { roll: w * 0.1, twist: w * 0.08, hp: 0.15 }); }
+      c.rig.pose(M.mul(M.T(c.x, c.y - 0.1 + hop, c.z), M.RY(c.yaw)), p);
+      const e = c.mood === "hug" || c.mood === "sitsway" ? (Math.sin(b * 0.4) > 0.6 ? "happy" : null) : Math.sin(b * 0.6) > 0.1 ? "happy" : null;
+      if (e !== c.e) { c.e = e; setExpr(c.rig.objs[0], c.face, e); }
+    }
     function flowSet(R, D, on) {
       if (!!FS.flow === on) return;
       if (on) {
-        const th = FS.play.style === "reggae" ? "praia" : FS.play.style === "mpb" ? "luau" : "show", F = R.flow[th];
+        const th = flowTh(FS.play.style), F = R.flow[th];
         FS.garScene = FS.garScene || Object.assign({}, R.scene);
         Object.assign(R.scene, F.scene); R.scene.lights = new Float32Array(F.lights.flat());
-        const ex = [F.beams, F.lamps, F.cans, F.smoke, F.fire, F.bulbs].filter(Boolean);
-        FS.flow = { th, F, t0: FS.t, objs: F.base.concat(F.crowd, ex) };
+        const ex = [F.beams, F.lamps, F.cans, F.smoke, F.fire, F.bulbs].filter(Boolean), CR = crowdBuild(th);
+        FS.flow = { th, F, t0: FS.t, CR, objs: F.base.concat(ex, CR.map((c) => c.rig.objs[0])) };
       } else {
         if (FS.garScene) { const keep = R.scene.lightCols; Object.assign(R.scene, FS.garScene); R.scene.lightCols = keep; R.scene.lights = new Float32Array(R.lights.flat()); }
         FS.flow = null;
@@ -2354,11 +2403,7 @@ const STREET = (() => {
     }
     function flowFrame(R, D, B, t) {
       const F = FS.flow.F, th = FS.flow.th, bar = Math.floor(B / 4), q = (((B % 1) + 1) % 1);
-      for (const c of F.crowd) {
-        const b = th === "luau" ? 0 : Math.max(0, Math.sin(B * Math.PI * (c.sp > 1 ? 2 : 1) + c.ph)) * c.amp * (th === "show" ? 2.2 : 1.2);
-        const sw = th === "show" ? 0 : Math.sin((B * Math.PI) / 2 + c.ph) * (th === "luau" ? 0.03 : 0.06);
-        c.mo = M.T(sw, b, 0);
-      }
+      for (const c of FS.flow.CR) crowdPose(c, B, t);
       const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72)), pulse = 0.6 + Math.exp(-q * 5) * 0.9;
       if (th === "show") {
         const C = F.cols[((bar % 4) + 4) % 4], C2 = F.cols[(((bar + 2) % 4) + 4) % 4];

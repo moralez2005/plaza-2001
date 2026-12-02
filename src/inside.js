@@ -1315,7 +1315,7 @@ const INSIDE = (() => {
       // estrelas
       const sky = new Mesh(); for (let k = 0; k < 160; k++) { const az = R0() * Math.PI * 2, el = 0.2 + R0() * 1.2; sky.ball([Math.cos(az) * Math.cos(el) * 90, Math.sin(el) * 90, Math.sin(az) * Math.cos(el) * 90], 0.25, hex(0xffffff), 2, 4, 2); }
       const tops = [0x1b1530, 0x2a2a32, 0xd8282c, 0xffffff, 0x3a3a44, 0xff4fa3, 0x2457c8, 0x6a6a72];
-      const cr = crowd(110, (i) => { const r = R0(); return [-6.3 + R0() * 12.6, -drop, 1.3 - r * r * 11]; }, tops, [1, 1, 0, 1, 0]);
+      const cr = [];
       out.show = { base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }, { g: up(sky, { outline: false }), tex }],
         crowd: cr, beams: { g: up(beams, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, lamps: { g: up(lamps, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, cans: { g: up(cans), mo: M.I() }, smoke: { g: up(smoke, { outline: false }), mo: M.I() },
         lights: [[-0.75, 3.2, 3.2], [0.75, 3.2, 3.2], [-1.7, 3.2, 4.4], [1.85, 3.2, 4.3], [0, 3.0, 5.9], [0, 2.0, -2]],
@@ -1347,7 +1347,7 @@ const INSIDE = (() => {
       // caixas de som de madeira
       for (const sx of [-1, 1]) { const x = sx * 5.6; st.box(x - 0.45, -drop, 2.2, x + 0.45, -drop + 1.5, 2.9, woodD); for (const dy of [0.45, 1.1]) thin.tube([x, -drop + dy, 2.19], [x, -drop + dy, 2.17], 0.22, 0.22, 12, dark); }
       const tops = [0xffd23f, 0x2fae6a, 0xd8282c, 0xff8a1f, 0x3fd0ff, 0xffffff, 0xff4fa3, 0xf0c7a4];
-      const cr = crowd(80, (i) => { const r = R0(); return [-7 + R0() * 14, -drop, 1.9 - r * 12]; }, tops, [0, 0, 1, 0]);
+      const cr = [];
       out.praia = { base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }], crowd: cr,
         lights: [[0, 3.0, 3.3], [-2.5, 3.0, 5], [2.5, 3.0, 5], [0, 2, 0]], cols: [[1, 0.75, 0.45]],
         scene: { sun: V.norm([0.15, 0.32, 0.93]), top: hex(0xff6a7a), mid: hex(0xffa070), hz: hex(0xffe0a0), fog: hex(0xffc898), fogd: 0.004, shade: hex(0x9a5a7a), ink: hex(0x2a1530), ink_w: 1.5, amb: [1.05, 0.88, 0.8], night: 0.15, wet: 0 } };
@@ -1362,7 +1362,7 @@ const INSIDE = (() => {
       for (let k = 0; k < 260; k++) { const az = R0() * Math.PI * 2, el = 0.15 + R0() * 1.3; thin.ball([Math.cos(az) * Math.cos(el) * 110, Math.sin(el) * 110, Math.sin(az) * Math.cos(el) * 110], 0.28, hex(k % 9 ? 0xffffff : 0xbfd8ff), 2, 4, 2); }
       // tapetinho de esteira sob a banda, troncos pra sentar, tochas e varal de lâmpadas
       for (let k = 0; k < 9; k++) fl.quad([-3 + k * 0.7, 0.004, 3.2], [-3 + k * 0.7, 0.004, 7.4], [-2.35 + k * 0.7, 0.004, 7.4], [-2.35 + k * 0.7, 0.004, 3.2], hex(k % 2 ? 0xd8c090 : 0xc8a870));
-      for (const [x, z, r] of [[-2.6, 0.6, 0.5], [2.6, 0.6, -0.5], [-1.2, -0.6, 0.15], [1.4, -0.7, -0.2]]) { st.tf = M.mul(M.T(x, 0.13, z), M.RY(r)); st.tube([-0.8, 0, 0], [0.8, 0, 0], 0.14, 0.14, 8, hex(0x6a4a2a)); st.tf = null; }
+      for (const [x, z, r] of [[-5.2, -1.6, 0.4], [5.2, -1.4, -0.4]]) { st.tf = M.mul(M.T(x, 0.13, z), M.RY(r)); st.tube([-0.8, 0, 0], [0.8, 0, 0], 0.14, 0.14, 8, hex(0x6a4a2a)); st.tf = null; }
       const fl2 = new Mesh(), torches = [[-3.6, 2.9], [3.6, 2.9], [-3.8, 7.3], [3.8, 7.3], [-5.5, -2], [5.5, -2]];
       for (const [x, z] of torches) { st.tube([x, 0, z], [x, 1.8, z], 0.035, 0.035, 5, bamboo); st.tube([x, 1.8, z], [x, 2.0, z], 0.07, 0.08, 7, hex(0x5a3a1a)); fl2.tube([x, 2.0, z], [x, 2.35, z], 0.07, 0.0, 7, hex(0xffa030), 2); fl2.tube([x, 2.0, z], [x, 2.22, z], 0.045, 0.0, 6, hex(0xfff0a0), 2); }
       // fogueira no meio da roda
@@ -1378,7 +1378,7 @@ const INSIDE = (() => {
       palm(-6.5, 5, 6.2, 1.0); palm(7, 4, 6.8, -1.1); palm(-9, -3, 7, 0.8); palm(10, -4, 6.5, -0.7);
       const tops = [0xf6f2e4, 0xff8a6a, 0x3fd0ff, 0xffd23f, 0xe8a0c8, 0x8ad8a8, 0xffffff];
       // roda em volta da fogueira (sentados) e alguns em pé atrás
-      const cr = crowd(34, (i) => { if (i < 20) { const a = Math.PI * (1.08 + (i / 19) * 0.84), r = 2.1 + (i % 3) * 0.55; return [FC[0] + Math.cos(a) * r * 1.5, 0, FC[2] + Math.sin(a) * r - 0.2]; } return [-5 + R0() * 10, 0, -3.2 - R0() * 4]; }, tops, [2, 2, 2, 0], 6);
+      const cr = [];
       out.luau = { base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }], crowd: cr,
         fire: { g: up(fl2, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, bulbs: { g: up(bulbs, { outline: false }), mo: M.I(), tint: [1, 1, 1] },
         lights: [[FC[0], 0.9, FC[2]], [-3.6, 2.2, 2.9], [3.6, 2.2, 2.9], [-3.8, 2.2, 7.3], [3.8, 2.2, 7.3], [0, 1.9, 2.9]], cols: [[1, 0.55, 0.22]],
