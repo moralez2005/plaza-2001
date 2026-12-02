@@ -2348,6 +2348,7 @@ const STREET = (() => {
         FS.flow = null;
       }
       for (const k of ["bulbs", "fanB", "fanH", "fanR", "car"]) if (D[k]) D[k].hidden = on;
+      if (D.poster) D.poster.hidden = on || !D.poster.tex;
       if (D.dog) { D.dog.hidden = D.tail.hidden = on && FS.flow && FS.flow.th !== "luau"; }
       ui.band && ui.band("flow", { on: on ? 1 : 0, th: on ? FS.flow.th : null });
     }

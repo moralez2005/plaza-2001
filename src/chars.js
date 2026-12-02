@@ -148,11 +148,11 @@ const CHARS = (() => {
   // Betão: primo do Diogo, 25 anos, dono da garagem onde a Raízes ensaia. Loiro escuro de cabelo curto,
   // cavanhaque, camisa xadrez aberta por cima da regata, bermuda jeans e chinelo: o mesmo jeito desencanado do Diogo
   LOOKS.betao = {
-    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xa8823a, hairSun: 0xe8c878, hairStyle: "surf", headband: 0xc8582a, headband2: 0xffd23f, shells: 0xf6f0dc, top: 0x3a6a8a, top2: 0x2a5070, jacket: true, inner: 0xf2efe4,
+    name: "Betão", face: "betao", skin: 0xe8b894, hair: 0xa8823a, hairStyle: "long", part: "center", hairLen: 0.55, shells: 0xf6f0dc, top: 0x5e6252, top2: 0x4a4e40, jacket: true, inner: 0x3c3c38,
     pants: 0x5a7aa8, bermuda: true, socks: 0xe8b894, chinelo: 0x2a2a30, strap: 0xffd23f, shoe: 0x2a2a30, shoeToe: 0x2a2a30, sole: 0x2a2a30, lace: 0x2a2a30,
     tee: "loose", sleeve: "short", rasta: true, flare: 0.2, pantsR: 0.95,
     len: { thigh: 0.51, shin: 0.51, torso: 0.52, up: 0.32, fore: 0.3 }, headScale: 0.92, shoulder: 1.12,
-    npc: { mouth: "smile", brow: 0x7a5a24, iris: "#3a5a7a", blush: 0.08, mustache: 0x9a7432, goatee: 0x9a7432 }, idle: "calm",
+    npc: { mouth: "smile", brow: 0x6a4a1c, iris: "#3a5a7a", blush: 0.04, mustache: 0x9a7432, goatee: 0x9a7432, adult: 1 }, idle: "calm",
   };
   // Ana Lívia: amiga da Kauane, estilo parecido mas de patricinha. Loira, olhos verdes, óculos de aro fino, jaqueta
   // felpuda rosa-bebê, blusinha branca, jeans claro boca de sino e tênis branco de plataforma
@@ -534,7 +534,11 @@ const CHARS = (() => {
     } else if (L.npc) {
       // moradores: olho, sobrancelha, boca e detalhes (bigode, óculos, rugas, batom, sardas)
       const o = L.npc;
-      for (const sd of [-1, 1]) eye(sd, { iris: o.iris || "#4a2a18", h: o.old ? 15 : 20, w: o.old ? 26 : 28, lash: o.lash, look: 3 });
+      for (const sd of [-1, 1]) eye(sd, { iris: o.iris || "#4a2a18", h: o.old ? 15 : o.adult ? 16 : 20, w: o.old ? 26 : o.adult ? 27 : 28, lash: o.lash, look: 3 });
+      if (o.adult) {
+        // olhar de adulto tranquilo: pálpebra de cima meio caída (traço reto por cima do olho)
+        g.strokeStyle = INK; g.lineWidth = 6; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(ex(sd) - 27, ey - 4); g.quadraticCurveTo(ex(sd), ey - 13, ex(sd) + 27, ey - 5); g.stroke(); }
+      }
       if (o.old) { g.strokeStyle = INK; g.lineWidth = 8; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(ex(sd) - 26, ey - 6); g.quadraticCurveTo(ex(sd), ey - 18, ex(sd) + 26, ey - 6); g.stroke(); } }
       g.fillStyle = "#" + (o.brow || 0x2a1a10).toString(16).padStart(6, "0");
       for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(ex(sd) - sd * 26, ey - 34 - (o.brow2 || 0) * sd); g.quadraticCurveTo(ex(sd), ey - 46, ex(sd) + sd * 30, ey - 36 + (o.frown ? 8 : 0)); g.lineTo(ex(sd) + sd * 30, ey - 30 + (o.frown ? 8 : 0)); g.quadraticCurveTo(ex(sd), ey - 38, ex(sd) - sd * 26, ey - 28); g.fill(); }
@@ -544,6 +548,19 @@ const CHARS = (() => {
       if (o.wing) { g.strokeStyle = INK; g.lineWidth = 7; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(ex(sd) + sd * 18, ey - 10); g.lineTo(ex(sd) + sd * 44, ey - 26); g.stroke(); } }
       if (o.nosering) { g.strokeStyle = "#d5dbe8"; g.lineWidth = 4; g.beginPath(); g.arc(X + 146, my - 40, 7, -0.6, 2.2); g.stroke(); }
       if (o.freckles) { g.fillStyle = "rgba(120,60,30,.5)"; for (const [dx, dy] of [[-56, 40], [-46, 48], [52, 42], [60, 48], [-60, 50], [44, 38]]) { g.beginPath(); g.arc(X + 128 + dx, ey + dy, 3, 0, 7); g.fill(); } }
+      if (o.adult) {
+        // marcas de expressão leves: bigode chinês, pé de galinha, duas linhas na testa e barba por fazer
+        const br = o.brow || 0x2a1a10, rgb = [(br >> 16) & 255, (br >> 8) & 255, br & 255].join(",");
+        g.strokeStyle = "rgba(110,55,30,.28)"; g.lineWidth = 4;
+        for (const sd of [-1, 1]) {
+          g.beginPath(); g.moveTo(X + 128 + sd * 30, my - 34); g.quadraticCurveTo(X + 128 + sd * 42, my - 16, X + 128 + sd * 36, my + 2); g.stroke();
+          for (const k of [-1, 1]) { g.beginPath(); g.moveTo(ex(sd) + sd * 33, ey + k * 4); g.lineTo(ex(sd) + sd * 43, ey + k * 9); g.stroke(); }
+        }
+        g.strokeStyle = "rgba(110,55,30,.2)"; g.lineWidth = 3;
+        for (const dy of [0, 11]) { g.beginPath(); g.moveTo(X + 92, ey - 64 + dy); g.quadraticCurveTo(X + 128, ey - 70 + dy, X + 164, ey - 64 + dy); g.stroke(); }
+        // sombra leve de barba no maxilar (tom do cabelo, bem transparente)
+        g.fillStyle = `rgba(${rgb},.14)`; g.beginPath(); g.moveTo(X + 72, my - 34); g.quadraticCurveTo(X + 80, my + 46, X + 128, my + 54); g.quadraticCurveTo(X + 176, my + 46, X + 184, my - 34); g.quadraticCurveTo(X + 166, my + 14, X + 128, my + 18); g.quadraticCurveTo(X + 90, my + 14, X + 72, my - 34); g.fill();
+      }
       if (o.old) { g.strokeStyle = "rgba(80,40,20,.35)"; g.lineWidth = 4; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X + 128 + sd * 38, my - 24); g.quadraticCurveTo(X + 128 + sd * 46, my - 8, X + 128 + sd * 40, my + 6); g.stroke(); g.beginPath(); g.moveTo(ex(sd) + sd * 30, ey + 6); g.lineTo(ex(sd) + sd * 40, ey + 2); g.stroke(); } }
       if (o.lips) { g.fillStyle = "#" + o.lips.toString(16).padStart(6, "0"); g.beginPath(); g.moveTo(X + 106, my - 6); g.quadraticCurveTo(X + 128, my - 16, X + 150, my - 6); g.quadraticCurveTo(X + 128, my + 12, X + 106, my - 6); g.fill(); }
       g.strokeStyle = INK; g.lineWidth = 6; g.beginPath();
@@ -552,7 +569,11 @@ const CHARS = (() => {
       else { g.moveTo(X + 104, my - 10); g.quadraticCurveTo(X + 128, my + 8, X + 152, my - 10); }
       g.stroke();
       if (o.mustache) { g.fillStyle = "#" + o.mustache.toString(16).padStart(6, "0"); g.beginPath(); g.moveTo(X + 96, my - 10); g.quadraticCurveTo(X + 112, my - 30, X + 128, my - 20); g.quadraticCurveTo(X + 144, my - 30, X + 160, my - 10); g.quadraticCurveTo(X + 128, my - 16, X + 96, my - 10); g.fill(); }
-      if (o.goatee) { g.fillStyle = "#" + o.goatee.toString(16).padStart(6, "0"); g.globalAlpha = 0.92; g.beginPath(); g.moveTo(X + 110, my + 10); g.quadraticCurveTo(X + 112, my + 46, X + 128, my + 52); g.quadraticCurveTo(X + 144, my + 46, X + 146, my + 10); g.quadraticCurveTo(X + 128, my + 20, X + 110, my + 10); g.fill(); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X + 128 + sd * 30, my - 12); g.quadraticCurveTo(X + 128 + sd * 34, my + 8, X + 128 + sd * 20, my + 16); g.lineTo(X + 128 + sd * 16, my + 12); g.quadraticCurveTo(X + 128 + sd * 26, my + 2, X + 128 + sd * 24, my - 10); g.fill(); } g.globalAlpha = 1; }
+      if (o.goatee && o.goateeChin) {
+        // cavanhaque só no queixo (sem bigode): um tufo afinando pra baixo
+        g.fillStyle = "#" + o.goatee.toString(16).padStart(6, "0"); g.globalAlpha = 0.95; g.beginPath();
+        g.moveTo(X + 114, my + 16); g.quadraticCurveTo(X + 113, my + 44, X + 128, my + 58); g.quadraticCurveTo(X + 143, my + 44, X + 142, my + 16); g.quadraticCurveTo(X + 128, my + 24, X + 114, my + 16); g.fill(); g.globalAlpha = 1;
+      } else if (o.goatee) { g.fillStyle = "#" + o.goatee.toString(16).padStart(6, "0"); g.globalAlpha = 0.92; g.beginPath(); g.moveTo(X + 110, my + 10); g.quadraticCurveTo(X + 112, my + 46, X + 128, my + 52); g.quadraticCurveTo(X + 144, my + 46, X + 146, my + 10); g.quadraticCurveTo(X + 128, my + 20, X + 110, my + 10); g.fill(); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(X + 128 + sd * 30, my - 12); g.quadraticCurveTo(X + 128 + sd * 34, my + 8, X + 128 + sd * 20, my + 16); g.lineTo(X + 128 + sd * 16, my + 12); g.quadraticCurveTo(X + 128 + sd * 26, my + 2, X + 128 + sd * 24, my - 10); g.fill(); } g.globalAlpha = 1; }
       if (o.beard) { g.fillStyle = "#" + o.beard.toString(16).padStart(6, "0"); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(X + 70, my - 30); g.quadraticCurveTo(X + 80, my + 50, X + 128, my + 56); g.quadraticCurveTo(X + 176, my + 50, X + 186, my - 30); g.quadraticCurveTo(X + 170, my + 18, X + 128, my + 20); g.quadraticCurveTo(X + 86, my + 18, X + 70, my - 30); g.fill(); g.globalAlpha = 1; }
       if (o.glasses) { g.strokeStyle = "#" + o.glasses.toString(16).padStart(6, "0"); g.lineWidth = 7; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(ex(sd), ey, 34, 28, 0, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(ex(-1) + 34, ey - 4); g.lineTo(ex(1) - 34, ey - 4); g.stroke(); }
     } else {
@@ -599,7 +620,7 @@ const CHARS = (() => {
     const closedDown = () => { for (const s of [-1, 1]) { cover(ex(s), ey, 36, 28); g.lineWidth = 8; g.beginPath(); g.moveTo(ex(s) - 22, ey - 2); g.quadraticCurveTo(ex(s), ey + 12, ex(s) + 22, ey - 2); g.stroke(); } };
     const mouthCover = () => cover(X + 128, my - 4, 40, 22);
     if (ex0 === "happy") {
-      closedUp(); mouthCover(); blushA(0.4);
+      closedUp(); mouthCover(); blushA(L.npc && L.npc.adult ? 0.12 : 0.4);
       g.fillStyle = "#5a1622"; g.beginPath(); g.moveTo(X + 100, my - 12); g.quadraticCurveTo(X + 128, my + 26, X + 156, my - 12); g.closePath(); g.fill(); g.lineWidth = 6; g.stroke();
       g.fillStyle = "#ff7a8a"; g.beginPath(); g.ellipse(X + 128, my + 4, 12, 6, 0, 0, 7); g.fill();
       g.fillStyle = "#ffffff"; g.fillRect(X + 108, my - 11, 40, 6);
@@ -1376,6 +1397,34 @@ const CHARS = (() => {
         shard(t, V.sub(o, V.mul(out, 0.02)), mid, 0.034, 0.026, hairL);
         shard(t, mid, V.add(mid, V.add(V.mul(out, 0.03), [0, -0.03, -sgn * 0.03])), 0.026, 0.02, hair);
       }
+    } else if (L.hairStyle === "curlMop") {
+      // cachos soltos médios (estilo batera de banda de colégio): volume em volta da cabeça toda, descendo até a
+      // nuca e cobrindo as orelhas, com a franja de cachos caindo na testa; pontas mais claras de sol
+      const PR = P(1.0);
+      const hp = (a, y, off) => {
+        let k = 0; while (k < PR.length - 2 && PR[k + 1][0] < y) k++;
+        const A = PR[k], B = PR[k + 1], u = Math.max(0, Math.min(1, (y - A[0]) / (B[0] - A[0] || 1)));
+        const rx = A[1] + (B[1] - A[1]) * u, rz = A[2] + (B[2] - A[2]) * u, cx = A[3] + (B[3] - A[3]) * u;
+        const n = V.norm([Math.cos(a) / rx, (y - 0.25) * 2.2, Math.sin(a) / rz]);
+        return V.add([cx + Math.cos(a) * rx, y, Math.sin(a) * rz], V.mul(n, off));
+      };
+      const sun = c(L.hairSun || 0xd8a860);
+      cap({ prof: P(1.01), back: 0.08, bang: 0.3, pow: 3 });
+      for (let ring = 0; ring < 8; ring++) {
+        const y = 0.13 + ring * 0.042, n = ring < 6 ? 17 : 10, off = 0.008 + Math.sin((ring / 7) * Math.PI) * 0.014;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + ring * 0.43 + (R() - 0.5) * 0.25, f = Math.cos(a);
+          if (f > 0.42 && y < 0.31) continue; // rosto livre
+          if (f > 0.75 && y < 0.36) continue;
+          const col = (i + ring) % 5 === 0 ? sun : (i + ring) % 3 === 0 ? hairL : hair;
+          lump(hp(a, Math.min(y + (R() - 0.5) * 0.02, 0.42), off + R() * 0.01), 0.036 + R() * 0.014, 1.1, 0.85 + R() * 0.3, 1.1, col);
+        }
+      }
+      lump([-0.02, 0.44, 0], 0.07, 1.3, 0.6, 1.25, hair);
+      // franja: cachos caindo na testa, meio de lado
+      for (let i = 0; i < 7; i++) { const a = -0.62 + i * 0.2, y = 0.33 - Math.abs(i - 3) * 0.006; lump(hp(a, y, 0.022), 0.034 + R() * 0.008, 1, 1.1, 1, i % 3 === 1 ? sun : i % 2 ? hairL : hair); }
+      // cachinhos soltos nas pontas (quebram a silhueta)
+      for (let i = 0; i < 10; i++) { const a = Math.PI * (0.35 + i * 0.13), y = 0.12 + (i % 3) * 0.05; const p = hp(a, y, 0.035); shard(t, p, V.add(p, [-0.015, -0.035, Math.sin(a) * 0.015]), 0.02, 0.016, i % 2 ? sun : hairL); }
     } else if (L.hairStyle === "afroLow") {
       // black power baixo (K.F.): volume redondo de cachos colado na cabeça, começando acima das orelhas;
       // embaixo dele não tem peça nenhuma — o degradê é pintado na própria cabeça (fadePaint, na montagem da cabeça)
@@ -1497,8 +1546,9 @@ const CHARS = (() => {
       cap({ prof: P(1.05), back: 0.05, bang: 0.28, pow: 2.2 });
       // cortina de trás: painel curvo descendo até o meio das costas, ponta em zigue-zague
       const st = t.v.length, N = 9, rows = [];
+      const HL = L.hairLen || 1;
       for (let k = 0; k < 5; k++) {
-        const y = 0.3 - k * 0.17, w = 0.17 + k * 0.012, dep = 0.06 + k * 0.01;
+        const y = 0.3 - k * 0.17 * HL, w = 0.17 + k * 0.012 * HL, dep = 0.06 + k * 0.01;
         const r = [];
         for (let i = 0; i < N; i++) {
           const a = -Math.PI * 0.42 + (i / (N - 1)) * Math.PI * 0.84;
@@ -1512,8 +1562,8 @@ const CHARS = (() => {
       t.orient([0.1, 0.0, 0], st);
       // mechas da frente sobre os ombros
       for (const z of [-1, 1]) {
-        shard(t, [0.0, 0.24, z * 0.15], [0.03, -0.2, z * 0.18], 0.045, 0.02, hair);
-        shard(t, [-0.04, 0.22, z * 0.16], [-0.03, -0.28, z * 0.2], 0.04, 0.02, L.streak && z > 0 ? c(L.streak) : hairL);
+        shard(t, [0.0, 0.24, z * 0.15], [0.03, 0.24 - 0.44 * HL, z * 0.18], 0.045, 0.02, hair);
+        shard(t, [-0.04, 0.22, z * 0.16], [-0.03, 0.22 - 0.5 * HL, z * 0.2], 0.04, 0.02, L.streak && z > 0 ? c(L.streak) : hairL);
       }
       if (L.part) {
         // risca (no meio ou de lado): cortinas que se abrem a partir dela emoldurando o rosto
