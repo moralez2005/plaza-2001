@@ -969,16 +969,71 @@ const INSIDE = (() => {
     st.box(-3.2, 0, 15.0, 3.2, 0.4, 17.4, blk, { top: hex(0x24202e) });
     st.box(-3.2, 0.04, 14.97, 3.2, 0.1, 15.0, pink, { m: 2 });
     S(-3.2, 15.0, 3.2, 17.4);
-    st.box(-1.5, 0.4, 15.35, 1.5, 1.32, 15.85, hex(0x1c1a24), { top: hex(0x2a2632) });
-    dec(fl, [0, 0.9, 15.34], [-1, 0, 0], [0, 1, 0], 2.6, 0.65, T.fDJ);
-    for (const sx of [-0.78, 0.78]) {
-      st.tf = M.T(sx, 1.32, 15.6);
-      st.box(-0.3, 0, -0.22, 0.3, 0.08, 0.22, hex(0x2a2a32)); st.tube([0, 0.08, 0], [0, 0.095, 0], 0.17, 0.17, 18, hex(0x101014));
-      st.tube([0, 0.095, 0], [0, 0.1, 0], 0.06, 0.06, 10, sx < 0 ? pink : cyan); st.box(0.2, 0.08, 0.1, 0.26, 0.12, 0.16, C.metal, { m: 1 });
-      st.tf = null;
+    st.box(-1.5, 0.4, 15.35, 1.5, 1.32, 16.0, hex(0x1c1a24), { top: hex(0x2a2632) });
+    // ---- o equipamento do Luskinha (visto de perto em primeira pessoa): toca-discos à esquerda, CDJ à direita e a
+    // controladora/mixer no meio. As partes que giram/mexem são objetos separados (dyn.dj), no ponto zero de cada uma.
+    const DY = 1.32, ZC = 15.67, djG = new Mesh(), gry = hex(0x2a2a32), gryT = hex(0x3a3a44), blkM = hex(0x16161c), silver = hex(0xb8bcc4), wht = hex(0xf0f0f0);
+    const knob = (x, z, r, ring) => { djG.tube([x, DY + 0.06, z], [x, DY + 0.082, z], r, r * 0.85, 10, hex(0x202026), 0); djG.box(x - 0.002, DY + 0.082, z - r * 0.85, x + 0.002, DY + 0.084, z - r * 0.2, wht); if (ring) djG.tube([x, DY + 0.06, z], [x, DY + 0.064, z], r + 0.006, r + 0.006, 12, ring, 2, { cap: false }); };
+    const pad = (x, z, w, col) => djG.box(x - w / 2, DY + 0.06, z - w / 2, x + w / 2, DY + 0.072, z + w / 2, col, { m: 2 });
+    { // toca-discos (estilo prata-escuro dos clássicos)
+      const cx = -0.8;
+      djG.box(cx - 0.25, DY, ZC - 0.2, cx + 0.25, DY + 0.075, ZC + 0.2, gry, { top: gryT });
+      for (let i = 0; i < 4; i++) for (const [fx, fz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (i === 0) djG.tube([cx + fx * 0.22, DY - 0.01, ZC + fz * 0.17], [cx + fx * 0.22, DY + 0.005, ZC + fz * 0.17], 0.03, 0.03, 8, blkM);
+      djG.tube([cx - 0.03, DY + 0.075, ZC - 0.01], [cx - 0.03, DY + 0.09, ZC - 0.01], 0.162, 0.162, 24, silver, 1);
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; djG.box(cx - 0.03 + Math.cos(a) * 0.158 - 0.004, DY + 0.08, ZC - 0.01 + Math.sin(a) * 0.158 - 0.004, cx - 0.03 + Math.cos(a) * 0.158 + 0.004, DY + 0.086, ZC - 0.01 + Math.sin(a) * 0.158 + 0.004, hex(0x7a7c84)); }
+      // braço: base, contrapeso, haste e cápsula
+      const pv = [cx + 0.18, DY + 0.1, ZC - 0.13];
+      djG.tube([pv[0], DY + 0.075, pv[2]], pv, 0.035, 0.03, 10, silver, 1); djG.tube(pv, [pv[0] + 0.015, pv[1] + 0.005, pv[2] - 0.07], 0.022, 0.022, 8, blkM); 
+      djG.tube(pv, [cx + 0.11, DY + 0.105, ZC + 0.03], 0.007, 0.007, 6, silver, 1); djG.tube([cx + 0.11, DY + 0.105, ZC + 0.03], [cx + 0.07, DY + 0.1, ZC + 0.07], 0.007, 0.007, 6, silver, 1);
+      djG.box(cx + 0.045, DY + 0.093, ZC + 0.06, cx + 0.085, DY + 0.108, ZC + 0.095, blkM);
+      djG.tube([cx + 0.205, DY + 0.075, ZC - 0.17], [cx + 0.205, DY + 0.11, ZC - 0.17], 0.008, 0.006, 6, silver, 1); djG.ball([cx + 0.205, DY + 0.112, ZC - 0.17], 0.01, hex(0xffe8a0), 2, 6, 4); // lampadinha de agulha
+      // pitch (fader comprido do lado direito), start/stop e 33/45
+      djG.box(cx + 0.195, DY + 0.075, ZC - 0.02, cx + 0.215, DY + 0.077, ZC + 0.17, blkM); 
+      djG.box(cx - 0.235, DY + 0.075, ZC + 0.12, cx - 0.17, DY + 0.088, ZC + 0.18, hex(0x5a5c64)); djG.box(cx - 0.16, DY + 0.075, ZC + 0.15, cx - 0.13, DY + 0.083, ZC + 0.18, hex(0x5a5c64)); djG.box(cx - 0.125, DY + 0.075, ZC + 0.15, cx - 0.095, DY + 0.083, ZC + 0.18, hex(0x5a5c64));
+      djG.ball([cx - 0.12, DY + 0.084, ZC + 0.135], 0.006, hex(0xff4040), 2, 5, 3);
     }
-    st.box(-0.24, 1.32, 15.42, 0.24, 1.42, 15.78, hex(0x2a2a32));
-    for (let k = 0; k < 4; k++) st.box(-0.18 + k * 0.1, 1.42, 15.5, -0.14 + k * 0.1, 1.45, 15.7, [pink, cyan, yel, hex(0x7dff9a)][k], { m: 2 });
+    { // CDJ (toca-CD com o prato grande, tela de forma de onda, play/cue)
+      const cx = 0.8;
+      djG.box(cx - 0.23, DY, ZC - 0.21, cx + 0.23, DY + 0.08, ZC + 0.21, hex(0x1c1c22), { top: hex(0x26262e) });
+      djG.box(cx - 0.18, DY + 0.08, ZC - 0.2, cx + 0.18, DY + 0.083, ZC - 0.11, hex(0x081024), { m: 2 });
+      for (let k = 0; k < 40; k++) { const x = cx - 0.17 + k * 0.0085, h = 0.006 + Math.abs(Math.sin(k * 1.7) * Math.cos(k * 0.6)) * 0.024; djG.box(x, DY + 0.084, ZC - 0.155 - h / 2, x + 0.005, DY + 0.0845, ZC - 0.155 + h / 2, k < 14 ? hex(0xff8a1f) : hex(0x3fd0ff), { m: 2 }); }
+      djG.box(cx - 0.004, DY + 0.0845, ZC - 0.198, cx + 0.004, DY + 0.0848, ZC - 0.112, hex(0xff3030), { m: 2 });
+      djG.tube([cx - 0.02, DY + 0.08, ZC + 0.03], [cx - 0.02, DY + 0.088, ZC + 0.03], 0.142, 0.142, 28, silver, 1, { cap: false });
+      djG.box(cx - 0.215, DY + 0.08, ZC + 0.13, cx - 0.17, DY + 0.09, ZC + 0.175, hex(0x30c060), { m: 2 }); djG.box(cx - 0.215, DY + 0.08, ZC + 0.075, cx - 0.17, DY + 0.09, ZC + 0.12, hex(0xff9a2a), { m: 2 });
+      djG.box(cx + 0.185, DY + 0.08, ZC - 0.05, cx + 0.205, DY + 0.082, ZC + 0.17, blkM);
+      for (let k = 0; k < 4; k++) djG.box(cx - 0.2 + k * 0.03, DY + 0.08, ZC - 0.095, cx - 0.178 + k * 0.03, DY + 0.087, ZC - 0.075, [hex(0x3fd0ff), hex(0x3fd0ff), hex(0xffd23f), hex(0xff4fa3)][k], { m: 2 });
+      djG.box(cx - 0.12, DY + 0.035, ZC + 0.209, cx + 0.12, DY + 0.045, ZC + 0.212, hex(0x050508)); // gaveta do CD
+    }
+    { // controladora/mixer: 2 canais (EQ alto/médio/grave, filtro, fader), VU no meio, pads coloridos nas laterais, crossfader
+      djG.box(-0.33, DY, ZC - 0.23, 0.33, DY + 0.06, ZC + 0.25, hex(0x141418), { top: hex(0x1e1e24) });
+      djG.box(-0.09, DY + 0.06, ZC - 0.215, 0.09, DY + 0.063, ZC - 0.165, hex(0x0a2a10), { m: 2 });
+      for (let k = 0; k < 3; k++) djG.box(-0.075 + k * 0.055, DY + 0.0635, ZC - 0.2, -0.04 + k * 0.055, DY + 0.064, ZC - 0.18, hex(0x7dff9a), { m: 2 });
+      knob(0, ZC - 0.135, 0.022, hex(0xffffff));
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.115;
+        [ZC - 0.15, ZC - 0.1, ZC - 0.05, ZC].forEach((z, i) => knob(x, z, 0.016));
+        knob(x, ZC + 0.055, 0.02, sx < 0 ? hex(0xff4fa3) : hex(0x3fd0ff));
+        djG.box(x - 0.018, DY + 0.06, ZC + 0.088, x + 0.018, DY + 0.07, ZC + 0.105, hex(0xff9a2a), { m: 2 });
+        djG.box(x - 0.004, DY + 0.06, ZC + 0.115, x + 0.004, DY + 0.062, ZC + 0.205, blkM);
+        for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 2; c2++) pad(sx * (0.24 + c2 * 0.045), ZC - 0.12 + r * 0.05, 0.036, [hex(0xff4fa3), hex(0x3fd0ff), hex(0xffd23f), hex(0x7dff9a)][(r + c2 + (sx > 0 ? 2 : 0)) % 4]);
+        for (let k = 0; k < 10; k++) djG.box(sx * 0.03 - 0.008, DY + 0.06, ZC - 0.1 + k * 0.017, sx * 0.03 + 0.008, DY + 0.063, ZC - 0.1 + k * 0.017 + 0.011, k < 2 ? hex(0xff3030) : k < 4 ? hex(0xffd23f) : hex(0x30d060), { m: 2 });
+      }
+      djG.box(-0.1, DY + 0.06, ZC + 0.222, 0.1, DY + 0.062, ZC + 0.232, blkM);
+    }
+    // fone de ouvido em cima da mesa, caixote de vinil no chão e a carteira de CDs aberta
+    djG.tube([1.18, DY + 0.03, ZC - 0.07], [1.18, DY + 0.03, ZC + 0.07], 0.045, 0.045, 10, blkM); djG.tube([1.28, DY + 0.03, ZC - 0.07], [1.28, DY + 0.03, ZC + 0.07], 0.045, 0.045, 10, blkM);
+    djG.tube([1.18, DY + 0.075, ZC], [1.28, DY + 0.075, ZC], 0.012, 0.012, 6, hex(0x8c5cff));
+    djG.box(-1.45, 0.4, 16.15, -1.0, 0.75, 16.55, hex(0x6a4a2a)); for (let k = 0; k < 14; k++) djG.box(-1.43 + k * 0.03, 0.42, 16.18, -1.41 + k * 0.03, 0.8 + (k % 3) * 0.01, 16.52, hex([0xd8282c, 0xffd23f, 0x2fae6a, 0x3fd0ff, 0xff4fa3, 0xf6f2e4, 0x1b1530][k % 7]));
+    djG.box(-1.42, DY, ZC - 0.12, -1.12, DY + 0.012, ZC + 0.12, hex(0x2a2a32)); for (let k = 0; k < 4; k++) djG.tube([-1.35 + (k % 2) * 0.15, DY + 0.013, ZC - 0.05 + Math.floor(k / 2) * 0.11], [-1.35 + (k % 2) * 0.15, DY + 0.016, ZC - 0.05 + Math.floor(k / 2) * 0.11], 0.05, 0.05, 14, hex(0xd8dce4), 1);
+    // partes que se mexem: disco de vinil (gira), prato do CDJ (gira), faders e crossfader
+    const vinyl = new Mesh();
+    vinyl.tube([0, 0, 0], [0, 0.004, 0], 0.152, 0.152, 28, hex(0x101014)); vinyl.tube([0, 0.004, 0], [0, 0.007, 0], 0.148, 0.148, 28, hex(0x0a0a0c), 1);
+    for (const r of [0.13, 0.11, 0.09, 0.07]) vinyl.tube([0, 0.0072, 0], [0, 0.0074, 0], r, r, 28, hex(0x26262c), 0, { cap: false });
+    vinyl.tube([0, 0.0072, 0], [0, 0.008, 0], 0.048, 0.048, 18, hex(0xff4fa3)); vinyl.box(-0.03, 0.0081, -0.004, 0.03, 0.0083, 0.004, hex(0xffd23f)); vinyl.tube([0, 0.008, 0], [0, 0.02, 0], 0.004, 0.004, 6, silver, 1);
+    const jog = new Mesh(); jog.tube([0, 0, 0], [0, 0.012, 0], 0.128, 0.128, 28, hex(0x18181c)); for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; jog.box(Math.cos(a) * 0.105 - 0.006, 0.012, Math.sin(a) * 0.105 - 0.006, Math.cos(a) * 0.105 + 0.006, 0.014, Math.sin(a) * 0.105 + 0.006, hex(0x3a3a44)); }
+    jog.tube([0, 0.012, 0], [0, 0.016, 0], 0.045, 0.045, 18, hex(0x081024), 2); jog.box(-0.003, 0.0165, -0.04, 0.003, 0.017, 0, hex(0x3fd0ff), { m: 2 });
+    const fader = new Mesh(); fader.box(-0.016, 0, -0.01, 0.016, 0.022, 0.01, hex(0x2a2a30)); fader.box(-0.016, 0.022, -0.002, 0.016, 0.024, 0.002, wht);
+    const xfader = new Mesh(); xfader.box(-0.01, 0, -0.016, 0.01, 0.022, 0.016, hex(0x2a2a30)); xfader.box(-0.002, 0.022, -0.016, 0.002, 0.024, 0.016, wht);
     for (const sx of [-1, 1]) {
       const x = sx * 2.75;
       st.box(x - 0.38, 0.4, 15.1, x + 0.38, 2.3, 15.8, blk);
@@ -1088,7 +1143,9 @@ const INSIDE = (() => {
     void P2;
     return {
       id: "festa", name: "ALOHA CLUB", W, D, H, MY, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
-      dyn: { floor, heads, beams, lasers }, decks: [], solids, solidsUp, spots, lights, tables, ball: [0, 10.0], floorRect: [PX0, PZ0, NX, NZ, TS], MX, MZ0, MZB, stairs: [-W, -W + 1.15, 1.2, MZ0],
+      dyn: { floor, heads, beams, lasers, djG: { g: up(djG), mo: M.I() },
+        djVinyl: { g: up(vinyl), mo: M.T(-0.83, 1.41, 15.66) }, djJog: { g: up(jog), mo: M.T(0.78, 1.408, 15.7) },
+        djFad: [-1, 1].map((sx) => ({ g: up(fader), mo: M.T(sx * 0.115, 1.38, 15.67 + 0.16) })), djX: { g: up(xfader), mo: M.T(0, 1.38, 15.67 + 0.227) } }, decks: [], solids, solidsUp, spots, lights, tables, ball: [0, 10.0], floorRect: [PX0, PZ0, NX, NZ, TS], MX, MZ0, MZB, stairs: [-W, -W + 1.15, 1.2, MZ0],
       npcs: [],
       spawn: [0, 1.5, 0],
       scene: { sun: V.norm([0.18, 0.95, 0.22]), top: hex(0x0c0820), mid: hex(0x0c0820), hz: hex(0x0c0820), fog: hex(0x120a2a), fogd: 0.022, shade: hex(0x2a1a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.46, 0.38, 0.7], night: 0.9, wet: 0, winc: [9, 9, 9], uv: 0.85 },

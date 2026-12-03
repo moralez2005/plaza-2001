@@ -72,7 +72,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 .bhint{margin-top:8px;font:800 12px Rubik,sans-serif;opacity:.85;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bOut{margin-left:auto;font:900 12px Rubik,sans-serif;border:2px solid #1b1530;border-radius:9px;background:#fff;padding:4px 10px;cursor:pointer}
 .bres{display:none;margin:4px 0 8px;padding:8px 12px;border:3px solid #1b1530;border-radius:12px;background:#ffd23f;font:900 15px Rubik,sans-serif}.bres.on{display:block}.bres small{display:block;font:700 12px Rubik,sans-serif}
 .gh{position:absolute;right:2%;bottom:3%;width:34%;height:86%;display:none;z-index:8;pointer-events:none}.gh.on{display:block}
-.gh canvas{width:100%;height:100%}.flowFx{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(circle at 50% 55%,#fff 0,#fff8d8 30%,rgba(255,210,120,.0) 75%)}.flowFx.go{animation:flowFx 1.1s ease-out}@keyframes flowFx{0%{opacity:0}18%{opacity:1}100%{opacity:0}}.flowFx b{position:absolute;left:0;right:0;top:20%;text-align:center;font:900 italic 38px Rubik,sans-serif;color:#1b1530;letter-spacing:2px}.ghMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 22px Rubik,sans-serif;color:#fff;text-shadow:0 2px 0 #1b1530,0 0 8px #1b1530}
+.gh canvas{width:100%;height:100%}
+.vhs{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .5s}.vhs.on{opacity:1}
+.screen.vhsOn canvas{filter:saturate(1.45) contrast(1.12) sepia(.2) blur(.55px) brightness(1.06)}
+.vhs .vS{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.vhs .vN{position:absolute;inset:-20%;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:vN .25s steps(4) infinite}
+@keyframes vN{0%{transform:translate(0,0)}25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-5%)}75%{transform:translate(-2%,-2%)}}
+.vhs .vT{position:absolute;left:0;right:0;height:9%;background:linear-gradient(180deg,transparent,rgba(255,255,255,.13),transparent);animation:vT 6s linear infinite}
+@keyframes vT{0%{top:-10%}100%{top:110%}}
+.vhs::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.vhs b{position:absolute;font:700 22px/1 "VT323","Courier New",monospace;color:#f4f4f4;letter-spacing:1px;text-shadow:2px 0 rgba(255,40,60,.7),-2px 0 rgba(40,200,255,.6),0 0 6px rgba(255,255,255,.4)}
+.vhs .vP{left:4%;top:6%}.vhs .vSP{right:5%;top:6%}.vhs .vD{left:4%;top:13%;font-size:22px}
+.screen.vhsOn .hud{opacity:0}
+.vhs.glitch{animation:vG .45s steps(3) 1}@keyframes vG{0%{filter:none;transform:none}33%{filter:hue-rotate(90deg) contrast(2);transform:translateX(-8px) skewX(8deg)}66%{filter:invert(.3);transform:translateX(6px)}100%{filter:none;transform:none}}.flowFx{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(circle at 50% 55%,#fff 0,#fff8d8 30%,rgba(255,210,120,.0) 75%)}.flowFx.go{animation:flowFx 1.1s ease-out}@keyframes flowFx{0%{opacity:0}18%{opacity:1}100%{opacity:0}}.flowFx b{position:absolute;left:0;right:0;top:20%;text-align:center;font:900 italic 38px Rubik,sans-serif;color:#1b1530;letter-spacing:2px}.ghMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 22px Rubik,sans-serif;color:#fff;text-shadow:0 2px 0 #1b1530,0 0 8px #1b1530}
 .ghSong{position:absolute;left:2%;bottom:4%;display:none;z-index:8;background:rgba(27,21,48,.78);color:#fff;border-radius:12px;padding:7px 12px;font:800 13px Rubik,sans-serif}.ghSong.on{display:block}.ghSong small{display:block;opacity:.75;font-weight:700}
 .fkeys,.mkeys,.gkeys{display:none!important}body.festaK .fkeys,body.metK .mkeys,body.garK .gkeys{display:flex!important}body.festaK .keys:not(.fkeys),body.metK .keys:not(.mkeys),body.garK .keys:not(.gkeys){display:none!important}
 .keys{width:min(1180px,100%);display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;font-size:14px}
@@ -330,8 +342,8 @@ html .keys kbd{color:#ffd23f}
       <div class="iSide"><h3 id="iT"></h3><p id="iA"></p><div class="iTr" id="iTr"></div>
         <div class="iBtns"><button class="oBtn" id="bFlip">↺ Virar (V)</button><button class="oBtn pk" id="bOut">💿 Tirar o disco (T)</button><button class="oBtn ok" id="bPlay">▶ Tocar (Enter)</button><button class="oBtn" data-inclose>Voltar (Esc)</button></div>
         <small style="opacity:.75">Arraste com o mouse (ou ← → ↑ ↓) pra girar e ver de todos os lados</small></div></div>
-    <div class="bandO" id="bandO" role="dialog" aria-label="Ensaio da Raízes"><div class="bcard"><h2>ENSAIO DA <i>RAÍZES</i></h2><div class="bres" id="bRes"></div><div class="sub" id="bSub">Garagem do Betão · escolha quem toca e a música</div><div class="bmem" id="bMem"></div><ul class="bsongs" id="bSongs"></ul><div class="bhint">← → integrante · ↑ ↓ música · <b>Enter</b> toca · <b>Q</b> sai da garagem · Esc fecha <button class="bOut" id="bOut">🚪 Sair da garagem</button></div></div></div>
-    <div class="flowFx" id="flowFx"><b id="flowT"></b></div><div class="gh" id="gh"><canvas id="ghC" width="420" height="560"></canvas><div class="ghMsg" id="ghMsg"></div></div>
+    <div class="bandO" id="bandO" role="dialog" aria-label="Ensaio da Raízes"><div class="bcard"><h2 id="bTit">ENSAIO DA <i>RAÍZES</i></h2><div class="bres" id="bRes"></div><div class="sub" id="bSub">Garagem do Betão · escolha quem toca e a música</div><div class="bmem" id="bMem"></div><ul class="bsongs" id="bSongs"></ul><div class="bhint"><span id="bHint">← → integrante · ↑ ↓ música · <b>Enter</b> toca · <b>Q</b> sai da garagem · Esc fecha</span> <button class="bOut" id="bQuit">🚪 Sair da garagem</button></div></div></div>
+    <div class="flowFx" id="flowFx"><b id="flowT"></b></div><div class="vhs" id="vhs"><i class="vS"></i><i class="vN"></i><i class="vT"></i><b class="vP">▶ PLAY</b><b class="vSP">SP</b><b class="vD" id="vhsD"></b></div><div class="gh" id="gh"><canvas id="ghC" width="420" height="560"></canvas><div class="ghMsg" id="ghMsg"></div></div>
     <div class="ghSong" id="ghSong"></div>
     <div class="ndl" id="ndl" role="status" aria-live="polite"><span id="ndS"></span><div class="row1"><i>◀</i><b id="ndT"></b><i>▶</i></div><small id="ndH"></small></div>
     <div class="fade" id="fade"></div>
@@ -6201,6 +6213,20 @@ const RADIO = (() => {
     ],
     lenta: { a: "3 Doors Down", t: "Here Without You (Acoustic)", id: "ZNVylYnrHsA", bpm: 72 },
   };
+  // set do K.F. na cabine do Luskinha (a playlist sentimental do K.F.: pista com saudade). style "dance" pra todas;
+  // mem: 1 = música que puxa as lembranças da filmadora no flow
+  const DJSET = [
+    { a: "Route 94 ft. Jess Glynne", t: "My Love", id: "tb9netvSOrc", bpm: 120, len: 260, style: "dance", mem: 1 },
+    { a: "Gigi D'Agostino", t: "L'Amour Toujours", id: "uPhWWs49fgY", bpm: 139, len: 240, style: "dance", mem: 1 },
+    { a: "Robin S", t: "Show Me Love (Extended Mix)", id: "LWDQxZE4dBs", bpm: 120, len: 405, style: "dance" },
+    { a: "Frank Ocean", t: "Lost (Gabss & Vintage Culture Edit)", id: "P7fKBeRUC3g", bpm: 122, len: 300, style: "dance", mem: 1 },
+    { a: "Moony", t: "I Don't Know Why (Alessandro Viale, DJ Ross Radio Edit)", id: "enGaEfAoLik", bpm: 128, len: 210, style: "dance", mem: 1 },
+    { a: "Magic Box", t: "If You (versão acústica dance)", id: "xvTQV7vncEo", bpm: 130, len: 240, style: "dance", mem: 1 },
+    { a: "Edward Maya & Vika Jigulina", t: "Stereo Love", id: "bfl76Sr-Rsk", bpm: 127, len: 250, style: "dance", mem: 1 },
+    { a: "Haddaway", t: "What Is Love (7\" Mix)", id: "dEOmR6b0IqM", bpm: 124, len: 270, style: "dance" },
+    { a: "Swagu", t: "Say It Right", id: "o3EGLOkUiEw", bpm: 124, len: 200, style: "dance", mem: 1 },
+    { a: "Rihanna", t: "Where Have You Been", id: "HBxt_v0WF6Y", bpm: 128, len: 245, style: "dance" },
+  ];
   // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista);
   // nas cenas a fita continua tocando ("lenta" fica guardada, sem uso por enquanto)
   const METEOROS = {
@@ -6380,6 +6406,7 @@ const RADIO = (() => {
   }
   return {
     festa: () => FESTA,
+    djset: () => DJSET,
     meteoros: () => METEOROS,
     raizes: () => RAIZES,
     has: (look) => !!STATIONS[look],
@@ -7462,16 +7489,71 @@ const INSIDE = (() => {
     st.box(-3.2, 0, 15.0, 3.2, 0.4, 17.4, blk, { top: hex(0x24202e) });
     st.box(-3.2, 0.04, 14.97, 3.2, 0.1, 15.0, pink, { m: 2 });
     S(-3.2, 15.0, 3.2, 17.4);
-    st.box(-1.5, 0.4, 15.35, 1.5, 1.32, 15.85, hex(0x1c1a24), { top: hex(0x2a2632) });
-    dec(fl, [0, 0.9, 15.34], [-1, 0, 0], [0, 1, 0], 2.6, 0.65, T.fDJ);
-    for (const sx of [-0.78, 0.78]) {
-      st.tf = M.T(sx, 1.32, 15.6);
-      st.box(-0.3, 0, -0.22, 0.3, 0.08, 0.22, hex(0x2a2a32)); st.tube([0, 0.08, 0], [0, 0.095, 0], 0.17, 0.17, 18, hex(0x101014));
-      st.tube([0, 0.095, 0], [0, 0.1, 0], 0.06, 0.06, 10, sx < 0 ? pink : cyan); st.box(0.2, 0.08, 0.1, 0.26, 0.12, 0.16, C.metal, { m: 1 });
-      st.tf = null;
+    st.box(-1.5, 0.4, 15.35, 1.5, 1.32, 16.0, hex(0x1c1a24), { top: hex(0x2a2632) });
+    // ---- o equipamento do Luskinha (visto de perto em primeira pessoa): toca-discos à esquerda, CDJ à direita e a
+    // controladora/mixer no meio. As partes que giram/mexem são objetos separados (dyn.dj), no ponto zero de cada uma.
+    const DY = 1.32, ZC = 15.67, djG = new Mesh(), gry = hex(0x2a2a32), gryT = hex(0x3a3a44), blkM = hex(0x16161c), silver = hex(0xb8bcc4), wht = hex(0xf0f0f0);
+    const knob = (x, z, r, ring) => { djG.tube([x, DY + 0.06, z], [x, DY + 0.082, z], r, r * 0.85, 10, hex(0x202026), 0); djG.box(x - 0.002, DY + 0.082, z - r * 0.85, x + 0.002, DY + 0.084, z - r * 0.2, wht); if (ring) djG.tube([x, DY + 0.06, z], [x, DY + 0.064, z], r + 0.006, r + 0.006, 12, ring, 2, { cap: false }); };
+    const pad = (x, z, w, col) => djG.box(x - w / 2, DY + 0.06, z - w / 2, x + w / 2, DY + 0.072, z + w / 2, col, { m: 2 });
+    { // toca-discos (estilo prata-escuro dos clássicos)
+      const cx = -0.8;
+      djG.box(cx - 0.25, DY, ZC - 0.2, cx + 0.25, DY + 0.075, ZC + 0.2, gry, { top: gryT });
+      for (let i = 0; i < 4; i++) for (const [fx, fz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (i === 0) djG.tube([cx + fx * 0.22, DY - 0.01, ZC + fz * 0.17], [cx + fx * 0.22, DY + 0.005, ZC + fz * 0.17], 0.03, 0.03, 8, blkM);
+      djG.tube([cx - 0.03, DY + 0.075, ZC - 0.01], [cx - 0.03, DY + 0.09, ZC - 0.01], 0.162, 0.162, 24, silver, 1);
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; djG.box(cx - 0.03 + Math.cos(a) * 0.158 - 0.004, DY + 0.08, ZC - 0.01 + Math.sin(a) * 0.158 - 0.004, cx - 0.03 + Math.cos(a) * 0.158 + 0.004, DY + 0.086, ZC - 0.01 + Math.sin(a) * 0.158 + 0.004, hex(0x7a7c84)); }
+      // braço: base, contrapeso, haste e cápsula
+      const pv = [cx + 0.18, DY + 0.1, ZC - 0.13];
+      djG.tube([pv[0], DY + 0.075, pv[2]], pv, 0.035, 0.03, 10, silver, 1); djG.tube(pv, [pv[0] + 0.015, pv[1] + 0.005, pv[2] - 0.07], 0.022, 0.022, 8, blkM); 
+      djG.tube(pv, [cx + 0.11, DY + 0.105, ZC + 0.03], 0.007, 0.007, 6, silver, 1); djG.tube([cx + 0.11, DY + 0.105, ZC + 0.03], [cx + 0.07, DY + 0.1, ZC + 0.07], 0.007, 0.007, 6, silver, 1);
+      djG.box(cx + 0.045, DY + 0.093, ZC + 0.06, cx + 0.085, DY + 0.108, ZC + 0.095, blkM);
+      djG.tube([cx + 0.205, DY + 0.075, ZC - 0.17], [cx + 0.205, DY + 0.11, ZC - 0.17], 0.008, 0.006, 6, silver, 1); djG.ball([cx + 0.205, DY + 0.112, ZC - 0.17], 0.01, hex(0xffe8a0), 2, 6, 4); // lampadinha de agulha
+      // pitch (fader comprido do lado direito), start/stop e 33/45
+      djG.box(cx + 0.195, DY + 0.075, ZC - 0.02, cx + 0.215, DY + 0.077, ZC + 0.17, blkM); 
+      djG.box(cx - 0.235, DY + 0.075, ZC + 0.12, cx - 0.17, DY + 0.088, ZC + 0.18, hex(0x5a5c64)); djG.box(cx - 0.16, DY + 0.075, ZC + 0.15, cx - 0.13, DY + 0.083, ZC + 0.18, hex(0x5a5c64)); djG.box(cx - 0.125, DY + 0.075, ZC + 0.15, cx - 0.095, DY + 0.083, ZC + 0.18, hex(0x5a5c64));
+      djG.ball([cx - 0.12, DY + 0.084, ZC + 0.135], 0.006, hex(0xff4040), 2, 5, 3);
     }
-    st.box(-0.24, 1.32, 15.42, 0.24, 1.42, 15.78, hex(0x2a2a32));
-    for (let k = 0; k < 4; k++) st.box(-0.18 + k * 0.1, 1.42, 15.5, -0.14 + k * 0.1, 1.45, 15.7, [pink, cyan, yel, hex(0x7dff9a)][k], { m: 2 });
+    { // CDJ (toca-CD com o prato grande, tela de forma de onda, play/cue)
+      const cx = 0.8;
+      djG.box(cx - 0.23, DY, ZC - 0.21, cx + 0.23, DY + 0.08, ZC + 0.21, hex(0x1c1c22), { top: hex(0x26262e) });
+      djG.box(cx - 0.18, DY + 0.08, ZC - 0.2, cx + 0.18, DY + 0.083, ZC - 0.11, hex(0x081024), { m: 2 });
+      for (let k = 0; k < 40; k++) { const x = cx - 0.17 + k * 0.0085, h = 0.006 + Math.abs(Math.sin(k * 1.7) * Math.cos(k * 0.6)) * 0.024; djG.box(x, DY + 0.084, ZC - 0.155 - h / 2, x + 0.005, DY + 0.0845, ZC - 0.155 + h / 2, k < 14 ? hex(0xff8a1f) : hex(0x3fd0ff), { m: 2 }); }
+      djG.box(cx - 0.004, DY + 0.0845, ZC - 0.198, cx + 0.004, DY + 0.0848, ZC - 0.112, hex(0xff3030), { m: 2 });
+      djG.tube([cx - 0.02, DY + 0.08, ZC + 0.03], [cx - 0.02, DY + 0.088, ZC + 0.03], 0.142, 0.142, 28, silver, 1, { cap: false });
+      djG.box(cx - 0.215, DY + 0.08, ZC + 0.13, cx - 0.17, DY + 0.09, ZC + 0.175, hex(0x30c060), { m: 2 }); djG.box(cx - 0.215, DY + 0.08, ZC + 0.075, cx - 0.17, DY + 0.09, ZC + 0.12, hex(0xff9a2a), { m: 2 });
+      djG.box(cx + 0.185, DY + 0.08, ZC - 0.05, cx + 0.205, DY + 0.082, ZC + 0.17, blkM);
+      for (let k = 0; k < 4; k++) djG.box(cx - 0.2 + k * 0.03, DY + 0.08, ZC - 0.095, cx - 0.178 + k * 0.03, DY + 0.087, ZC - 0.075, [hex(0x3fd0ff), hex(0x3fd0ff), hex(0xffd23f), hex(0xff4fa3)][k], { m: 2 });
+      djG.box(cx - 0.12, DY + 0.035, ZC + 0.209, cx + 0.12, DY + 0.045, ZC + 0.212, hex(0x050508)); // gaveta do CD
+    }
+    { // controladora/mixer: 2 canais (EQ alto/médio/grave, filtro, fader), VU no meio, pads coloridos nas laterais, crossfader
+      djG.box(-0.33, DY, ZC - 0.23, 0.33, DY + 0.06, ZC + 0.25, hex(0x141418), { top: hex(0x1e1e24) });
+      djG.box(-0.09, DY + 0.06, ZC - 0.215, 0.09, DY + 0.063, ZC - 0.165, hex(0x0a2a10), { m: 2 });
+      for (let k = 0; k < 3; k++) djG.box(-0.075 + k * 0.055, DY + 0.0635, ZC - 0.2, -0.04 + k * 0.055, DY + 0.064, ZC - 0.18, hex(0x7dff9a), { m: 2 });
+      knob(0, ZC - 0.135, 0.022, hex(0xffffff));
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.115;
+        [ZC - 0.15, ZC - 0.1, ZC - 0.05, ZC].forEach((z, i) => knob(x, z, 0.016));
+        knob(x, ZC + 0.055, 0.02, sx < 0 ? hex(0xff4fa3) : hex(0x3fd0ff));
+        djG.box(x - 0.018, DY + 0.06, ZC + 0.088, x + 0.018, DY + 0.07, ZC + 0.105, hex(0xff9a2a), { m: 2 });
+        djG.box(x - 0.004, DY + 0.06, ZC + 0.115, x + 0.004, DY + 0.062, ZC + 0.205, blkM);
+        for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 2; c2++) pad(sx * (0.24 + c2 * 0.045), ZC - 0.12 + r * 0.05, 0.036, [hex(0xff4fa3), hex(0x3fd0ff), hex(0xffd23f), hex(0x7dff9a)][(r + c2 + (sx > 0 ? 2 : 0)) % 4]);
+        for (let k = 0; k < 10; k++) djG.box(sx * 0.03 - 0.008, DY + 0.06, ZC - 0.1 + k * 0.017, sx * 0.03 + 0.008, DY + 0.063, ZC - 0.1 + k * 0.017 + 0.011, k < 2 ? hex(0xff3030) : k < 4 ? hex(0xffd23f) : hex(0x30d060), { m: 2 });
+      }
+      djG.box(-0.1, DY + 0.06, ZC + 0.222, 0.1, DY + 0.062, ZC + 0.232, blkM);
+    }
+    // fone de ouvido em cima da mesa, caixote de vinil no chão e a carteira de CDs aberta
+    djG.tube([1.18, DY + 0.03, ZC - 0.07], [1.18, DY + 0.03, ZC + 0.07], 0.045, 0.045, 10, blkM); djG.tube([1.28, DY + 0.03, ZC - 0.07], [1.28, DY + 0.03, ZC + 0.07], 0.045, 0.045, 10, blkM);
+    djG.tube([1.18, DY + 0.075, ZC], [1.28, DY + 0.075, ZC], 0.012, 0.012, 6, hex(0x8c5cff));
+    djG.box(-1.45, 0.4, 16.15, -1.0, 0.75, 16.55, hex(0x6a4a2a)); for (let k = 0; k < 14; k++) djG.box(-1.43 + k * 0.03, 0.42, 16.18, -1.41 + k * 0.03, 0.8 + (k % 3) * 0.01, 16.52, hex([0xd8282c, 0xffd23f, 0x2fae6a, 0x3fd0ff, 0xff4fa3, 0xf6f2e4, 0x1b1530][k % 7]));
+    djG.box(-1.42, DY, ZC - 0.12, -1.12, DY + 0.012, ZC + 0.12, hex(0x2a2a32)); for (let k = 0; k < 4; k++) djG.tube([-1.35 + (k % 2) * 0.15, DY + 0.013, ZC - 0.05 + Math.floor(k / 2) * 0.11], [-1.35 + (k % 2) * 0.15, DY + 0.016, ZC - 0.05 + Math.floor(k / 2) * 0.11], 0.05, 0.05, 14, hex(0xd8dce4), 1);
+    // partes que se mexem: disco de vinil (gira), prato do CDJ (gira), faders e crossfader
+    const vinyl = new Mesh();
+    vinyl.tube([0, 0, 0], [0, 0.004, 0], 0.152, 0.152, 28, hex(0x101014)); vinyl.tube([0, 0.004, 0], [0, 0.007, 0], 0.148, 0.148, 28, hex(0x0a0a0c), 1);
+    for (const r of [0.13, 0.11, 0.09, 0.07]) vinyl.tube([0, 0.0072, 0], [0, 0.0074, 0], r, r, 28, hex(0x26262c), 0, { cap: false });
+    vinyl.tube([0, 0.0072, 0], [0, 0.008, 0], 0.048, 0.048, 18, hex(0xff4fa3)); vinyl.box(-0.03, 0.0081, -0.004, 0.03, 0.0083, 0.004, hex(0xffd23f)); vinyl.tube([0, 0.008, 0], [0, 0.02, 0], 0.004, 0.004, 6, silver, 1);
+    const jog = new Mesh(); jog.tube([0, 0, 0], [0, 0.012, 0], 0.128, 0.128, 28, hex(0x18181c)); for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; jog.box(Math.cos(a) * 0.105 - 0.006, 0.012, Math.sin(a) * 0.105 - 0.006, Math.cos(a) * 0.105 + 0.006, 0.014, Math.sin(a) * 0.105 + 0.006, hex(0x3a3a44)); }
+    jog.tube([0, 0.012, 0], [0, 0.016, 0], 0.045, 0.045, 18, hex(0x081024), 2); jog.box(-0.003, 0.0165, -0.04, 0.003, 0.017, 0, hex(0x3fd0ff), { m: 2 });
+    const fader = new Mesh(); fader.box(-0.016, 0, -0.01, 0.016, 0.022, 0.01, hex(0x2a2a30)); fader.box(-0.016, 0.022, -0.002, 0.016, 0.024, 0.002, wht);
+    const xfader = new Mesh(); xfader.box(-0.01, 0, -0.016, 0.01, 0.022, 0.016, hex(0x2a2a30)); xfader.box(-0.002, 0.022, -0.016, 0.002, 0.024, 0.016, wht);
     for (const sx of [-1, 1]) {
       const x = sx * 2.75;
       st.box(x - 0.38, 0.4, 15.1, x + 0.38, 2.3, 15.8, blk);
@@ -7581,7 +7663,9 @@ const INSIDE = (() => {
     void P2;
     return {
       id: "festa", name: "ALOHA CLUB", W, D, H, MY, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
-      dyn: { floor, heads, beams, lasers }, decks: [], solids, solidsUp, spots, lights, tables, ball: [0, 10.0], floorRect: [PX0, PZ0, NX, NZ, TS], MX, MZ0, MZB, stairs: [-W, -W + 1.15, 1.2, MZ0],
+      dyn: { floor, heads, beams, lasers, djG: { g: up(djG), mo: M.I() },
+        djVinyl: { g: up(vinyl), mo: M.T(-0.83, 1.41, 15.66) }, djJog: { g: up(jog), mo: M.T(0.78, 1.408, 15.7) },
+        djFad: [-1, 1].map((sx) => ({ g: up(fader), mo: M.T(sx * 0.115, 1.38, 15.67 + 0.16) })), djX: { g: up(xfader), mo: M.T(0, 1.38, 15.67 + 0.227) } }, decks: [], solids, solidsUp, spots, lights, tables, ball: [0, 10.0], floorRect: [PX0, PZ0, NX, NZ, TS], MX, MZ0, MZB, stairs: [-W, -W + 1.15, 1.2, MZ0],
       npcs: [],
       spawn: [0, 1.5, 0],
       scene: { sun: V.norm([0.18, 0.95, 0.22]), top: hex(0x0c0820), mid: hex(0x0c0820), hz: hex(0x0c0820), fog: hex(0x120a2a), fogd: 0.022, shade: hex(0x2a1a5a), ink: hex(0x05030c), ink_w: 1.5, amb: [0.46, 0.38, 0.7], night: 0.9, wet: 0, winc: [9, 9, 9], uv: 0.85 },
@@ -8500,6 +8584,7 @@ const STREET = (() => {
     }
     function exitPlace() {
       if (!IN) return;
+      if (DJ) djExit();
       if (FS && FS.met) { metView(false); FS = null; }
       if (FS && FS.gar) { if (FS.flow) flowSet(IN.R, IN.R.dyn || {}, false); if (FS.play) ui.band && ui.band("stop"); FS = null; }
       rig.objs[0].ly = null;
@@ -9232,6 +9317,7 @@ const STREET = (() => {
     // pontos de conversa acompanham as pessoas (no andar de cima só dá pra falar estando lá)
     function festaSpots(R) {
       R.spots = R.spots.filter((s) => !s.npc);
+      const djs = R.spots.find((s) => s.id === "dj"); if (djs) djs.label = DJ ? "" : FS.pk === "kf" ? "Tocar na cabine com o Luskinha ♫" : "Falar com o DJ Luskinha";
       for (const n of R.npcR) {
         if (n.hide || n.who === "lucas" || n.goal || (IN.pair && IN.pair.who === n.who)) continue;
         const nm = n.who === "fx" ? ART.LOOKS[n.look].name : WHO[n.who];
@@ -9377,6 +9463,7 @@ const STREET = (() => {
       D.hand.hidden = !h;
       if (h) { D.hand.g = IN.snack > 0 ? coxG : cupG; D.hand.mo = M.T(h[0], h[1] + 0.04, h[2]); }
       if (IN.snack > 0) IN.snack -= dt;
+      if (DJ) { djFrame(R, D, dt, t); return; }
       if (IN.cut) { cutTick(dt); return; }
       if (!IN.pair) IN.ov = null;
       if (IN.pair) pairFrame(dt, t);
@@ -9429,9 +9516,216 @@ const STREET = (() => {
         else { const s2 = SIGN[FS.pk] != null ? SIGN[FS.pk] : 4; IN.dancing = { k: s2 }; say1("Passo especial: " + CHARS.DANCE_NAMES[s2]); }
       }
     }
+
+    // ================= cabine do Luskinha: o K.F. toca em primeira pessoa (D vinil, F/J pads, K CDJ e crossfader) =================
+    // a pista dança virada pra cabine e reage (acertou: enlouquece; errou: fica meio decepcionada). No flow, a cabeça
+    // do K.F. vai pra uma lembrança que nunca existiu, gravada numa filmadora: ele e a Julie num conversível na orla
+    let DJ = null, MEM = null;
+    const DJH = (() => { try { return JSON.parse(localStorage.getItem("plaza-dj") || "{}"); } catch (e) { return {}; } })();
+    const djSave = () => { try { localStorage.setItem("plaza-dj", JSON.stringify(DJH)); } catch (e) {} };
+    const DJ_EYE = [0, 2.02, 16.5];
+    function djTalk() {
+      if (DJ) return true;
+      DJ = { on: 1, u: 0.45, va: 0, ja: 0, xf: -0.07, xfT: 0.07, fx: [0, 0, 0, 0], sad: 0, play: null, open: 0, memN: 0, hid: rig.objs.map((o) => !!o.hidden) };
+      IN.lock = 1; IN.dancing = null; IN.cup = null; IN.pair = null;
+      rig.objs.forEach((o) => (o.hidden = true));
+      const L = DJH.intro ? [
+        { t: 0.3, who: "lucas", line: ["A cabine é sua, parceiro. Solta o som!", "Volta aqui! A pista tava pedindo você.", "Lembra: sente a música, não só os botões."][(DJH.n = (DJH.n || 0) + 1) % 3] },
+      ] : [
+        { t: 0.3, who: "lucas", line: "Ô K.F.! Sobe aqui na cabine que eu vou te passar a manha." },
+        { t: 3.4, who: "lucas", line: "Na esquerda é o vinil: o D faz o scratch. O F e o J são os pads de efeito." },
+        { t: 4.0, who: "lucas", line: "Na direita é o CDJ, e o K passa o crossfader: é ali que uma música vira a outra." },
+        { t: 4.0, who: "lucas", line: "E o segredo: não fica parado. Dança junto, olha pra pista. Eles sentem quando você sente." },
+        { t: 4.2, who: "kf", line: "Bora. Deixa comigo." },
+      ];
+      IN.sayQ = L; DJ.openAt = FS.t + L.reduce((s, q) => s + q.t, 0) + 2.4;
+      if (!DJH.intro) { DJH.intro = 1; } djSave();
+      return true;
+    }
+    function djExit() {
+      if (!DJ) return;
+      if (DJ.memOn) memSet(false);
+      rig.objs.forEach((o, i) => (o.hidden = DJ.hid[i]));
+      const n = fNpc("lucas"); if (n) n.ov = null;
+      for (const m of IN.R.npcR) m.djc = null;
+      IN.lock = 0; IN.cutCam = null; IN.x = 0; IN.z = 14.2; IN.yaw = -Math.PI / 2 + Math.PI; IN.sayQ = [];
+      DJ = null;
+    }
+    function djCmd(ev, d) {
+      if (!DJ) return;
+      if (ev === "start") { DJ.play = { streak: 0, hits: 0, mem: d.mem || 0 }; DJ.per = d.per; DJ.ph = d.ph; DJ.B = 0; DJ.notes = null; DJ.sad = 0; }
+      else if (ev === "charts") DJ.notes = d.all && d.all.dj;
+      else if (ev === "tick") { if (d.t != null) { DJ.per = d.per || DJ.per; DJ.ph = d.ph != null ? d.ph : DJ.ph; DJ.B = (d.t - DJ.ph) / DJ.per; DJ.tt = d.t; } }
+      else if (ev === "hit" && DJ.play) {
+        DJ.play.streak++; DJ.play.hits++; const l = d && d.l != null ? d.l : 1; DJ.fx[l] = 1;
+        if (l === 3) DJ.xfT = -DJ.xfT;
+      } else if (ev === "miss" && DJ.play) { DJ.play.streak = 0; DJ.sad = d && d.big ? 3.2 : 1.4; if (DJ.memOn) memSet(false); }
+      else if (ev === "end") { DJ.play = null; if (DJ.memOn) memSet(false); if (d && d.leave) djExit(); else if (d && !d.quit) DJ.endCheer = FS.t; }
+    }
+    // ---- a lembrança: orla no fim de tarde (ou de noite), o conversível, o K.F. dirigindo e olhando pra Julie ----
+    function memBuild() {
+      if (MEM) return MEM;
+      const L = 40, R1 = ART.rng(2001);
+      const segOf = (night) => {
+        const m = new Mesh(), asf = hex(0x3a3842), wt = hex(0xf2efe6), bk = hex(0x1b1a22);
+        m.quad([-4, 0, 0], [-4, 0, L], [4, 0, L], [4, 0, 0], asf);
+        for (let k = 0; k < L / 4; k++) m.box(-0.08, 0, k * 4, 0.08, 0.008, k * 4 + 2, wt);
+        for (const sx of [-1, 1]) m.box(sx > 0 ? 4 : -4.25, 0, 0, sx > 0 ? 4.25 : -4, 0.16, L, hex(0xb8b4a8));
+        // calçadão de ondinhas (pedra preta e branca) dos dois lados
+        for (const [x0, x1] of [[4.25, 8.2], [-8.2, -4.25]]) for (let k = 0; k < L * 2; k++) { const z = k * 0.5, w = Math.sin(k * 0.9) * 0.6; m.quad([x0, 0.16, z], [x0, 0.16, z + 0.5], [(x0 + x1) / 2 + w, 0.16, z + 0.5], [(x0 + x1) / 2 + w, 0.16, z], k % 2 ? wt : bk); m.quad([(x0 + x1) / 2 + w, 0.16, z], [(x0 + x1) / 2 + w, 0.16, z + 0.5], [x1, 0.16, z + 0.5], [x1, 0.16, z], k % 2 ? bk : wt); }
+        m.quad([-17, 0.04, 0], [-17, 0.04, L], [-8.2, 0.04, L], [-8.2, 0.04, 0], hex(0xe8c890)); m.quad([-17.5, 0.02, 0], [-17.5, 0.02, L], [-16.6, 0.03, L], [-16.6, 0.03, 0], hex(0xfff6e0));
+        m.box(-8.4, 0, 0, -8.2, 0.45, L, hex(0xd8d0c0));
+        // postes (a luz acende de noite) e coqueiros
+        for (const z of [8, 28]) for (const sx of [1, -1]) { const x = sx * 4.6; m.tube([x, 0.16, z], [x, 5.6, z], 0.07, 0.05, 6, hex(0x5a5c64)); m.tube([x, 5.6, z], [x - sx * 1.2, 5.8, z], 0.04, 0.04, 5, hex(0x5a5c64)); m.box(x - sx * 1.2 - 0.18, 5.62, z - 0.12, x - sx * 1.2 + 0.18, 5.75, z + 0.12, night ? hex(0xffd890) : hex(0xe8e4d8), night ? { m: 2 } : {}); }
+        const palm = (x, z, h, lean) => { let p0 = [x, 0.16, z]; for (let k = 0; k < 6; k++) { const p1 = [x + lean * Math.pow((k + 1) / 6, 2), 0.16 + (h * (k + 1)) / 6, z]; m.tube(p0, p1, 0.17 - k * 0.015, 0.16 - k * 0.015, 7, hex(k % 2 ? 0x8a6a42 : 0x9a7a4a)); p0 = p1; }
+          for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; m.ball([p0[0] + Math.cos(a) * 1.0, p0[1] - 0.3, p0[2] + Math.sin(a) * 1.0], 1.0, hex(k % 2 ? 0x2f8a4a : 0x3a9a58), 0, 6, 3, { sy: 0.18, sx: 1.4, sz: 0.5 }); } };
+        palm(-6.6, 3, 7.5, -0.9); palm(-6.8, 18, 8, 0.8); palm(-6.4, 33, 7, -0.6); palm(6.6, 18, 6.5, 0.6);
+        // prédios da orla (janelas acesas de noite)
+        let z = 0;
+        while (z < L) {
+          const w = 5 + R1() * 4, h = 9 + R1() * 16, x0 = 9.5 + R1() * 1.5, c = [0xf0e6d6, 0xe8d8c8, 0xd8e0e8, 0xf0d8c0, 0xc8d0d8][Math.floor(R1() * 5)];
+          m.box(x0, 0, z, x0 + 7, h, z + w - 0.6, hex(c), { top: hex(0x8a8478) });
+          for (let fy = 2; fy < h - 1; fy += 2.4) for (let fz = z + 0.6; fz < z + w - 1.4; fz += 1.5) { const lit = night && R1() < 0.45; m.quad([x0 - 0.02, fy, fz], [x0 - 0.02, fy, fz + 0.8], [x0 - 0.02, fy + 1.1, fz + 0.8], [x0 - 0.02, fy + 1.1, fz], lit ? hex(R1() < 0.5 ? 0xffd890 : 0xffb070) : night ? hex(0x1a2440) : hex(0x6a8aa8), lit ? 2 : 0); }
+          z += w;
+        }
+        return Rn.upload(m);
+      };
+      const stat = (night) => {
+        const m = new Mesh();
+        m.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], night ? hex(0x0c1838) : hex(0x2a6a9a));
+        m.quad([-400, -0.04, -9], [-400, -0.04, 9], [-18, -0.04, 4], [-18, -0.04, -4], night ? hex(0xc8d8ff) : hex(0xffb070), 2);
+        if (night) m.ball([-420, 60, 30], 14, hex(0xf6f2e4), 2, 14, 8); else m.ball([-420, 22, 0], 26, hex(0xffd070), 2, 16, 8);
+        // morros na água (silhueta)
+        for (const [x, z, r, h] of [[-260, 120, 40, 70], [-230, 175, 26, 110], [-300, -150, 60, 50]]) m.ball([x, 0, z], r, night ? hex(0x0a0c1c) : hex(0x5a3a6a), 0, 10, 6, { sy: h / r });
+        return Rn.upload(m, { outline: false });
+      };
+      const car = new Mesh(), red = hex(0xd8282c), redD = hex(0xb01e22), chr = hex(0xd8dce4), seat = hex(0xe8d8b0);
+      car.box(-0.9, 0.28, 0.55, 0.9, 0.78, 2.15, red, { top: red }); car.box(-0.9, 0.28, -2.15, 0.9, 0.8, -0.95, red, { top: red });
+      for (const sx of [-1, 1]) car.box(sx > 0 ? 0.8 : -0.9, 0.28, -0.95, sx > 0 ? 0.9 : -0.8, 0.82, 0.55, red, { top: redD });
+      car.box(-0.8, 0.28, -0.95, 0.8, 0.34, 0.55, hex(0x2a2226));
+      car.box(-0.84, 0.56, 0.45, 0.84, 0.86, 0.55, hex(0x2a2226));
+      for (const sx of [-1, 1]) { car.box(sx * 0.42 - 0.27, 0.34, -0.55, sx * 0.42 + 0.27, 0.52, -0.05, seat); car.box(sx * 0.42 - 0.27, 0.52, -0.62, sx * 0.42 + 0.27, 1.12, -0.5, seat); car.box(sx * 0.42 - 0.12, 1.12, -0.6, sx * 0.42 + 0.12, 1.28, -0.52, seat); }
+      car.box(-0.75, 0.34, -0.95, 0.75, 0.7, -0.7, seat);
+      for (const z of [-2.18, 2.18]) car.box(-0.95, 0.3, z - 0.04, 0.95, 0.42, z + 0.04, chr);
+      for (const sx of [-1, 1]) { car.ball([sx * 0.62, 0.6, 2.16], 0.11, hex(0xfff4d0), 2, 8, 5, { sz: 0.4 }); car.box(sx * 0.7 - 0.13, 0.55, -2.17, sx * 0.7 + 0.13, 0.66, -2.14, hex(0xff3030), { m: 2 }); car.tube([sx * 0.84, 0.82, 0.55], [sx * 0.78, 1.22, 0.38], 0.022, 0.022, 5, chr, 1); }
+      car.tube([-0.78, 1.22, 0.38], [0.78, 1.22, 0.38], 0.022, 0.022, 5, chr, 1);
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2, b = ((k + 1) / 14) * Math.PI * 2, P2 = (q) => [0.42 + Math.cos(q) * 0.17, 0.98 + Math.sin(q) * 0.17 * 0.8, 0.26 - Math.sin(q) * 0.17 * 0.6]; car.tube(P2(a), P2(b), 0.016, 0.016, 5, hex(0x1b1a22)); }
+      car.tube([0.42, 0.98, 0.26], [0.42, 0.82, 0.45], 0.02, 0.02, 5, hex(0x1b1a22));
+      const wheel = new Mesh(); wheel.tube([-0.11, 0, 0], [0.11, 0, 0], 0.32, 0.32, 14, hex(0x16161a)); wheel.tube([-0.115, 0, 0], [0.115, 0, 0], 0.17, 0.17, 10, chr, 1); wheel.box(-0.118, -0.03, -0.15, 0.118, 0.03, 0.15, hex(0x8a8c94));
+      const wg = Rn.upload(wheel);
+      const kf = ART.makeRig(Rn, Object.assign({}, ART.LOOKS.kf, { phones: null, walkman: false })), ju = ART.makeRig(Rn, ART.LOOKS.julie);
+      const hairM = new Mesh(); hairM.tube([0, 0, 0], [-0.34, -0.06, 0], 0.035, 0.008, 5, hex(ART.LOOKS.julie.hair || 0x3a2214));
+      const hg = Rn.upload(hairM);
+      const strands = Array.from({ length: 8 }, (_, i) => ({ g: hg, mo: M.I(), i }));
+      const segs = [segOf(false), segOf(true)], stats = [stat(false), stat(true)];
+      MEM = { L, segs, stats, segObj: [0, 1, 2].map(() => ({ g: segs[0], mo: M.I() })), statObj: { g: stats[0], mo: M.I() }, car: { g: Rn.upload(car), mo: M.I() }, wheels: [0, 1, 2, 3].map(() => ({ g: wg, mo: M.I() })), kf, ju, strands, t: 0 };
+      MEM.objs = [MEM.statObj, ...MEM.segObj, MEM.car, ...MEM.wheels, kf.objs[0], ju.objs[0], ...strands];
+      return MEM;
+    }
+    const MEM_SC = [
+      { sun: V.norm([-0.93, 0.22, 0.25]), top: hex(0x3a2a6a), mid: hex(0xff7a6a), hz: hex(0xffc080), fog: hex(0xff9a7a), fogd: 0.0065, shade: hex(0x6a3a6a), ink: hex(0x2a1530), ink_w: 1.5, amb: [1.0, 0.82, 0.78], night: 0.2, wet: 0 },
+      { sun: V.norm([-0.3, 0.8, 0.3]), top: hex(0x05081a), mid: hex(0x101c40), hz: hex(0x3a2a5a), fog: hex(0x1a1838), fogd: 0.01, shade: hex(0x1c2450), ink: hex(0x05030c), ink_w: 1.5, amb: [0.55, 0.55, 0.78], night: 1, wet: 0 },
+    ];
+    function memSet(on) {
+      const R = IN.R;
+      if (on && !DJ.memOn) {
+        memBuild();
+        const v = DJ.memN++ % 2;
+        DJ.memOn = { t0: FS.t, v };
+        DJ.scSave = Object.assign({}, R.scene); DJ.scSave.lights = R.scene.lights; DJ.scSave.lightCols = R.scene.lightCols ? R.scene.lightCols.slice() : null;
+        MEM.segObj.forEach((o) => (o.g = MEM.segs[v])); MEM.statObj.g = MEM.stats[v];
+        ui.band && ui.band("flow", { on: 1, th: "vhs" });
+      } else if (!on && DJ.memOn) {
+        DJ.memOn = null;
+        const s = DJ.scSave; if (s) { Object.assign(R.scene, s); R.scene.lights = s.lights; if (s.lightCols) R.scene.lightCols = s.lightCols; }
+        ui.band && ui.band("flow", { on: 0, th: "vhs" });
+      }
+    }
+    function memFrame(R, dt, t) {
+      const m = MEM, v = DJ.memOn.v, mt = FS.t - DJ.memOn.t0, sp = 9, off = (mt * sp) % m.L;
+      Object.assign(R.scene, MEM_SC[v]);
+      R.scene.lights = new Float32Array([0, -80, 0]); const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72)); Lc.fill(0);
+      m.segObj.forEach((o, i) => (o.mo = M.T(0, 0, (i - 1) * m.L - off)));
+      const bump = Math.sin(mt * 7.3) * 0.006 + Math.sin(mt * 3.1) * 0.004;
+      m.car.mo = M.T(0, bump, 0);
+      const wa = (mt * sp) / 0.32;
+      [[0.83, 1.35], [-0.83, 1.35], [0.83, -1.35], [-0.83, -1.35]].forEach(([x, z], i) => (m.wheels[i].mo = M.mul(M.T(x, 0.32, z), M.RX(wa))));
+      // K.F. dirigindo e olhando pra ela; a Julie com o braço pra fora, de vez em quando olha pra ele e sorri
+      const B = DJ.B || mt * 2, look = Math.sin(mt * 0.45) > 0.35;
+      const pk = SITP(t, { lean: 0.02, hp: 0.06, hy: -0.95 + Math.sin(mt * 0.7) * 0.06, hF: [0.56, 1.02, 0.12], hB: [0.56, 1.02, -0.12] });
+      m.kf.pose(M.mul(M.T(0.42, bump - 0.02, -0.34), M.RY(-Math.PI / 2)), pk);
+      setExpr(m.kf.objs[0], faceOfLook("kf"), "happy");
+      const pj = SITP(t, { lean: -0.06, hp: look ? 0.02 : -0.06, hy: look ? 0.85 : -0.25 + Math.sin(mt * 0.5) * 0.15, hF: [0.12, 1.0, 0.46], hB: [0.32, 0.78, -0.08] });
+      m.ju.pose(M.mul(M.T(-0.42, bump - 0.02, -0.34), M.RY(-Math.PI / 2)), pj);
+      setExpr(m.ju.objs[0], faceOfLook("julie"), look ? "happy" : null);
+      // cabelo dela no vento: mechas presas atrás da cabeça, balançando
+      const H = m.ju.F[CHARS.BONE.head];
+      for (const s of m.strands) {
+        const i = s.i, zz = (i - 3.5) * 0.035, w = Math.sin(mt * 9 + i * 1.3) * 0.25 + Math.sin(mt * 5.1 + i) * 0.12;
+        s.mo = M.mul(H, M.mul(M.T(-0.1 - Math.abs(zz) * 0.3, 0.3 - Math.abs(i - 3.5) * 0.02, zz), M.mul(M.RY(w * 0.6 + zz * 2), M.RZ(-0.25 + w * 0.5))));
+      }
+      // câmera de filmadora (na mão, tremidinha), um plano a cada 8 tempos
+      const k = Math.floor(Math.max(0, B) / 8) % 5, sh = [Math.sin(t * 2.3) * 0.02 + Math.sin(t * 7.1) * 0.006, Math.sin(t * 1.7) * 0.015, Math.sin(t * 2.9) * 0.012];
+      const C = [
+        { eye: [0.4, 1.36, -0.28], at: [-0.5, 1.2, -0.2], fov: 0.8 },
+        { eye: [-0.05, 1.5, 2.6], at: [0, 1.0, -0.35], fov: 0.9 },
+        { eye: [-3.4, 1.5, 1.4], at: [0.1, 1.0, -0.2], fov: 0.85 },
+        { eye: [1.6, 3.0, -7.5], at: [-0.5, 1.0, 2.5], fov: 0.95 },
+        { eye: [-1.0, 1.32, 1.1], at: [-0.42, 1.25, -0.3], fov: 0.68 },
+      ][k];
+      IN.cutCam = { eye: V.add(C.eye, sh), at: C.at, fov: C.fov };
+    }
+    function djFrame(R, D, dt, t) {
+      if (DJ.openAt && FS.t > DJ.openAt) { DJ.openAt = 0; ui.band && ui.band("menu", { kind: "dj" }); }
+      for (let i = 0; i < 4; i++) DJ.fx[i] = Math.max(0, DJ.fx[i] - dt * 4);
+      DJ.sad = Math.max(0, DJ.sad - dt);
+      const P = DJ.play, B = P && DJ.B != null ? DJ.B : FS.B, q = (((B % 1) + 1) % 1);
+      if (P && !DJ.memOn && P.streak >= 25) memSet(true);
+      // equipamento: disco girando (scratch no D), prato do CDJ, crossfader indo e vindo no K, faders respirando
+      const sc = DJ.fx[0], ex = Math.sin((1 - sc) * Math.PI * 4) * 0.45 * sc;
+      DJ.va += dt * 3.46 * (1 - sc * 0.9); DJ.ja += dt * (1.2 + DJ.fx[3] * 14);
+      if (D.djVinyl) D.djVinyl.mo = M.mul(M.T(-0.83, 1.41, 15.66), M.RY(DJ.va + ex));
+      if (D.djJog) D.djJog.mo = M.mul(M.T(0.78, 1.408, 15.7), M.RY(-DJ.ja));
+      DJ.xf += (DJ.xfT - DJ.xf) * Math.min(1, dt * 9);
+      if (D.djX) D.djX.mo = M.T(DJ.xf, 1.38, 15.897);
+      if (D.djFad) D.djFad.forEach((o, i) => (o.mo = M.T((i ? 1 : -1) * 0.115, 1.38, 15.83 + Math.sin(B * Math.PI / 16 + i * 2) * 0.03)));
+      if (!D.djPads) {
+        const mk = (sx) => { const m = new Mesh(); for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 2; c2++) { const x = sx * (0.24 + c2 * 0.045), z = 15.67 - 0.12 + r * 0.05; m.box(x - 0.019, 1.392, z - 0.019, x + 0.019, 1.396, z + 0.019, hex(0xffffff), { m: 2 }); } return { g: Rn.upload(m, { outline: false }), mo: M.I(), hidden: true }; };
+        D.djPads = [mk(-1), mk(1)];
+      }
+      D.djPads[0].hidden = DJ.fx[1] < 0.35; D.djPads[1].hidden = DJ.fx[2] < 0.35;
+      // Luskinha do lado, curtindo e vibrando junto
+      const L = fNpc("lucas");
+      if (L) {
+        const hype = P && P.streak >= 12, talk = IN.sayQ && IN.sayQ.length;
+        L.ov = { x: 2.1, z: 16.75, yaw: Math.PI / 2 + 0.75, pose: talk ? POSE({ hF: [0.32, 1.25, 0.18], hB: [0.28, 1.2, -0.2], hy: 0.5, hp: 0.05 }) : hype ? POSE({ hF: [0.15, 1.75 + Math.exp(-q * 6) * 0.25, 0.22], hB: [0.02, 0.98, -0.26], hp: -0.15, hy: 0.2 }) : DJ.sad > 0 ? POSE({ hF: [0.1, 1.62, 0.12], hB: [0.1, 1.62, -0.12], hp: 0.1, hy: 0.3 }) : POSE({ hp: -0.1 * Math.exp(-q * 5), hy: 0.35, twist: Math.sin(B * Math.PI / 2) * 0.1, dip: 0.02 * Math.exp(-q * 5) }) };
+        L.y = 0.4; L.expr = hype ? "happy" : null;
+      }
+      // pista virada pra cabine, reagindo ao K.F.
+      if (P) for (const n of R.npcR) {
+        if (n.hide || n.who === "lucas" || (n.y || 0) > 1 || Math.abs(n.x) > 5.6 || n.z < 4.8 || n.z > 14.6) continue;
+        const c = n.djc || (n.djc = { rig: n.rig, face: faceOfLook(n.look), ph: Math.random() * 6.28, sp: 0.85 + Math.random() * 0.4, hm: ["jump", "hands", "pump"][Math.floor(Math.random() * 3)], dm: ["dance", "sway", "clap", "dance", "wave"][Math.floor(Math.random() * 5)] });
+        c.x = n.x; c.z = n.z; c.y = n.y || 0; c.yaw = Math.atan2(-(16 - n.z), 0 - n.x);
+        c.mood = DJ.sad > 0 ? "sad" : P.streak >= 15 ? c.hm : c.dm;
+        crowdPose(c, B, t);
+      }
+      if (DJ.memOn) { memFrame(R, dt, t); return; }
+      // câmera nos olhos do K.F.: olha o equipamento, levanta pra pista no começo da frase, quando a pista ferve ou quando ela esfria
+      let u = 0.14;
+      if (IN.sayQ && IN.sayQ.length && !P) u = -1;
+      else if (P) { const bar = Math.floor(B / 4), b4 = ((bar % 4) + 4) % 4; if (b4 === 0 && ((Math.floor(bar / 4) % 2) + 2) % 2 === 0) u = 0.55; if (P.streak >= 12) u = 0.72; if (DJ.sad > 0) u = 0.62; }
+      else u = 0.4;
+      const tu = u < 0 ? 0.3 : u; DJ.u += (tu - DJ.u) * Math.min(1, dt * 2.6);
+      const bob = P ? Math.exp(-q * 5) * 0.035 : Math.sin(t * 2) * 0.006, sway = P ? Math.sin((B * Math.PI) / 2) * 0.04 : 0;
+      const eye = [DJ_EYE[0] + sway, DJ_EYE[1] - bob, DJ_EYE[2]];
+      let at = V.lerp([0, 1.32, 15.5], [0, 1.35, 9.0], DJ.u); at = [at[0] + sway * 0.6, at[1], at[2]];
+      if (u < 0) at = [2.1, 1.85, 16.6];
+      IN.cutCam = { eye, at, fov: 1.0 };
+      IN.x = 0; IN.z = 16.4;
+    }
     function festaAct(s) {
       if (s.act === "ftalk") { IN.dancing = null; return festaTalk(s.who); }
-      if (s.act === "talk" && s.who === "lucas") return festaTalk("lucas");
+      if (s.act === "talk" && s.who === "lucas") return FS.pk === "kf" && !IN.battle && !IN.cut ? djTalk() : festaTalk("lucas");
       if (s.act === "snack") { IN.snack = 2.2; IN.cup = null; FS.ate = FS.ate || FS.t; sayIn(FS.pk, ["Hmm, coxinha quentinha.", "Mais uma não faz mal...", "Esse pastelzinho tá bom demais."][IN.li++ % 3], 2.2); return true; }
       if (s.act === "drink") { IN.cup = true; IN.snack = 0; sayIn("kiko", "Refri geladinho saindo! Por conta da casa hoje.", 2.6); return true; }
       return false;
@@ -10068,6 +10362,7 @@ const STREET = (() => {
     }
     // a página manda o tempo da música (segundo do vídeo, período da batida e fase) e os acertos
     function bandCmd(ev, d) {
+      if (IN && IN.R && IN.R.id === "festa") return djCmd(ev, d || {});
       if (!FS || !FS.gar || !IN) return;
       if (ev === "start") {
         FS.play = { who: d.who, song: d.song, style: d.style || "rock", hits: 0, miss: 0, streak: 0, t0: FS.t };
@@ -10302,10 +10597,11 @@ const STREET = (() => {
       else if (c.mood === "sway") { const w = Math.sin(b * Math.PI * 0.5); p = POSE({ twist: w * 0.15, roll: w * 0.08, dip: 0.02 * s, hy: w * 0.2 }); }
       else if (c.mood === "sitclap") { const cl = (Math.floor(B) % 2) ? Math.exp(-q * 5) : 0; p = SITG(t, { lean: 0.05, hp: 0.05, hF: [0.3, 0.72, 0.03 + (1 - cl) * 0.1], hB: [0.3, 0.72, -0.03 - (1 - cl) * 0.1] }); }
       else if (c.mood === "sitlight") { const w = Math.sin(b * Math.PI * 0.25) * 0.2; p = SITG(t, { lean: -0.05, hp: -0.15, roll: w * 0.3, hF: [0.12, 1.32, 0.2 + w], hB: [-0.3, 0.13, -0.27, 1] }); }
+      else if (c.mood === "sad") { const w = Math.sin(b * Math.PI * 0.25) * 0.04; p = POSE({ hp: 0.32, lean: 0.06, roll: w, hF: [0.08, 0.96, 0.24], hB: [0.08, 0.96, -0.24], hy: Math.sin(b * 0.2) * 0.3 }); }
       else if (c.mood === "hug") p = HUGP(t, { roll: Math.sin(b * Math.PI * 0.5) * 0.08, hy: Math.sin(b * 0.3) * 0.2 });
       else { const w = Math.sin(b * Math.PI * 0.5); p = SITG(t, { roll: w * 0.1, twist: w * 0.08, hp: 0.15 }); }
       c.rig.pose(M.mul(M.T(c.x, c.y - 0.1 + hop, c.z), M.RY(c.yaw)), p);
-      const e = c.mood === "hug" || c.mood === "sitsway" ? (Math.sin(b * 0.4) > 0.6 ? "happy" : null) : Math.sin(b * 0.6) > 0.1 ? "happy" : null;
+      const e = c.mood === "sad" ? null : c.mood === "hug" || c.mood === "sitsway" ? (Math.sin(b * 0.4) > 0.6 ? "happy" : null) : Math.sin(b * 0.6) > 0.1 ? "happy" : null;
       if (e !== c.e) { c.e = e; setExpr(c.rig.objs[0], c.face, e); }
     }
     function flowSet(R, D, on) {
@@ -10631,6 +10927,7 @@ const STREET = (() => {
       sc.objects = (R.id === "garagem" && FS && FS.flow ? FS.flow.objs : R.base).concat(Object.values(D).flat(), ...R.decks.map((d) => Object.values(d.objs)), (R.booths || []).map((b) => b.door), R.npcR.map((n) => n.rig.objs[0]), rig.objs, R.notes);
       if (IN.skates) sc.objects.push({ g: skatePropG, mo: M.I() });
       else if (!look.skates) sc.objects.push({ g: rig.board.g, mo: M.mul(M.T(0.95, 0.42, 0.16), M.mul(M.RY(0.25), M.mul(M.RX(1.3), M.RZ(Math.PI)))) });
+      if (R.id === "festa" && DJ && DJ.memOn && MEM) sc.objects = MEM.objs.slice();
       if (R.id === "garagem" && FS && FS.lay) {
         // camadas só valem olhando de frente pro músico (de costas, o instrumento não pode aparecer por cima das costas)
         const ce = (window.__cam || IN.cam).eye;
@@ -13252,29 +13549,36 @@ ui.festa=(ev,d)=>{if(ev==='on'){FEST.on=1;FEST.src=(d&&d.src)||'festa';festPlay(
 const MEMB=[['kf','K.F.','baixo'],['diogo','Diogo','guitarra'],['betao','Betão','violão e voz'],['gabi','Gabi','vocais'],['cabeca','Cabeça','bateria']];
 let RZP={unlock:0,best:{},sync:{}};try{Object.assign(RZP,JSON.parse(localStorage.getItem('plaza-raizes')||'{}'))}catch(e){}
 const saveRZP=()=>{try{localStorage.setItem('plaza-raizes',JSON.stringify(RZP))}catch(e){}};
-const GH={st:'',m:0,s:0,song:null,mem:'',notes:[],per:.5,ph:0,t:0,last:0,taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,fx:[],first:0,raf:0,end:0,msgT:0,lead:1.7,used:0};
+const GH={kind:'band',st:'',m:0,s:0,song:null,mem:'',notes:[],per:.5,ph:0,t:0,last:0,taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,fx:[],first:0,raf:0,end:0,msgT:0,lead:1.7,used:0};
 const LANES=['#2fae6a','#e8262b','#ffd23f','#2a6aff'],LKEYS=['d','f','j','k'],LARR=['arrowleft','arrowdown','arrowup','arrowright'];
-function bandMenu(){const S=RADIO.raizes();GH.st='menu';if(!RZP.unlock){GH.m=0;GH.s=0}
+const ghSongs=()=>GH.kind==='dj'?RADIO.djset():RADIO.raizes();
+const ghMem=()=>GH.kind==='dj'?'dj':MEMB[GH.m][0];
+function bandMenu(){const S=ghSongs();GH.st='menu';const dj=GH.kind==='dj';if(!RZP.unlock&&!dj){GH.m=0;GH.s=0}if(GH.s>=S.length)GH.s=0;
+  $('bTit').innerHTML=dj?'CABINE DO <i>LUSKINHA</i>':'ENSAIO DA <i>RAÍZES</i>';$('bMem').style.display=dj?'none':'';
+  $('bHint').innerHTML=dj?'↑ ↓ música · <b>Enter</b> toca · <b>Q</b> sai da cabine · Esc fecha':'← → integrante · ↑ ↓ música · <b>Enter</b> toca · <b>Q</b> sai da garagem · Esc fecha';$('bQuit').textContent=dj?'🎧 Sair da cabine':'🚪 Sair da garagem';
   $('bMem').innerHTML=MEMB.map(([k,n,i],j)=>`<b class="${j===GH.m?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-m="${j}">${n}<small>${i}</small></b>`).join('');
-  $('bSongs').innerHTML=S.map((s,j)=>{const b=RZP.best[s.id+':'+MEMB[GH.m][0]];return `<li class="${j===GH.s?'sel':''} ${!RZP.unlock&&j?'lock':''}" data-s="${j}"><span>${s.t}<br><small>${s.a}</small></span><em>${b?'★'.repeat(b.st)+' '+b.pct+'%':''}</em></li>`}).join('');
-  $('bSub').textContent=RZP.unlock?'Garagem do Betão · escolha quem toca e a música':'Primeiro ensaio: o K.F. no baixo, começando com Céu Azul';
-  const r=GH.res,R2=$('bRes');R2.classList.toggle('on',!!r);if(r)R2.innerHTML=r.fail?`Desafinou em ${r.t}! <small>Enter tenta de novo · ↑ ↓ escolhe outra</small>`:`${r.t}: ${'★'.repeat(r.st)} ${r.pct}% · maior combo ${r.c}${r.f?` · desafinou ${r.f}x`:''}<small>Enter toca de novo · ↑ ↓ escolhe outra música · ← → troca de integrante</small>`;
+  $('bSongs').innerHTML=S.map((s,j)=>{const b=RZP.best[s.id+':'+ghMem()];return `<li class="${j===GH.s?'sel':''} ${!RZP.unlock&&j&&!dj?'lock':''}" data-s="${j}"><span>${s.t}<br><small>${s.a}</small></span><em>${b?'★'.repeat(b.st)+' '+b.pct+'%':''}</em></li>`}).join('');
+  $('bSub').textContent=dj?'Aloha Club · o Luskinha te passa a cabine. Escolha a música':RZP.unlock?'Garagem do Betão · escolha quem toca e a música':'Primeiro ensaio: o K.F. no baixo, começando com Céu Azul';
+  const r=GH.res,R2=$('bRes');R2.classList.toggle('on',!!r);if(r)R2.innerHTML=r.fail?`${dj?'A pista esvaziou em':'Desafinou em'} ${r.t}! <small>Enter tenta de novo · ↑ ↓ escolhe outra</small>`:`${r.t}: ${'★'.repeat(r.st)} ${r.pct}% · maior combo ${r.c}${r.f?` · desafinou ${r.f}x`:''}<small>Enter toca de novo · ↑ ↓ escolhe outra música${dj?'':' · ← → troca de integrante'}</small>`;
   $('bandO').classList.add('on')}
-function bandLeave(){$('bandO').classList.remove('on');GH.st='';GH.res=null;ui.inside('leave')}
-$('bOut').addEventListener('click',bandLeave);
-function bandMenuKey(k){const S=RADIO.raizes();if(k==='escape'){$('bandO').classList.remove('on');GH.st='';GH.res=null;return}if(k==='q'){bandLeave();return}
-  if(k==='enter'||k===' '){bandStart();return}if(!RZP.unlock){bandMenu();return}
+function bandLeave(){$('bandO').classList.remove('on');GH.st='';GH.res=null;if(GH.kind==='dj'){djOut();return}ui.inside('leave')}
+// sai da cabine: devolve a festa (a pista volta a tocar o set do Luskinha)
+function djOut(){GH.kind='band';game.bandCmd('end',{quit:1,leave:1});if(FEST.src==='festa'){FEST.on=1;festPlay(FEST.i+1)}}
+$('bQuit').addEventListener('click',bandLeave);
+function bandMenuKey(k){const S=ghSongs();if(k==='escape'){$('bandO').classList.remove('on');GH.st='';GH.res=null;if(GH.kind==='dj')djOut();return}if(k==='q'){bandLeave();return}
+  if(k==='enter'||k===' '){bandStart();return}if(!RZP.unlock&&GH.kind!=='dj'){bandMenu();return}
+  if(GH.kind==='dj'&&(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d'))return;
   if(k==='arrowleft'||k==='a')GH.m=(GH.m+MEMB.length-1)%MEMB.length;else if(k==='arrowright'||k==='d')GH.m=(GH.m+1)%MEMB.length;
   else if(k==='arrowup'||k==='w')GH.s=(GH.s+S.length-1)%S.length;else if(k==='arrowdown'||k==='s')GH.s=(GH.s+1)%S.length;bandMenu()}
 $('bMem').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&RZP.unlock){GH.m=+b.dataset.m;bandMenu()}});
-$('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||(!RZP.unlock&&+b.dataset.s))return;if(GH.s===+b.dataset.s)bandStart();else{GH.s=+b.dataset.s;bandMenu()}});
+$('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||(!RZP.unlock&&GH.kind!=='dj'&&+b.dataset.s))return;if(GH.s===+b.dataset.s)bandStart();else{GH.s=+b.dataset.s;bandMenu()}});
 function ghMsg(s,ms){$('ghMsg').textContent=s;GH.msgT=ms?performance.now()+ms:0}
-function bandStart(){sfxLoad();const S=RADIO.raizes(),song=S[GH.s],mem=MEMB[GH.m][0];$('bandO').classList.remove('on');
-  Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,falls:0,fx:[],first:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
+function bandStart(){sfxLoad();const S=ghSongs(),song=S[GH.s],mem=ghMem(),dj=GH.kind==='dj';$('bandO').classList.remove('on');if(dj){FEST.on=0;FEST.slow=0}
+  Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,falls:0,fx:[],first:dj?0:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
   const sy=RZP.sync[song.id];let per=song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;if(sy&&sy.auto){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=per;GH.ph=0}GH.cal=sy&&sy.auto?6:0;
   RADIO.playTrack({a:song.a,t:song.t,id:song.id,s:0,once:1,onEnd:()=>{if(GH.st==='play'||GH.st==='sync')bandFinish()},onFail:()=>{if(GH.st)bandFail('Esse vídeo não abriu agora. Tenta outra música!')}});
-  RADIO.setVol(null);$('gh').classList.add('on');$('ghSong').classList.add('on');$('ghSong').innerHTML=`♪ ${song.t}<small>${song.a} · ${MEMB[GH.m][1]} (${MEMB[GH.m][2]})</small>`;
-  ghMsg('Afinando...');game.bandCmd('start',{who:mem,song:song.id,style:song.style,per:GH.per,ph:GH.ph});cancelAnimationFrame(GH.raf);GH.raf=requestAnimationFrame(ghLoop)}
+  RADIO.setVol(null);$('gh').classList.add('on');$('ghSong').classList.add('on');$('ghSong').innerHTML=`♪ ${song.t}<small>${song.a} · ${dj?'K.F. na cabine':MEMB[GH.m][1]+' ('+MEMB[GH.m][2]+')'}</small>`;
+  ghMsg('Afinando...');game.bandCmd('start',{who:mem,song:song.id,style:song.style,mem:song.mem||0,per:GH.per,ph:GH.ph});cancelAnimationFrame(GH.raf);GH.raf=requestAnimationFrame(ghLoop)}
 function ghClock(){const now=performance.now()/1000,dt=Math.min(.1,now-GH.last);GH.last=now;if(paused)return GH.t;GH.t+=dt;const yt=RADIO.time();
   if(RADIO.ready()&&yt>0){const d=yt-GH.t;if(Math.abs(d)>.35)GH.t=yt;else GH.t+=d*.08}return GH.t}
 function rngS(seed){let s=seed>>>0;return()=>{s=(s+0x6d2b79f5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
@@ -13290,6 +13594,10 @@ function makeChart(song,mem,per,ph,st,en,easy){let h=0;for(const c of song.id+me
       if(b===0||b===2||R()<.55)add(tb,(r+b)%4);if(R()<.35)add(tb+per/2,(r+b+1)%4)}
     else if(mem==='gabi'){const cho=((phr%4)+4)%4===2,sing=(song.voz==='gabi'||((bar%4)+4)%4<2||cho)&&!brk;if(!sing){if(b===0&&((bar%4)+4)%4===3)add(tb,mel);continue}
       if(b===0||R()<.5){mel=Math.max(0,Math.min(3,mel+(R()<.5?-1:1)));add(tb,mel)}if(R()<.2)add(tb+per/2,Math.max(0,Math.min(3,mel+(R()<.5?-1:1))))}
+    else if(mem==='dj'){const b4=((bar%4)+4)%4,ph4=((phr%4)+4)%4;
+      if(brk){if(b===0&&b4===2)add(tb,0);if(b4===3&&b>=2)add(tb+per/2*(b-2),0);continue}
+      if(b4===0&&b===0){add(tb,3);if(ph4===0)add(tb,0)}else if(b===0||b===2)add(tb,1);else add(tb,2);
+      if(!easy&&ph4>=1&&R()<.4)add(tb+per/2,b%2?1:2);if(!easy&&b4===3&&b===3&&R()<.6)add(tb+per/2,0)}
     else if(mem==='cabeca'){if(reg){if(b===2){add(tb,0);add(tb,1)}}else{if(b===0||b===2)add(tb,0);if(b===1||b===3)add(tb,1)}if(!brk&&R()<.5)add(tb+per/2,2);if(b===0&&((bar%4)+4)%4===0)add(tb,3)}}
   out.sort((a,b)=>a.t-b.t);const keep=[],last=[-9,-9,-9,-9];for(const n of out){if(n.t-last[n.l]<per*.45)continue;last[n.l]=n.t;keep.push(n)}return keep}
 function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marca o tempo com ESPAÇO: '+'●'.repeat(Math.min(8,n))+'○'.repeat(Math.max(0,8-n)));if(n<8)return;
@@ -13299,22 +13607,22 @@ function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marc
   while(60/per>135)per*=2;while(60/per<62)per/=2;
   let sx=0,sy=0;for(const x of T){const a=(x/per)*Math.PI*2;sx+=Math.cos(a);sy+=Math.sin(a)}let ph=(Math.atan2(sy,sx)/(Math.PI*2))*per;if(ph<0)ph+=per;
   GH.per=per;GH.ph=ph;RZP.sync[GH.song.id]={per,ph};saveRZP();ghBegin()}
-function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;{const all={};for(const m of ['kf','diogo','betao','cabeca','gabi','betaoV'])all[m]=m===GH.mem?GH.notes:makeChart(GH.song,m,GH.per,GH.ph,st,en,0);game.bandCmd('charts',{all})}GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
-  ghMsg(GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':GH.cal<6?'Bora! As primeiras notas acertam o tempo':'Bora!',GH.first?5000:2200);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
+function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;{const all={};if(GH.kind==='dj')all.dj=GH.notes;else for(const m of ['kf','diogo','betao','cabeca','gabi','betaoV'])all[m]=m===GH.mem?GH.notes:makeChart(GH.song,m,GH.per,GH.ph,st,en,0);game.bandCmd('charts',{all})}GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
+  ghMsg(GH.kind==='dj'?'D vinil · F pads esq. · J pads dir. · K CDJ e crossfader':GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':GH.cal<6?'Bora! As primeiras notas acertam o tempo':'Bora!',GH.first?5000:2200);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
 function ghShift(d){if(!d)return;const t=GH.t;GH.ph+=d;GH.end+=d;for(const n of GH.notes)if(!n.done&&n.t>t-.05)n.t+=d}
 function ghWin(){return GH.cal<6?.3:.16}
 function ghPress(l){if(GH.st!=='play')return;const t=GH.t,W=ghWin();let best=null,bd=1;for(const n of GH.notes){if(n.t-t>W+.05)break;if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
-  if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14)ghShift(err*.12);if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit')}
+  if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14)ghShift(err*.12);if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit',{l});if(GH.kind==='dj'&&GH.combo===15)sfxPlay('cheer',.12)}
   else{flowErr();GH.combo=0;GH.meter-=.015;GH.fx.push({l,t:performance.now(),bad:1});ghCheckFail()}}
 function ghMiss(){flowErr();GH.combo=0;GH.meter-=GH.cal<6?.02:GH.first?.04:.055;game.bandCmd('miss');ghCheckFail()}
-function ghCheckFail(){if(GH.meter<=0&&GH.st==='play'){GH.meter=.3;GH.falls++;sfxPlay('erro',.3);ghMsg(GH.falls>2?'Desafinou de novo... segura o tempo, a banda não para!':'Desafinou! Respira e volta pro tempo, a banda segue',2600);game.bandCmd('miss',{big:1})}}
+function ghCheckFail(){if(GH.meter<=0&&GH.st==='play'){GH.meter=.3;GH.falls++;sfxPlay('erro',.3);ghMsg(GH.kind==='dj'?(GH.falls>2?'A pista tá esfriando... segura o tempo!':'Opa, atravessou! Volta pro tempo que a pista segue'):GH.falls>2?'Desafinou de novo... segura o tempo, a banda não para!':'Desafinou! Respira e volta pro tempo, a banda segue',2600);game.bandCmd('miss',{big:1})}}
 function bandFinish(){if(GH.st!=='play'&&GH.st!=='sync')return;const tot=Math.max(1,GH.tot),pct=Math.round((GH.hit/tot)*100),stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=55?2:1,first=GH.first,song=GH.song,mem=GH.mem;
   const key=song.id+':'+mem,b=RZP.best[key];if(!b||pct>b.pct)RZP.best[key]={st:stars,pct};if(first)RZP.unlock=1;saveRZP();
   bandStop();toastC(`♪ ${song.t}: ${'★'.repeat(stars)} ${pct}% · maior combo ${GH.maxc}`);game.bandCmd('end',{stars,pct,first,who:mem});sfxPlay('aplauso',.05+.025*stars);GH.res={t:song.t,st:stars,pct,c:GH.maxc,f:GH.falls};bandReopen()}
-function bandReopen(){clearTimeout(GH.reT);GH.reT=setTimeout(()=>{if(game.inside==='garagem'&&!GH.st&&!paused)bandMenu()},first0()?7000:4200)}
+function bandReopen(){clearTimeout(GH.reT);GH.reT=setTimeout(()=>{if((game.inside==='garagem'||(GH.kind==='dj'&&game.inside==='festa'))&&!GH.st&&!paused)bandMenu()},first0()?7000:4200)}
 function first0(){return GH.first}
 function bandFail(msg){const t=GH.song&&GH.song.t;bandStop();crowdSfx(false);toastC(msg||'Desafinou! A galera da garagem parou de tocar');game.bandCmd('end',{fail:1});GH.res={t,fail:1};bandReopen()}
-function bandStop(){crowdSfx(false);if(!GH.st||GH.st==='menu'){GH.st='';return}GH.st='';cancelAnimationFrame(GH.raf);$('gh').classList.remove('on');$('ghSong').classList.remove('on');ghMsg('');try{RADIO.stopTrack();RADIO.pause(true)}catch(e){}}
+function bandStop(){crowdSfx(false);vhsSet(false);if(!GH.st||GH.st==='menu'){GH.st='';return}GH.st='';cancelAnimationFrame(GH.raf);$('gh').classList.remove('on');$('ghSong').classList.remove('on');ghMsg('');try{RADIO.stopTrack();RADIO.pause(true)}catch(e){}}
 function ghLoop(){if(!GH.st||GH.st==='menu')return;GH.raf=requestAnimationFrame(ghLoop);const t=ghClock();
   if(GH.st==='load'){if(RADIO.ready()&&RADIO.time()>.05){GH.t=RADIO.time();GH.dur=RADIO.dur()||GH.song.len;ghBegin()}
     else if(performance.now()-GH.loadT>15000){bandFail('O som não carregou. Confere a internet e tenta de novo!');return}}
@@ -13338,7 +13646,7 @@ function ghDraw(t){const c=$('ghC'),g=c.getContext('2d'),W=c.width,H=c.height;g.
   if(GH.msgT&&now>GH.msgT){$('ghMsg').textContent='';GH.msgT=0}}
 function bandKey(e,k){if($('bandO').classList.contains('on')){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','w','s'].includes(k))return true;bandMenuKey(k);return true}
   if(!GH.st||GH.st==='menu')return false;
-  if(k==='escape'){e.preventDefault();bandStop();toastC('Música parada');game.bandCmd('end',{quit:1});GH.res=null;setTimeout(()=>{if(game.inside==='garagem'&&!GH.st)bandMenu()},600);return true}
+  if(k==='escape'){e.preventDefault();bandStop();toastC('Música parada');game.bandCmd('end',{quit:1});GH.res=null;setTimeout(()=>{if((game.inside==='garagem'||GH.kind==='dj')&&!GH.st)bandMenu()},600);return true}
   if(k==='-'||k==='='){e.preventDefault();const d=k==='-'?-.015:.015;GH.ph+=d;for(const n of GH.notes)n.t+=d;GH.end+=d;if(GH.song){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}toastC(k==='-'?'Notas um pouco antes':'Notas um pouco depois');return true}
   const l=LKEYS.indexOf(k)>=0?LKEYS.indexOf(k):LARR.indexOf(k);if(l>=0){e.preventDefault();if(!e.repeat)ghPress(l);return true}
   e.preventDefault();return true}
@@ -13363,8 +13671,10 @@ function crowdSfx(on,th){try{sfxLoad();const ac=fAc;
   sfxPlay('crowd',th==='luau'?.015:th==='praia'?.025:.055,1,.4);if(th==='praia')sfxPlay('praia',.5,1,.3);else if(th==='luau')sfxPlay('luau',.5,1,.3)}catch(e){}}
 window.__sfx={SFX,sfxLoad,sfxPlay,crowdSfx,get on(){return crowdN}};
 function flowErr(){if(GH.flow&&performance.now()-(GH.errT||0)>1500){GH.errT=performance.now();sfxPlay('erro',.35)}}
-function bandFlow(d){const f=$('flowFx');if(!f)return;$('flowT').textContent=d.on?({praia:'☀ NO FLOW · PRAIA ☀',show:'⚡ NO FLOW · SHOW ⚡',luau:'🔥 NO FLOW · LUAU 🔥'}[d.th]||'NO FLOW'):'';f.classList.remove('go');void f.offsetWidth;f.classList.add('go');GH.flow=d.on?d.th:null;crowdSfx(!!d.on,d.th);if(!d.on&&GH.st==='play'){ghMsg('Perdeu o flow... volta pra garagem!',1600);if(performance.now()-(GH.errT||0)>1500)sfxPlay('erro',.35)}}
-ui.band=(ev,d)=>{if(ev==='menu')bandMenu();else if(ev==='stop'){bandStop();crowdSfx(false)}else if(ev==='flow')bandFlow(d||{})};
+function vhsSet(on){const v=$('vhs');if(!v)return;$('screen').classList.toggle('vhsOn',!!on);v.classList.toggle('on',!!on);v.classList.remove('glitch');void v.offsetWidth;v.classList.add('glitch');
+  clearInterval(GH.vhsT);if(on){const tick=()=>{const s=String(new Date().getSeconds()).padStart(2,'0');$('vhsD').textContent=`DEZ. 31 2001  23:58:${s}`};tick();GH.vhsT=setInterval(tick,1000)}}
+function bandFlow(d){if(d.th==='vhs'){GH.flow=d.on?'vhs':null;vhsSet(d.on);if(!d.on&&GH.st==='play'){ghMsg('...e a lembrança some. De volta pra cabine!',1800);if(performance.now()-(GH.errT||0)>1500)sfxPlay('erro',.2)}return}const f=$('flowFx');if(!f)return;$('flowT').textContent=d.on?({praia:'☀ NO FLOW · PRAIA ☀',show:'⚡ NO FLOW · SHOW ⚡',luau:'🔥 NO FLOW · LUAU 🔥'}[d.th]||'NO FLOW'):'';f.classList.remove('go');void f.offsetWidth;f.classList.add('go');GH.flow=d.on?d.th:null;crowdSfx(!!d.on,d.th);if(!d.on&&GH.st==='play'){ghMsg('Perdeu o flow... volta pra garagem!',1600);if(performance.now()-(GH.errT||0)>1500)sfxPlay('erro',.35)}}
+ui.band=(ev,d)=>{if(ev==='menu'){GH.kind=(d&&d.kind)||'band';bandMenu()}else if(ev==='stop'){bandStop();crowdSfx(false)}else if(ev==='flow')bandFlow(d||{})};
 window.__band={GH,ghPress,get RZP(){return RZP}};
 ui.inside=(ev,d)=>{
   if(ev==='enter'){document.body.classList.toggle('festaK',d.id==='festa');document.body.classList.toggle('metK',d.id==='meteoros');document.body.classList.toggle('garK',d.id==='garagem');if(d.id==='garagem'&&wx.time!=='tarde'){wx.time='tarde';wx.rain='off';game.setWeather({time:'tarde',rain:'off',now:true});wxShow();try{localStorage.setItem('plaza-wx',JSON.stringify(wx))}catch(e){}}if(d.id==='meteoros'&&wx.time!=='noite'){wx.time='noite';wx.rain='off';game.setWeather({time:'noite',rain:'off',now:true});wxShow();try{localStorage.setItem('plaza-wx',JSON.stringify(wx))}catch(e){}}$('screen').classList.add('inside');if(d.name==='VAVÁ DISCOS')tvStart();$('inName').textContent=d.name;$('mmBox').classList.remove('on');clearTimeout(dmQ);clearTimeout(dmMini);$('dm').className='dm';DISC.set('');SHOP.radioWas=RADIO.active;RADIO.hold(true);if(RADIO.active)RADIO.pause(true);clearInterval(SHOP.tm);SHOP.tm=setInterval(shopTick,400);inSpot(null);if(d.skates)setTimeout(()=>toastC('Patins na porta, chinelo no pé 🩴'),900)}
@@ -13592,7 +13902,7 @@ const map={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'lef
 function legend(){const sk=look==='manu';$('kJ').textContent=sk?'mortal / parafuso / estrela':'flip (kick, heel, shove-it…)';$('kL').textContent=sk?'pegada (na borda da rampa: parada de mão)':'grab (na borda da rampa: handplant)';$('kK').textContent=sk?'grind de patins':'grind';$('skfRow').style.display=sk?'':'none'}
 legend();
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
-  if(game.inside==='garagem'&&!paused&&bandKey(e,k))return;
+  if((game.inside==='garagem'||(game.inside==='festa'&&GH.kind==='dj'))&&!paused&&bandKey(e,k))return;
   if(INO&&!placeOn){e.preventDefault();if(e.repeat&&!['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].includes(k))return;
     if(k==='escape'){if(INO==='insO'&&INS.from==='dig'){inOpen('digO');drawDig()}else inClose();return}
     if(INO==='digO'){if(k==='arrowleft'||k==='a')digMove(-1);else if(k==='arrowright'||k==='d')digMove(1);else if(k==='enter'||k===' '||k==='e')digPick();return}

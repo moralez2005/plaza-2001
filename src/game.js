@@ -576,6 +576,7 @@ const STREET = (() => {
     }
     function exitPlace() {
       if (!IN) return;
+      if (DJ) djExit();
       if (FS && FS.met) { metView(false); FS = null; }
       if (FS && FS.gar) { if (FS.flow) flowSet(IN.R, IN.R.dyn || {}, false); if (FS.play) ui.band && ui.band("stop"); FS = null; }
       rig.objs[0].ly = null;
@@ -1308,6 +1309,7 @@ const STREET = (() => {
     // pontos de conversa acompanham as pessoas (no andar de cima só dá pra falar estando lá)
     function festaSpots(R) {
       R.spots = R.spots.filter((s) => !s.npc);
+      const djs = R.spots.find((s) => s.id === "dj"); if (djs) djs.label = DJ ? "" : FS.pk === "kf" ? "Tocar na cabine com o Luskinha ♫" : "Falar com o DJ Luskinha";
       for (const n of R.npcR) {
         if (n.hide || n.who === "lucas" || n.goal || (IN.pair && IN.pair.who === n.who)) continue;
         const nm = n.who === "fx" ? ART.LOOKS[n.look].name : WHO[n.who];
@@ -1453,6 +1455,7 @@ const STREET = (() => {
       D.hand.hidden = !h;
       if (h) { D.hand.g = IN.snack > 0 ? coxG : cupG; D.hand.mo = M.T(h[0], h[1] + 0.04, h[2]); }
       if (IN.snack > 0) IN.snack -= dt;
+      if (DJ) { djFrame(R, D, dt, t); return; }
       if (IN.cut) { cutTick(dt); return; }
       if (!IN.pair) IN.ov = null;
       if (IN.pair) pairFrame(dt, t);
@@ -1505,9 +1508,216 @@ const STREET = (() => {
         else { const s2 = SIGN[FS.pk] != null ? SIGN[FS.pk] : 4; IN.dancing = { k: s2 }; say1("Passo especial: " + CHARS.DANCE_NAMES[s2]); }
       }
     }
+
+    // ================= cabine do Luskinha: o K.F. toca em primeira pessoa (D vinil, F/J pads, K CDJ e crossfader) =================
+    // a pista dança virada pra cabine e reage (acertou: enlouquece; errou: fica meio decepcionada). No flow, a cabeça
+    // do K.F. vai pra uma lembrança que nunca existiu, gravada numa filmadora: ele e a Julie num conversível na orla
+    let DJ = null, MEM = null;
+    const DJH = (() => { try { return JSON.parse(localStorage.getItem("plaza-dj") || "{}"); } catch (e) { return {}; } })();
+    const djSave = () => { try { localStorage.setItem("plaza-dj", JSON.stringify(DJH)); } catch (e) {} };
+    const DJ_EYE = [0, 2.02, 16.5];
+    function djTalk() {
+      if (DJ) return true;
+      DJ = { on: 1, u: 0.45, va: 0, ja: 0, xf: -0.07, xfT: 0.07, fx: [0, 0, 0, 0], sad: 0, play: null, open: 0, memN: 0, hid: rig.objs.map((o) => !!o.hidden) };
+      IN.lock = 1; IN.dancing = null; IN.cup = null; IN.pair = null;
+      rig.objs.forEach((o) => (o.hidden = true));
+      const L = DJH.intro ? [
+        { t: 0.3, who: "lucas", line: ["A cabine é sua, parceiro. Solta o som!", "Volta aqui! A pista tava pedindo você.", "Lembra: sente a música, não só os botões."][(DJH.n = (DJH.n || 0) + 1) % 3] },
+      ] : [
+        { t: 0.3, who: "lucas", line: "Ô K.F.! Sobe aqui na cabine que eu vou te passar a manha." },
+        { t: 3.4, who: "lucas", line: "Na esquerda é o vinil: o D faz o scratch. O F e o J são os pads de efeito." },
+        { t: 4.0, who: "lucas", line: "Na direita é o CDJ, e o K passa o crossfader: é ali que uma música vira a outra." },
+        { t: 4.0, who: "lucas", line: "E o segredo: não fica parado. Dança junto, olha pra pista. Eles sentem quando você sente." },
+        { t: 4.2, who: "kf", line: "Bora. Deixa comigo." },
+      ];
+      IN.sayQ = L; DJ.openAt = FS.t + L.reduce((s, q) => s + q.t, 0) + 2.4;
+      if (!DJH.intro) { DJH.intro = 1; } djSave();
+      return true;
+    }
+    function djExit() {
+      if (!DJ) return;
+      if (DJ.memOn) memSet(false);
+      rig.objs.forEach((o, i) => (o.hidden = DJ.hid[i]));
+      const n = fNpc("lucas"); if (n) n.ov = null;
+      for (const m of IN.R.npcR) m.djc = null;
+      IN.lock = 0; IN.cutCam = null; IN.x = 0; IN.z = 14.2; IN.yaw = -Math.PI / 2 + Math.PI; IN.sayQ = [];
+      DJ = null;
+    }
+    function djCmd(ev, d) {
+      if (!DJ) return;
+      if (ev === "start") { DJ.play = { streak: 0, hits: 0, mem: d.mem || 0 }; DJ.per = d.per; DJ.ph = d.ph; DJ.B = 0; DJ.notes = null; DJ.sad = 0; }
+      else if (ev === "charts") DJ.notes = d.all && d.all.dj;
+      else if (ev === "tick") { if (d.t != null) { DJ.per = d.per || DJ.per; DJ.ph = d.ph != null ? d.ph : DJ.ph; DJ.B = (d.t - DJ.ph) / DJ.per; DJ.tt = d.t; } }
+      else if (ev === "hit" && DJ.play) {
+        DJ.play.streak++; DJ.play.hits++; const l = d && d.l != null ? d.l : 1; DJ.fx[l] = 1;
+        if (l === 3) DJ.xfT = -DJ.xfT;
+      } else if (ev === "miss" && DJ.play) { DJ.play.streak = 0; DJ.sad = d && d.big ? 3.2 : 1.4; if (DJ.memOn) memSet(false); }
+      else if (ev === "end") { DJ.play = null; if (DJ.memOn) memSet(false); if (d && d.leave) djExit(); else if (d && !d.quit) DJ.endCheer = FS.t; }
+    }
+    // ---- a lembrança: orla no fim de tarde (ou de noite), o conversível, o K.F. dirigindo e olhando pra Julie ----
+    function memBuild() {
+      if (MEM) return MEM;
+      const L = 40, R1 = ART.rng(2001);
+      const segOf = (night) => {
+        const m = new Mesh(), asf = hex(0x3a3842), wt = hex(0xf2efe6), bk = hex(0x1b1a22);
+        m.quad([-4, 0, 0], [-4, 0, L], [4, 0, L], [4, 0, 0], asf);
+        for (let k = 0; k < L / 4; k++) m.box(-0.08, 0, k * 4, 0.08, 0.008, k * 4 + 2, wt);
+        for (const sx of [-1, 1]) m.box(sx > 0 ? 4 : -4.25, 0, 0, sx > 0 ? 4.25 : -4, 0.16, L, hex(0xb8b4a8));
+        // calçadão de ondinhas (pedra preta e branca) dos dois lados
+        for (const [x0, x1] of [[4.25, 8.2], [-8.2, -4.25]]) for (let k = 0; k < L * 2; k++) { const z = k * 0.5, w = Math.sin(k * 0.9) * 0.6; m.quad([x0, 0.16, z], [x0, 0.16, z + 0.5], [(x0 + x1) / 2 + w, 0.16, z + 0.5], [(x0 + x1) / 2 + w, 0.16, z], k % 2 ? wt : bk); m.quad([(x0 + x1) / 2 + w, 0.16, z], [(x0 + x1) / 2 + w, 0.16, z + 0.5], [x1, 0.16, z + 0.5], [x1, 0.16, z], k % 2 ? bk : wt); }
+        m.quad([-17, 0.04, 0], [-17, 0.04, L], [-8.2, 0.04, L], [-8.2, 0.04, 0], hex(0xe8c890)); m.quad([-17.5, 0.02, 0], [-17.5, 0.02, L], [-16.6, 0.03, L], [-16.6, 0.03, 0], hex(0xfff6e0));
+        m.box(-8.4, 0, 0, -8.2, 0.45, L, hex(0xd8d0c0));
+        // postes (a luz acende de noite) e coqueiros
+        for (const z of [8, 28]) for (const sx of [1, -1]) { const x = sx * 4.6; m.tube([x, 0.16, z], [x, 5.6, z], 0.07, 0.05, 6, hex(0x5a5c64)); m.tube([x, 5.6, z], [x - sx * 1.2, 5.8, z], 0.04, 0.04, 5, hex(0x5a5c64)); m.box(x - sx * 1.2 - 0.18, 5.62, z - 0.12, x - sx * 1.2 + 0.18, 5.75, z + 0.12, night ? hex(0xffd890) : hex(0xe8e4d8), night ? { m: 2 } : {}); }
+        const palm = (x, z, h, lean) => { let p0 = [x, 0.16, z]; for (let k = 0; k < 6; k++) { const p1 = [x + lean * Math.pow((k + 1) / 6, 2), 0.16 + (h * (k + 1)) / 6, z]; m.tube(p0, p1, 0.17 - k * 0.015, 0.16 - k * 0.015, 7, hex(k % 2 ? 0x8a6a42 : 0x9a7a4a)); p0 = p1; }
+          for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; m.ball([p0[0] + Math.cos(a) * 1.0, p0[1] - 0.3, p0[2] + Math.sin(a) * 1.0], 1.0, hex(k % 2 ? 0x2f8a4a : 0x3a9a58), 0, 6, 3, { sy: 0.18, sx: 1.4, sz: 0.5 }); } };
+        palm(-6.6, 3, 7.5, -0.9); palm(-6.8, 18, 8, 0.8); palm(-6.4, 33, 7, -0.6); palm(6.6, 18, 6.5, 0.6);
+        // prédios da orla (janelas acesas de noite)
+        let z = 0;
+        while (z < L) {
+          const w = 5 + R1() * 4, h = 9 + R1() * 16, x0 = 9.5 + R1() * 1.5, c = [0xf0e6d6, 0xe8d8c8, 0xd8e0e8, 0xf0d8c0, 0xc8d0d8][Math.floor(R1() * 5)];
+          m.box(x0, 0, z, x0 + 7, h, z + w - 0.6, hex(c), { top: hex(0x8a8478) });
+          for (let fy = 2; fy < h - 1; fy += 2.4) for (let fz = z + 0.6; fz < z + w - 1.4; fz += 1.5) { const lit = night && R1() < 0.45; m.quad([x0 - 0.02, fy, fz], [x0 - 0.02, fy, fz + 0.8], [x0 - 0.02, fy + 1.1, fz + 0.8], [x0 - 0.02, fy + 1.1, fz], lit ? hex(R1() < 0.5 ? 0xffd890 : 0xffb070) : night ? hex(0x1a2440) : hex(0x6a8aa8), lit ? 2 : 0); }
+          z += w;
+        }
+        return Rn.upload(m);
+      };
+      const stat = (night) => {
+        const m = new Mesh();
+        m.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], night ? hex(0x0c1838) : hex(0x2a6a9a));
+        m.quad([-400, -0.04, -9], [-400, -0.04, 9], [-18, -0.04, 4], [-18, -0.04, -4], night ? hex(0xc8d8ff) : hex(0xffb070), 2);
+        if (night) m.ball([-420, 60, 30], 14, hex(0xf6f2e4), 2, 14, 8); else m.ball([-420, 22, 0], 26, hex(0xffd070), 2, 16, 8);
+        // morros na água (silhueta)
+        for (const [x, z, r, h] of [[-260, 120, 40, 70], [-230, 175, 26, 110], [-300, -150, 60, 50]]) m.ball([x, 0, z], r, night ? hex(0x0a0c1c) : hex(0x5a3a6a), 0, 10, 6, { sy: h / r });
+        return Rn.upload(m, { outline: false });
+      };
+      const car = new Mesh(), red = hex(0xd8282c), redD = hex(0xb01e22), chr = hex(0xd8dce4), seat = hex(0xe8d8b0);
+      car.box(-0.9, 0.28, 0.55, 0.9, 0.78, 2.15, red, { top: red }); car.box(-0.9, 0.28, -2.15, 0.9, 0.8, -0.95, red, { top: red });
+      for (const sx of [-1, 1]) car.box(sx > 0 ? 0.8 : -0.9, 0.28, -0.95, sx > 0 ? 0.9 : -0.8, 0.82, 0.55, red, { top: redD });
+      car.box(-0.8, 0.28, -0.95, 0.8, 0.34, 0.55, hex(0x2a2226));
+      car.box(-0.84, 0.56, 0.45, 0.84, 0.86, 0.55, hex(0x2a2226));
+      for (const sx of [-1, 1]) { car.box(sx * 0.42 - 0.27, 0.34, -0.55, sx * 0.42 + 0.27, 0.52, -0.05, seat); car.box(sx * 0.42 - 0.27, 0.52, -0.62, sx * 0.42 + 0.27, 1.12, -0.5, seat); car.box(sx * 0.42 - 0.12, 1.12, -0.6, sx * 0.42 + 0.12, 1.28, -0.52, seat); }
+      car.box(-0.75, 0.34, -0.95, 0.75, 0.7, -0.7, seat);
+      for (const z of [-2.18, 2.18]) car.box(-0.95, 0.3, z - 0.04, 0.95, 0.42, z + 0.04, chr);
+      for (const sx of [-1, 1]) { car.ball([sx * 0.62, 0.6, 2.16], 0.11, hex(0xfff4d0), 2, 8, 5, { sz: 0.4 }); car.box(sx * 0.7 - 0.13, 0.55, -2.17, sx * 0.7 + 0.13, 0.66, -2.14, hex(0xff3030), { m: 2 }); car.tube([sx * 0.84, 0.82, 0.55], [sx * 0.78, 1.22, 0.38], 0.022, 0.022, 5, chr, 1); }
+      car.tube([-0.78, 1.22, 0.38], [0.78, 1.22, 0.38], 0.022, 0.022, 5, chr, 1);
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2, b = ((k + 1) / 14) * Math.PI * 2, P2 = (q) => [0.42 + Math.cos(q) * 0.17, 0.98 + Math.sin(q) * 0.17 * 0.8, 0.26 - Math.sin(q) * 0.17 * 0.6]; car.tube(P2(a), P2(b), 0.016, 0.016, 5, hex(0x1b1a22)); }
+      car.tube([0.42, 0.98, 0.26], [0.42, 0.82, 0.45], 0.02, 0.02, 5, hex(0x1b1a22));
+      const wheel = new Mesh(); wheel.tube([-0.11, 0, 0], [0.11, 0, 0], 0.32, 0.32, 14, hex(0x16161a)); wheel.tube([-0.115, 0, 0], [0.115, 0, 0], 0.17, 0.17, 10, chr, 1); wheel.box(-0.118, -0.03, -0.15, 0.118, 0.03, 0.15, hex(0x8a8c94));
+      const wg = Rn.upload(wheel);
+      const kf = ART.makeRig(Rn, Object.assign({}, ART.LOOKS.kf, { phones: null, walkman: false })), ju = ART.makeRig(Rn, ART.LOOKS.julie);
+      const hairM = new Mesh(); hairM.tube([0, 0, 0], [-0.34, -0.06, 0], 0.035, 0.008, 5, hex(ART.LOOKS.julie.hair || 0x3a2214));
+      const hg = Rn.upload(hairM);
+      const strands = Array.from({ length: 8 }, (_, i) => ({ g: hg, mo: M.I(), i }));
+      const segs = [segOf(false), segOf(true)], stats = [stat(false), stat(true)];
+      MEM = { L, segs, stats, segObj: [0, 1, 2].map(() => ({ g: segs[0], mo: M.I() })), statObj: { g: stats[0], mo: M.I() }, car: { g: Rn.upload(car), mo: M.I() }, wheels: [0, 1, 2, 3].map(() => ({ g: wg, mo: M.I() })), kf, ju, strands, t: 0 };
+      MEM.objs = [MEM.statObj, ...MEM.segObj, MEM.car, ...MEM.wheels, kf.objs[0], ju.objs[0], ...strands];
+      return MEM;
+    }
+    const MEM_SC = [
+      { sun: V.norm([-0.93, 0.22, 0.25]), top: hex(0x3a2a6a), mid: hex(0xff7a6a), hz: hex(0xffc080), fog: hex(0xff9a7a), fogd: 0.0065, shade: hex(0x6a3a6a), ink: hex(0x2a1530), ink_w: 1.5, amb: [1.0, 0.82, 0.78], night: 0.2, wet: 0 },
+      { sun: V.norm([-0.3, 0.8, 0.3]), top: hex(0x05081a), mid: hex(0x101c40), hz: hex(0x3a2a5a), fog: hex(0x1a1838), fogd: 0.01, shade: hex(0x1c2450), ink: hex(0x05030c), ink_w: 1.5, amb: [0.55, 0.55, 0.78], night: 1, wet: 0 },
+    ];
+    function memSet(on) {
+      const R = IN.R;
+      if (on && !DJ.memOn) {
+        memBuild();
+        const v = DJ.memN++ % 2;
+        DJ.memOn = { t0: FS.t, v };
+        DJ.scSave = Object.assign({}, R.scene); DJ.scSave.lights = R.scene.lights; DJ.scSave.lightCols = R.scene.lightCols ? R.scene.lightCols.slice() : null;
+        MEM.segObj.forEach((o) => (o.g = MEM.segs[v])); MEM.statObj.g = MEM.stats[v];
+        ui.band && ui.band("flow", { on: 1, th: "vhs" });
+      } else if (!on && DJ.memOn) {
+        DJ.memOn = null;
+        const s = DJ.scSave; if (s) { Object.assign(R.scene, s); R.scene.lights = s.lights; if (s.lightCols) R.scene.lightCols = s.lightCols; }
+        ui.band && ui.band("flow", { on: 0, th: "vhs" });
+      }
+    }
+    function memFrame(R, dt, t) {
+      const m = MEM, v = DJ.memOn.v, mt = FS.t - DJ.memOn.t0, sp = 9, off = (mt * sp) % m.L;
+      Object.assign(R.scene, MEM_SC[v]);
+      R.scene.lights = new Float32Array([0, -80, 0]); const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72)); Lc.fill(0);
+      m.segObj.forEach((o, i) => (o.mo = M.T(0, 0, (i - 1) * m.L - off)));
+      const bump = Math.sin(mt * 7.3) * 0.006 + Math.sin(mt * 3.1) * 0.004;
+      m.car.mo = M.T(0, bump, 0);
+      const wa = (mt * sp) / 0.32;
+      [[0.83, 1.35], [-0.83, 1.35], [0.83, -1.35], [-0.83, -1.35]].forEach(([x, z], i) => (m.wheels[i].mo = M.mul(M.T(x, 0.32, z), M.RX(wa))));
+      // K.F. dirigindo e olhando pra ela; a Julie com o braço pra fora, de vez em quando olha pra ele e sorri
+      const B = DJ.B || mt * 2, look = Math.sin(mt * 0.45) > 0.35;
+      const pk = SITP(t, { lean: 0.02, hp: 0.06, hy: -0.95 + Math.sin(mt * 0.7) * 0.06, hF: [0.56, 1.02, 0.12], hB: [0.56, 1.02, -0.12] });
+      m.kf.pose(M.mul(M.T(0.42, bump - 0.02, -0.34), M.RY(-Math.PI / 2)), pk);
+      setExpr(m.kf.objs[0], faceOfLook("kf"), "happy");
+      const pj = SITP(t, { lean: -0.06, hp: look ? 0.02 : -0.06, hy: look ? 0.85 : -0.25 + Math.sin(mt * 0.5) * 0.15, hF: [0.12, 1.0, 0.46], hB: [0.32, 0.78, -0.08] });
+      m.ju.pose(M.mul(M.T(-0.42, bump - 0.02, -0.34), M.RY(-Math.PI / 2)), pj);
+      setExpr(m.ju.objs[0], faceOfLook("julie"), look ? "happy" : null);
+      // cabelo dela no vento: mechas presas atrás da cabeça, balançando
+      const H = m.ju.F[CHARS.BONE.head];
+      for (const s of m.strands) {
+        const i = s.i, zz = (i - 3.5) * 0.035, w = Math.sin(mt * 9 + i * 1.3) * 0.25 + Math.sin(mt * 5.1 + i) * 0.12;
+        s.mo = M.mul(H, M.mul(M.T(-0.1 - Math.abs(zz) * 0.3, 0.3 - Math.abs(i - 3.5) * 0.02, zz), M.mul(M.RY(w * 0.6 + zz * 2), M.RZ(-0.25 + w * 0.5))));
+      }
+      // câmera de filmadora (na mão, tremidinha), um plano a cada 8 tempos
+      const k = Math.floor(Math.max(0, B) / 8) % 5, sh = [Math.sin(t * 2.3) * 0.02 + Math.sin(t * 7.1) * 0.006, Math.sin(t * 1.7) * 0.015, Math.sin(t * 2.9) * 0.012];
+      const C = [
+        { eye: [0.4, 1.36, -0.28], at: [-0.5, 1.2, -0.2], fov: 0.8 },
+        { eye: [-0.05, 1.5, 2.6], at: [0, 1.0, -0.35], fov: 0.9 },
+        { eye: [-3.4, 1.5, 1.4], at: [0.1, 1.0, -0.2], fov: 0.85 },
+        { eye: [1.6, 3.0, -7.5], at: [-0.5, 1.0, 2.5], fov: 0.95 },
+        { eye: [-1.0, 1.32, 1.1], at: [-0.42, 1.25, -0.3], fov: 0.68 },
+      ][k];
+      IN.cutCam = { eye: V.add(C.eye, sh), at: C.at, fov: C.fov };
+    }
+    function djFrame(R, D, dt, t) {
+      if (DJ.openAt && FS.t > DJ.openAt) { DJ.openAt = 0; ui.band && ui.band("menu", { kind: "dj" }); }
+      for (let i = 0; i < 4; i++) DJ.fx[i] = Math.max(0, DJ.fx[i] - dt * 4);
+      DJ.sad = Math.max(0, DJ.sad - dt);
+      const P = DJ.play, B = P && DJ.B != null ? DJ.B : FS.B, q = (((B % 1) + 1) % 1);
+      if (P && !DJ.memOn && P.streak >= 25) memSet(true);
+      // equipamento: disco girando (scratch no D), prato do CDJ, crossfader indo e vindo no K, faders respirando
+      const sc = DJ.fx[0], ex = Math.sin((1 - sc) * Math.PI * 4) * 0.45 * sc;
+      DJ.va += dt * 3.46 * (1 - sc * 0.9); DJ.ja += dt * (1.2 + DJ.fx[3] * 14);
+      if (D.djVinyl) D.djVinyl.mo = M.mul(M.T(-0.83, 1.41, 15.66), M.RY(DJ.va + ex));
+      if (D.djJog) D.djJog.mo = M.mul(M.T(0.78, 1.408, 15.7), M.RY(-DJ.ja));
+      DJ.xf += (DJ.xfT - DJ.xf) * Math.min(1, dt * 9);
+      if (D.djX) D.djX.mo = M.T(DJ.xf, 1.38, 15.897);
+      if (D.djFad) D.djFad.forEach((o, i) => (o.mo = M.T((i ? 1 : -1) * 0.115, 1.38, 15.83 + Math.sin(B * Math.PI / 16 + i * 2) * 0.03)));
+      if (!D.djPads) {
+        const mk = (sx) => { const m = new Mesh(); for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 2; c2++) { const x = sx * (0.24 + c2 * 0.045), z = 15.67 - 0.12 + r * 0.05; m.box(x - 0.019, 1.392, z - 0.019, x + 0.019, 1.396, z + 0.019, hex(0xffffff), { m: 2 }); } return { g: Rn.upload(m, { outline: false }), mo: M.I(), hidden: true }; };
+        D.djPads = [mk(-1), mk(1)];
+      }
+      D.djPads[0].hidden = DJ.fx[1] < 0.35; D.djPads[1].hidden = DJ.fx[2] < 0.35;
+      // Luskinha do lado, curtindo e vibrando junto
+      const L = fNpc("lucas");
+      if (L) {
+        const hype = P && P.streak >= 12, talk = IN.sayQ && IN.sayQ.length;
+        L.ov = { x: 2.1, z: 16.75, yaw: Math.PI / 2 + 0.75, pose: talk ? POSE({ hF: [0.32, 1.25, 0.18], hB: [0.28, 1.2, -0.2], hy: 0.5, hp: 0.05 }) : hype ? POSE({ hF: [0.15, 1.75 + Math.exp(-q * 6) * 0.25, 0.22], hB: [0.02, 0.98, -0.26], hp: -0.15, hy: 0.2 }) : DJ.sad > 0 ? POSE({ hF: [0.1, 1.62, 0.12], hB: [0.1, 1.62, -0.12], hp: 0.1, hy: 0.3 }) : POSE({ hp: -0.1 * Math.exp(-q * 5), hy: 0.35, twist: Math.sin(B * Math.PI / 2) * 0.1, dip: 0.02 * Math.exp(-q * 5) }) };
+        L.y = 0.4; L.expr = hype ? "happy" : null;
+      }
+      // pista virada pra cabine, reagindo ao K.F.
+      if (P) for (const n of R.npcR) {
+        if (n.hide || n.who === "lucas" || (n.y || 0) > 1 || Math.abs(n.x) > 5.6 || n.z < 4.8 || n.z > 14.6) continue;
+        const c = n.djc || (n.djc = { rig: n.rig, face: faceOfLook(n.look), ph: Math.random() * 6.28, sp: 0.85 + Math.random() * 0.4, hm: ["jump", "hands", "pump"][Math.floor(Math.random() * 3)], dm: ["dance", "sway", "clap", "dance", "wave"][Math.floor(Math.random() * 5)] });
+        c.x = n.x; c.z = n.z; c.y = n.y || 0; c.yaw = Math.atan2(-(16 - n.z), 0 - n.x);
+        c.mood = DJ.sad > 0 ? "sad" : P.streak >= 15 ? c.hm : c.dm;
+        crowdPose(c, B, t);
+      }
+      if (DJ.memOn) { memFrame(R, dt, t); return; }
+      // câmera nos olhos do K.F.: olha o equipamento, levanta pra pista no começo da frase, quando a pista ferve ou quando ela esfria
+      let u = 0.14;
+      if (IN.sayQ && IN.sayQ.length && !P) u = -1;
+      else if (P) { const bar = Math.floor(B / 4), b4 = ((bar % 4) + 4) % 4; if (b4 === 0 && ((Math.floor(bar / 4) % 2) + 2) % 2 === 0) u = 0.55; if (P.streak >= 12) u = 0.72; if (DJ.sad > 0) u = 0.62; }
+      else u = 0.4;
+      const tu = u < 0 ? 0.3 : u; DJ.u += (tu - DJ.u) * Math.min(1, dt * 2.6);
+      const bob = P ? Math.exp(-q * 5) * 0.035 : Math.sin(t * 2) * 0.006, sway = P ? Math.sin((B * Math.PI) / 2) * 0.04 : 0;
+      const eye = [DJ_EYE[0] + sway, DJ_EYE[1] - bob, DJ_EYE[2]];
+      let at = V.lerp([0, 1.32, 15.5], [0, 1.35, 9.0], DJ.u); at = [at[0] + sway * 0.6, at[1], at[2]];
+      if (u < 0) at = [2.1, 1.85, 16.6];
+      IN.cutCam = { eye, at, fov: 1.0 };
+      IN.x = 0; IN.z = 16.4;
+    }
     function festaAct(s) {
       if (s.act === "ftalk") { IN.dancing = null; return festaTalk(s.who); }
-      if (s.act === "talk" && s.who === "lucas") return festaTalk("lucas");
+      if (s.act === "talk" && s.who === "lucas") return FS.pk === "kf" && !IN.battle && !IN.cut ? djTalk() : festaTalk("lucas");
       if (s.act === "snack") { IN.snack = 2.2; IN.cup = null; FS.ate = FS.ate || FS.t; sayIn(FS.pk, ["Hmm, coxinha quentinha.", "Mais uma não faz mal...", "Esse pastelzinho tá bom demais."][IN.li++ % 3], 2.2); return true; }
       if (s.act === "drink") { IN.cup = true; IN.snack = 0; sayIn("kiko", "Refri geladinho saindo! Por conta da casa hoje.", 2.6); return true; }
       return false;
@@ -2144,6 +2354,7 @@ const STREET = (() => {
     }
     // a página manda o tempo da música (segundo do vídeo, período da batida e fase) e os acertos
     function bandCmd(ev, d) {
+      if (IN && IN.R && IN.R.id === "festa") return djCmd(ev, d || {});
       if (!FS || !FS.gar || !IN) return;
       if (ev === "start") {
         FS.play = { who: d.who, song: d.song, style: d.style || "rock", hits: 0, miss: 0, streak: 0, t0: FS.t };
@@ -2378,10 +2589,11 @@ const STREET = (() => {
       else if (c.mood === "sway") { const w = Math.sin(b * Math.PI * 0.5); p = POSE({ twist: w * 0.15, roll: w * 0.08, dip: 0.02 * s, hy: w * 0.2 }); }
       else if (c.mood === "sitclap") { const cl = (Math.floor(B) % 2) ? Math.exp(-q * 5) : 0; p = SITG(t, { lean: 0.05, hp: 0.05, hF: [0.3, 0.72, 0.03 + (1 - cl) * 0.1], hB: [0.3, 0.72, -0.03 - (1 - cl) * 0.1] }); }
       else if (c.mood === "sitlight") { const w = Math.sin(b * Math.PI * 0.25) * 0.2; p = SITG(t, { lean: -0.05, hp: -0.15, roll: w * 0.3, hF: [0.12, 1.32, 0.2 + w], hB: [-0.3, 0.13, -0.27, 1] }); }
+      else if (c.mood === "sad") { const w = Math.sin(b * Math.PI * 0.25) * 0.04; p = POSE({ hp: 0.32, lean: 0.06, roll: w, hF: [0.08, 0.96, 0.24], hB: [0.08, 0.96, -0.24], hy: Math.sin(b * 0.2) * 0.3 }); }
       else if (c.mood === "hug") p = HUGP(t, { roll: Math.sin(b * Math.PI * 0.5) * 0.08, hy: Math.sin(b * 0.3) * 0.2 });
       else { const w = Math.sin(b * Math.PI * 0.5); p = SITG(t, { roll: w * 0.1, twist: w * 0.08, hp: 0.15 }); }
       c.rig.pose(M.mul(M.T(c.x, c.y - 0.1 + hop, c.z), M.RY(c.yaw)), p);
-      const e = c.mood === "hug" || c.mood === "sitsway" ? (Math.sin(b * 0.4) > 0.6 ? "happy" : null) : Math.sin(b * 0.6) > 0.1 ? "happy" : null;
+      const e = c.mood === "sad" ? null : c.mood === "hug" || c.mood === "sitsway" ? (Math.sin(b * 0.4) > 0.6 ? "happy" : null) : Math.sin(b * 0.6) > 0.1 ? "happy" : null;
       if (e !== c.e) { c.e = e; setExpr(c.rig.objs[0], c.face, e); }
     }
     function flowSet(R, D, on) {
@@ -2707,6 +2919,7 @@ const STREET = (() => {
       sc.objects = (R.id === "garagem" && FS && FS.flow ? FS.flow.objs : R.base).concat(Object.values(D).flat(), ...R.decks.map((d) => Object.values(d.objs)), (R.booths || []).map((b) => b.door), R.npcR.map((n) => n.rig.objs[0]), rig.objs, R.notes);
       if (IN.skates) sc.objects.push({ g: skatePropG, mo: M.I() });
       else if (!look.skates) sc.objects.push({ g: rig.board.g, mo: M.mul(M.T(0.95, 0.42, 0.16), M.mul(M.RY(0.25), M.mul(M.RX(1.3), M.RZ(Math.PI)))) });
+      if (R.id === "festa" && DJ && DJ.memOn && MEM) sc.objects = MEM.objs.slice();
       if (R.id === "garagem" && FS && FS.lay) {
         // camadas só valem olhando de frente pro músico (de costas, o instrumento não pode aparecer por cima das costas)
         const ce = (window.__cam || IN.cam).eye;

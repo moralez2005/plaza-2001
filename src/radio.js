@@ -664,6 +664,20 @@ const RADIO = (() => {
     ],
     lenta: { a: "3 Doors Down", t: "Here Without You (Acoustic)", id: "ZNVylYnrHsA", bpm: 72 },
   };
+  // set do K.F. na cabine do Luskinha (a playlist sentimental do K.F.: pista com saudade). style "dance" pra todas;
+  // mem: 1 = música que puxa as lembranças da filmadora no flow
+  const DJSET = [
+    { a: "Route 94 ft. Jess Glynne", t: "My Love", id: "tb9netvSOrc", bpm: 120, len: 260, style: "dance", mem: 1 },
+    { a: "Gigi D'Agostino", t: "L'Amour Toujours", id: "uPhWWs49fgY", bpm: 139, len: 240, style: "dance", mem: 1 },
+    { a: "Robin S", t: "Show Me Love (Extended Mix)", id: "LWDQxZE4dBs", bpm: 120, len: 405, style: "dance" },
+    { a: "Frank Ocean", t: "Lost (Gabss & Vintage Culture Edit)", id: "P7fKBeRUC3g", bpm: 122, len: 300, style: "dance", mem: 1 },
+    { a: "Moony", t: "I Don't Know Why (Alessandro Viale, DJ Ross Radio Edit)", id: "enGaEfAoLik", bpm: 128, len: 210, style: "dance", mem: 1 },
+    { a: "Magic Box", t: "If You (versão acústica dance)", id: "xvTQV7vncEo", bpm: 130, len: 240, style: "dance", mem: 1 },
+    { a: "Edward Maya & Vika Jigulina", t: "Stereo Love", id: "bfl76Sr-Rsk", bpm: 127, len: 250, style: "dance", mem: 1 },
+    { a: "Haddaway", t: "What Is Love (7\" Mix)", id: "dEOmR6b0IqM", bpm: 124, len: 270, style: "dance" },
+    { a: "Swagu", t: "Say It Right", id: "o3EGLOkUiEw", bpm: 124, len: 200, style: "dance", mem: 1 },
+    { a: "Rihanna", t: "Where Have You Been", id: "HBxt_v0WF6Y", bpm: 128, len: 245, style: "dance" },
+  ];
   // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista);
   // nas cenas a fita continua tocando ("lenta" fica guardada, sem uso por enquanto)
   const METEOROS = {
@@ -843,6 +857,7 @@ const RADIO = (() => {
   }
   return {
     festa: () => FESTA,
+    djset: () => DJSET,
     meteoros: () => METEOROS,
     raizes: () => RAIZES,
     has: (look) => !!STATIONS[look],
