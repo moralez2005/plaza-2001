@@ -1060,7 +1060,7 @@ const STREET = (() => {
         setExpr(n.rig.objs[0], null, null);
       }
       Object.assign(IN, { disco: { on: true }, ov: null, cut: null, cutCam: null, dancing: null, cup: null, snack: 0, lv: 0, y: 0, pair: null, battle: null });
-      ui.festa && ui.festa("on", { i: 0 });
+      ui.festa && ui.festa("on", { rnd: 1 }); // cada vez que entra no Aloha, começa numa música diferente
       const hint = { kf: "A Julie tá perto do bar... vai lá dar um oi.", kaua: "Que tanto de gente... a mesa de salgadinho parece um bom esconderijo.", gabi: "Aquele cara de camiseta de reggae tá olhando sua pulseira...", kauane: "Ih... o Cabeça e o Breno tão ali na mesinha da esquerda.", julie: "O K.F. tá ali perto do bar." }[pk] || "Bora curtir a festa!";
       IN.sayQ = [{ t: 1.2, who: "", line: hint }, { t: 4.2, who: "", line: "Espaço dança · J troca o passo · K passo especial" + (pk === "kf" ? " (break!)" : "") + " · a escada da esquerda sobe pro mezanino" }];
     }
@@ -1576,7 +1576,12 @@ const STREET = (() => {
         DJ.play.streak++; DJ.play.hits++; const l = d && d.l != null ? d.l : 1; DJ.fx[l] = 1;
         if (l === 3) DJ.xfT = -DJ.xfT;
       } else if (ev === "cam") DJ.cam = d && d.i != null ? d.i : ((DJ.cam || 0) + 1) % DJ_CAMS.length;
-      else if (ev === "miss" && DJ.play) { DJ.play.streak = 0; DJ.sad = d && d.big ? 3.2 : 1.4; if (DJ.memOn) memSet(false); }
+      else if (ev === "miss" && DJ.play) {
+        // um erro solto só desanima uns poucos e rapidinho; esvaziar o medidor desanima a pista toda (as primeiras notas não contam)
+        DJ.play.streak = 0;
+        if (DJ.play.hits >= 6 || (d && d.big)) { DJ.sad = Math.max(DJ.sad, d && d.big ? 2.6 : 0.7); DJ.sadBig = !!(d && d.big); }
+        if (DJ.memOn) memSet(false);
+      }
       else if (ev === "end") { DJ.play = null; if (DJ.memOn) memSet(false); if (d && d.leave) djExit(); else if (d && !d.quit) DJ.endCheer = FS.t; }
     }
     // ---- as lembranças do set: cada música leva o K.F. pra um lugar (ou faz o club explodir) ----
@@ -2018,7 +2023,7 @@ const STREET = (() => {
     // cortes (um a cada 8 tempos)
     function memCut(cuts, B) {
       const o = DJ.memOn; if (o.b0 == null) o.b0 = Math.floor(B / 8) * 8;
-      const ci = Math.floor((Math.max(0, B) - o.b0) / 8);
+      const ci = Math.max(o.ci || 0, Math.floor((Math.max(0, B) - o.b0) / 8)); o.ci = ci;
       let cut = cuts[((ci % cuts.length) + cuts.length) % cuts.length];
       if (window.__memCut) cut = window.__memCut;
       return { cut, cu: ((((Math.max(0, B) - o.b0) / 8) % 1) + 1) % 1 };
@@ -2087,7 +2092,8 @@ const STREET = (() => {
       if (strobe || flash > 0) { const Lc = R.scene.lightCols; for (let i = 0; i < 8; i++) { const k = 1.4 + flash * 1.2; Lc[i * 3] = k; Lc[i * 3 + 1] = k; Lc[i * 3 + 2] = k; } for (const o of D.floor) o.tint = [1.4, 1.4, 1.4]; }
       if (bk > 0) for (const o of D.floor) if (!strobe) o.tint = o.tint.map((v) => v * (1 - bk * 0.7));
       IN.disco = E.drop || (P && P.streak >= 20) ? { on: 1 } : null;
-      const crowdMood = (c) => (sad ? "sad" : bk > 0 ? "build" : E.drop ? c.hm : P && P.streak >= 15 ? c.hm : P ? c.dm : c.dm);
+      const sadOf = (c) => sad && (DJ.sadBig ? (c.ph % 1) < 0.75 : (c.ph % 1) < 0.3);
+      const crowdMood = (c) => (sadOf(c) ? "sad" : bk > 0 ? "build" : E.drop ? c.hm : P && P.streak >= 15 ? c.hm : c.dm);
       // equipamento: disco girando (scratch no D), prato do CDJ, crossfader indo e vindo no K, faders respirando
       const sc = DJ.fx[0], ex = Math.sin((1 - sc) * Math.PI * 4) * 0.45 * sc;
       DJ.va += dt * 3.46 * (1 - sc * 0.9); DJ.ja += dt * (1.2 + DJ.fx[3] * 14);
@@ -2130,16 +2136,16 @@ const STREET = (() => {
         IN.disco = { on: 1 };
       } else for (const c of djCrowd(R)) {
         c.bk = bk; c.hot = E.drop || (P && P.streak >= 15);
-        c.mood = c.rail ? (sad ? "sad" : "rail") : crowdMood(c);
+        c.mood = c.rail ? (sadOf(c) ? "sad" : "rail") : crowdMood(c);
         crowdPose(c, B, t);
       }
       if (DJ.memOn && memFrame(R, D, dt, t, B, E)) return;
       // câmera nos olhos do K.F.: olha o equipamento, levanta pra pista no começo da frase, quando a pista ferve ou quando ela esfria
       let u = 0.14;
       if (IN.sayQ && IN.sayQ.length && !P) u = -1;
-      else if (P) { const bar = Math.floor(B / 4), b4 = ((bar % 4) + 4) % 4; if (b4 === 0 && ((Math.floor(bar / 4) % 2) + 2) % 2 === 0) u = 0.55; if (P.streak >= 12) u = 0.72; if (DJ.sad > 0) u = 0.62; }
+      else if (P) { const bar = Math.floor(B / 4), b4 = ((bar % 4) + 4) % 4; if (b4 === 0 && ((Math.floor(bar / 4) % 2) + 2) % 2 === 0) u = 0.55; if (P.streak >= 12 || E.drop) u = 0.72; }
       else u = 0.4;
-      const tu = u < 0 ? 0.3 : u; DJ.u += (tu - DJ.u) * Math.min(1, dt * 2.6);
+      const tu = u < 0 ? 0.3 : u; DJ.u += (tu - DJ.u) * Math.min(1, dt * 1.5);
       const bob = P ? Math.exp(-q * 5) * 0.035 : Math.sin(t * 2) * 0.006, sway = P ? Math.sin((B * Math.PI) / 2) * 0.04 : 0;
       const eye = [DJ_EYE[0] + sway, DJ_EYE[1] - bob, DJ_EYE[2]];
       let at = V.lerp([0, 1.32, 15.5], [0, 1.35, 9.0], DJ.u); at = [at[0] + sway * 0.6, at[1], at[2]];
@@ -3047,7 +3053,7 @@ const STREET = (() => {
       else if (c.mood === "bang") { const k2 = Math.exp(-q * 5); p = POSE({ hp: -0.12 + k2 * 0.42, lean: 0.06 + k2 * 0.1, dip: k2 * 0.07, hF: [0.2, 1.55 + k2 * 0.4, 0.2], hB: [0.15, 1.1, -0.28], twist: Math.sin(b * 0.5) * 0.15 }); hop = k2 * 0.04; }
       else if (c.mood === "build") { const u = c.bk || 0, sh = Math.sin(t * 34 + c.ph) * 0.03 * u; p = POSE({ dip: 0.05 + 0.3 * u, lean: 0.12 + 0.22 * u, hp: 0.15 - u * 0.35, hF: [0.3, 1.05 - 0.3 * u + sh + (u > 0.85 ? 0.8 : 0), 0.22], hB: [0.3, 1.05 - 0.3 * u - sh + (u > 0.85 ? 0.8 : 0), -0.22] }); }
       else if (c.mood === "rail") { const w = Math.sin(b * Math.PI * 0.5), k2 = Math.exp(-q * 5); p = POSE({ lean: 0.12, dip: 0.03 * s, hp: -0.1, hy: w * 0.2, hF: c.hot ? [0.15, 1.9 + k2 * 0.15, 0.25] : [0.42, 1.0, 0.25], hB: c.hot ? [0.15, 1.9 + k2 * 0.15, -0.25] : [0.42, 1.0, -0.25] }); hop = c.hot ? k2 * 0.05 : 0; }
-      else if (c.mood === "sad") { const w = Math.sin(b * Math.PI * 0.25) * 0.04; p = POSE({ hp: 0.32, lean: 0.06, roll: w, hF: [0.08, 0.96, 0.24], hB: [0.08, 0.96, -0.24], hy: Math.sin(b * 0.2) * 0.3 }); }
+      else if (c.mood === "sad") { const w = Math.sin(b * Math.PI * 0.5); p = POSE({ hp: 0.22, lean: 0.05, roll: w * 0.05, twist: w * 0.08, dip: 0.015 * s, hF: [0.1, 0.96, 0.24], hB: [0.1, 0.96, -0.24], hy: Math.sin(b * 0.4) * 0.35 }); }
       else if (c.mood === "hug") p = HUGP(t, { roll: Math.sin(b * Math.PI * 0.5) * 0.08, hy: Math.sin(b * 0.3) * 0.2 });
       else { const w = Math.sin(b * Math.PI * 0.5); p = SITG(t, { roll: w * 0.1, twist: w * 0.08, hp: 0.15 }); }
       c.rig.pose(M.mul(M.T(c.x, c.y - 0.1 + hop, c.z), M.RY(c.yaw)), p);
