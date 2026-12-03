@@ -1584,9 +1584,9 @@ const STREET = (() => {
       };
       const stat = (night) => {
         const m = new Mesh();
-        m.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], night ? hex(0x0c1838) : hex(0x2a6a9a));
-        m.quad([-400, -0.04, -9], [-400, -0.04, 9], [-18, -0.04, 4], [-18, -0.04, -4], night ? hex(0xc8d8ff) : hex(0xffb070), 2);
-        if (night) m.ball([-420, 14, 30], 20, hex(0xffb890), 2, 14, 8); else m.ball([-420, 16, 20], 22, hex(0xffd890), 2, 16, 8);
+        m.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], night ? hex(0x0c1838) : hex(0x3a5a8a));
+        m.quad([-400, -0.04, -9], [-400, -0.04, 9], [-18, -0.04, 4], [-18, -0.04, -4], night ? hex(0xc8d8ff) : hex(0xffa050), 2);
+        if (night) m.ball([-420, 14, 30], 20, hex(0xffb890), 2, 14, 8); else m.ball([-420, 5, 20], 26, hex(0xffa858), 2, 16, 8); // sol encostando no mar
         // morros na água (silhueta)
         for (const [x, z, r, h] of [[-260, 120, 40, 70], [-230, 175, 26, 110], [-300, -150, 60, 50]]) m.ball([x, 0, z], r, night ? hex(0x0a0c1c) : hex(0x5a3a6a), 0, 10, 6, { sy: h / r });
         return Rn.upload(m, { outline: false });
@@ -1612,8 +1612,8 @@ const STREET = (() => {
       return MEM;
     }
     const MEM_SC = [
-      // golden hour de verão europeu: sol baixo e dourado vindo do mar, céu de cima ainda fresquinho, sombra rosada
-      { sun: V.norm([-0.9, 0.2, 0.35]), top: hex(0x8a9ed0), mid: hex(0xffb88a), hz: hex(0xffd49a), fog: hex(0xf2c8a4), fogd: 0.0055, shade: hex(0x9a6a7a), ink: hex(0x2a1a28), ink_w: 1.5, amb: [1.05, 0.88, 0.76], night: 0.1, wet: 0 },
+      // pôr do sol de verão europeu: sol encostando no mar, céu lilás em cima e laranja no horizonte, sombra rosada
+      { sun: V.norm([-0.95, 0.1, 0.3]), top: hex(0x7a74b0), mid: hex(0xff9a6a), hz: hex(0xffc070), fog: hex(0xf2a884), fogd: 0.0055, shade: hex(0x8a5a7a), ink: hex(0x2a1424), ink_w: 1.5, amb: [1.1, 0.82, 0.64], night: 0.14, wet: 0 },
       { sun: V.norm([-0.6, 0.35, 0.3]), top: hex(0x2a3a6a), mid: hex(0x6a7aa8), hz: hex(0xe8a888), fog: hex(0x8a8aa8), fogd: 0.009, shade: hex(0x2a3458), ink: hex(0x0c0a18), ink_w: 1.5, amb: [0.7, 0.72, 0.86], night: 0.6, wet: 0 },
     ];
     function memSet(on) {

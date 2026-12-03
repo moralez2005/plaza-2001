@@ -74,7 +74,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 .gh{position:absolute;right:2%;bottom:3%;width:34%;height:86%;display:none;z-index:8;pointer-events:none}.gh.on{display:block}
 .gh canvas{width:100%;height:100%}
 .vhs{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .5s}.vhs.on{opacity:1}
-.screen.vhsOn canvas{filter:saturate(1.18) contrast(1.04) sepia(.28) blur(.5px) brightness(1.05)}
+.screen.vhsOn #cv{filter:saturate(1.18) contrast(1.04) sepia(.28) blur(.5px) brightness(1.05)}
 .vhs::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 8% 30%,rgba(255,170,80,.38),transparent 45%),linear-gradient(180deg,rgba(255,200,140,.10),rgba(120,140,200,.06));mix-blend-mode:screen;animation:vL 7s ease-in-out infinite alternate}@keyframes vL{0%{opacity:.7}100%{opacity:1}}
 .vhs .vS{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
 .vhs .vN{position:absolute;inset:-20%;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:vN .25s steps(4) infinite}
@@ -84,7 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 .vhs::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
 .vhs b{position:absolute;font:700 22px/1 "VT323","Courier New",monospace;color:#f4f4f4;letter-spacing:1px;text-shadow:2px 0 rgba(255,40,60,.7),-2px 0 rgba(40,200,255,.6),0 0 6px rgba(255,255,255,.4)}
 .vhs .vP{left:4%;top:6%}.vhs .vSP{right:5%;top:6%}.vhs .vD{left:4%;top:13%;font-size:22px}
-.screen.vhsOn .hud{opacity:0}
+.screen.vhsOn .hud>*:not(.gh):not(.ghSong):not(.vhs):not(.flowFx){opacity:0}
 .vhs.glitch{animation:vG .45s steps(3) 1}@keyframes vG{0%{filter:none;transform:none}33%{filter:hue-rotate(90deg) contrast(2);transform:translateX(-8px) skewX(8deg)}66%{filter:invert(.3);transform:translateX(6px)}100%{filter:none;transform:none}}.flowFx{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(circle at 50% 55%,#fff 0,#fff8d8 30%,rgba(255,210,120,.0) 75%)}.flowFx.go{animation:flowFx 1.1s ease-out}@keyframes flowFx{0%{opacity:0}18%{opacity:1}100%{opacity:0}}.flowFx b{position:absolute;left:0;right:0;top:20%;text-align:center;font:900 italic 38px Rubik,sans-serif;color:#1b1530;letter-spacing:2px}.ghMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 22px Rubik,sans-serif;color:#fff;text-shadow:0 2px 0 #1b1530,0 0 8px #1b1530}
 .ghSong{position:absolute;left:2%;bottom:4%;display:none;z-index:8;background:rgba(27,21,48,.78);color:#fff;border-radius:12px;padding:7px 12px;font:800 13px Rubik,sans-serif}.ghSong.on{display:block}.ghSong small{display:block;opacity:.75;font-weight:700}
 .fkeys,.mkeys,.gkeys{display:none!important}body.festaK .fkeys,body.metK .mkeys,body.garK .gkeys{display:flex!important}body.festaK .keys:not(.fkeys),body.metK .keys:not(.mkeys),body.garK .keys:not(.gkeys){display:none!important}
