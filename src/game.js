@@ -1554,7 +1554,7 @@ const STREET = (() => {
       } else if (ev === "miss" && DJ.play) { DJ.play.streak = 0; DJ.sad = d && d.big ? 3.2 : 1.4; if (DJ.memOn) memSet(false); }
       else if (ev === "end") { DJ.play = null; if (DJ.memOn) memSet(false); if (d && d.leave) djExit(); else if (d && !d.quit) DJ.endCheer = FS.t; }
     }
-    // ---- a lembrança: orla no fim de tarde (ou de noite), o conversível, o K.F. dirigindo e olhando pra Julie ----
+    // ---- a lembrança: orla na golden hour, o conversível, o K.F. dirigindo e olhando pra Julie ----
     function memBuild() {
       if (MEM) return MEM;
       const L = 40, R1 = ART.rng(2001);
@@ -1575,8 +1575,8 @@ const STREET = (() => {
         // prédios da orla (janelas acesas de noite)
         let z = 0;
         while (z < L) {
-          const w = 5 + R1() * 4, h = 9 + R1() * 16, x0 = 9.5 + R1() * 1.5, c = [0xf0e6d6, 0xe8d8c8, 0xd8e0e8, 0xf0d8c0, 0xc8d0d8][Math.floor(R1() * 5)];
-          m.box(x0, 0, z, x0 + 7, h, z + w - 0.6, hex(c), { top: hex(0x8a8478) });
+          const w = 5 + R1() * 4, h = 8 + R1() * 9, x0 = 9.5 + R1() * 1.5, c = [0xe8c890, 0xe0a890, 0xb8cce0, 0xe8b870, 0xb0c8a8, 0xf0d0b8][Math.floor(R1() * 6)];
+          m.box(x0, 0, z, x0 + 7, h, z + w - 0.6, hex(c), { top: hex(0xb8603a) }); m.box(x0 - 0.5, 2.6, z + 0.3, x0, 2.75, z + w - 0.9, hex([0x2a6a8a, 0xb83a3a, 0x3a7a5a][Math.floor(R1() * 3)]));
           for (let fy = 2; fy < h - 1; fy += 2.4) for (let fz = z + 0.6; fz < z + w - 1.4; fz += 1.5) { const lit = night && R1() < 0.45; m.quad([x0 - 0.02, fy, fz], [x0 - 0.02, fy, fz + 0.8], [x0 - 0.02, fy + 1.1, fz + 0.8], [x0 - 0.02, fy + 1.1, fz], lit ? hex(R1() < 0.5 ? 0xffd890 : 0xffb070) : night ? hex(0x1a2440) : hex(0x6a8aa8), lit ? 2 : 0); }
           z += w;
         }
@@ -1586,7 +1586,7 @@ const STREET = (() => {
         const m = new Mesh();
         m.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], night ? hex(0x0c1838) : hex(0x2a6a9a));
         m.quad([-400, -0.04, -9], [-400, -0.04, 9], [-18, -0.04, 4], [-18, -0.04, -4], night ? hex(0xc8d8ff) : hex(0xffb070), 2);
-        if (night) m.ball([-420, 60, 30], 14, hex(0xf6f2e4), 2, 14, 8); else m.ball([-420, 22, 0], 26, hex(0xffd070), 2, 16, 8);
+        if (night) m.ball([-420, 14, 30], 20, hex(0xffb890), 2, 14, 8); else m.ball([-420, 16, 20], 22, hex(0xffd890), 2, 16, 8);
         // morros na água (silhueta)
         for (const [x, z, r, h] of [[-260, 120, 40, 70], [-230, 175, 26, 110], [-300, -150, 60, 50]]) m.ball([x, 0, z], r, night ? hex(0x0a0c1c) : hex(0x5a3a6a), 0, 10, 6, { sy: h / r });
         return Rn.upload(m, { outline: false });
@@ -1605,24 +1605,22 @@ const STREET = (() => {
       car.tube([0.42, 0.98, 0.26], [0.42, 0.82, 0.45], 0.02, 0.02, 5, hex(0x1b1a22));
       const wheel = new Mesh(); wheel.tube([-0.11, 0, 0], [0.11, 0, 0], 0.32, 0.32, 14, hex(0x16161a)); wheel.tube([-0.115, 0, 0], [0.115, 0, 0], 0.17, 0.17, 10, chr, 1); wheel.box(-0.118, -0.03, -0.15, 0.118, 0.03, 0.15, hex(0x8a8c94));
       const wg = Rn.upload(wheel);
-      const kf = ART.makeRig(Rn, Object.assign({}, ART.LOOKS.kf, { phones: null, walkman: false })), ju = ART.makeRig(Rn, ART.LOOKS.julie);
-      const hairM = new Mesh(); hairM.tube([0, 0, 0], [-0.34, -0.06, 0], 0.035, 0.008, 5, hex(ART.LOOKS.julie.hair || 0x3a2214));
-      const hg = Rn.upload(hairM);
-      const strands = Array.from({ length: 8 }, (_, i) => ({ g: hg, mo: M.I(), i }));
-      const segs = [segOf(false), segOf(true)], stats = [stat(false), stat(true)];
-      MEM = { L, segs, stats, segObj: [0, 1, 2].map(() => ({ g: segs[0], mo: M.I() })), statObj: { g: stats[0], mo: M.I() }, car: { g: Rn.upload(car), mo: M.I() }, wheels: [0, 1, 2, 3].map(() => ({ g: wg, mo: M.I() })), kf, ju, strands, t: 0 };
-      MEM.objs = [MEM.statObj, ...MEM.segObj, MEM.car, ...MEM.wheels, kf.objs[0], ju.objs[0], ...strands];
+      const kf = ART.makeRig(Rn, Object.assign({}, ART.LOOKS.kf, { phones: null, walkman: false })), ju = ART.makeRig(Rn, Object.assign({}, ART.LOOKS.julie, { windHair: 1 }));
+      const segs = [segOf(false)], stats = [stat(false)]; // só golden hour
+      MEM = { L, segs, stats, segObj: [0, 1, 2].map(() => ({ g: segs[0], mo: M.I() })), statObj: { g: stats[0], mo: M.I() }, car: { g: Rn.upload(car), mo: M.I() }, wheels: [0, 1, 2, 3].map(() => ({ g: wg, mo: M.I() })), kf, ju, t: 0, off: 0 };
+      MEM.objs = [MEM.statObj, ...MEM.segObj, MEM.car, ...MEM.wheels, kf.objs[0], ...ju.objs];
       return MEM;
     }
     const MEM_SC = [
-      { sun: V.norm([-0.93, 0.22, 0.25]), top: hex(0x3a2a6a), mid: hex(0xff7a6a), hz: hex(0xffc080), fog: hex(0xff9a7a), fogd: 0.0065, shade: hex(0x6a3a6a), ink: hex(0x2a1530), ink_w: 1.5, amb: [1.0, 0.82, 0.78], night: 0.2, wet: 0 },
-      { sun: V.norm([-0.3, 0.8, 0.3]), top: hex(0x05081a), mid: hex(0x101c40), hz: hex(0x3a2a5a), fog: hex(0x1a1838), fogd: 0.01, shade: hex(0x1c2450), ink: hex(0x05030c), ink_w: 1.5, amb: [0.55, 0.55, 0.78], night: 1, wet: 0 },
+      // golden hour de verão europeu: sol baixo e dourado vindo do mar, céu de cima ainda fresquinho, sombra rosada
+      { sun: V.norm([-0.9, 0.2, 0.35]), top: hex(0x8a9ed0), mid: hex(0xffb88a), hz: hex(0xffd49a), fog: hex(0xf2c8a4), fogd: 0.0055, shade: hex(0x9a6a7a), ink: hex(0x2a1a28), ink_w: 1.5, amb: [1.05, 0.88, 0.76], night: 0.1, wet: 0 },
+      { sun: V.norm([-0.6, 0.35, 0.3]), top: hex(0x2a3a6a), mid: hex(0x6a7aa8), hz: hex(0xe8a888), fog: hex(0x8a8aa8), fogd: 0.009, shade: hex(0x2a3458), ink: hex(0x0c0a18), ink_w: 1.5, amb: [0.7, 0.72, 0.86], night: 0.6, wet: 0 },
     ];
     function memSet(on) {
       const R = IN.R;
       if (on && !DJ.memOn) {
         memBuild();
-        const v = DJ.memN++ % 2;
+        const v = 0; DJ.memN++;
         DJ.memOn = { t0: FS.t, v };
         DJ.scSave = Object.assign({}, R.scene); DJ.scSave.lights = R.scene.lights; DJ.scSave.lightCols = R.scene.lightCols ? R.scene.lightCols.slice() : null;
         MEM.segObj.forEach((o) => (o.g = MEM.segs[v])); MEM.statObj.g = MEM.stats[v];
@@ -1633,38 +1631,68 @@ const STREET = (() => {
         ui.band && ui.band("flow", { on: 0, th: "vhs" });
       }
     }
+    // cortes da lembrança (um a cada 8 tempos): no carro, o sorriso dela de perto, ela estendendo a mão, os dois correndo
+    const MEM_CUTS = ["carPov", "carFront", "smile", "hand", "runPov", "runSide", "carWide"];
+    const runP = (ph, o) => POSE(Object.assign({ walk: 1, lean: 0.2, twist: Math.sin(ph) * 0.12, fxF: Math.sin(ph) * 0.36, fxB: -Math.sin(ph) * 0.36, lf: Math.max(0, Math.cos(ph)) * 0.18, lb: Math.max(0, -Math.cos(ph)) * 0.18, dip: Math.abs(Math.cos(ph)) * 0.04, hF: [0.12 - Math.sin(ph) * 0.22, 1.05, 0.25], hB: [0.12 + Math.sin(ph) * 0.22, 1.05, -0.25] }, o));
     function memFrame(R, dt, t) {
-      const m = MEM, v = DJ.memOn.v, mt = FS.t - DJ.memOn.t0, sp = 9, off = (mt * sp) % m.L;
+      const m = MEM, v = DJ.memOn.v, mt = FS.t - DJ.memOn.t0;
+      const B = DJ.B || mt * 2, ci = Math.floor((Math.max(0, B) - (DJ.memOn.b0 == null ? (DJ.memOn.b0 = Math.floor(B / 8) * 8) : DJ.memOn.b0)) / 8); let cut = MEM_CUTS[((ci % MEM_CUTS.length) + MEM_CUTS.length) % MEM_CUTS.length];
+      if (window.__memCut) cut = window.__memCut;
+      const cu = ((((Math.max(0, B) - DJ.memOn.b0) / 8) % 1) + 1) % 1; // 0..1 dentro do corte (pro zoom andar)
+      const inCar = /^car|smile/.test(cut), sp = inCar ? 9 : cut === "hand" ? 0.5 : 3.6;
+      m.off = (m.off + dt * sp) % m.L;
       Object.assign(R.scene, MEM_SC[v]);
       R.scene.lights = new Float32Array([0, -80, 0]); const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72)); Lc.fill(0);
-      m.segObj.forEach((o, i) => (o.mo = M.T(0, 0, (i - 1) * m.L - off)));
-      const bump = Math.sin(mt * 7.3) * 0.006 + Math.sin(mt * 3.1) * 0.004;
+      m.segObj.forEach((o, i) => (o.mo = M.T(0, 0, (i - 1) * m.L - m.off)));
+      m.car.hidden = !inCar; m.wheels.forEach((w) => (w.hidden = !inCar));
+      const bump = inCar ? Math.sin(mt * 7.3) * 0.006 + Math.sin(mt * 3.1) * 0.004 : 0;
       m.car.mo = M.T(0, bump, 0);
-      const wa = (mt * sp) / 0.32;
+      const wa = (mt * 9) / 0.32;
       [[0.83, 1.35], [-0.83, 1.35], [0.83, -1.35], [-0.83, -1.35]].forEach(([x, z], i) => (m.wheels[i].mo = M.mul(M.T(x, 0.32, z), M.RX(wa))));
-      // K.F. dirigindo e olhando pra ela; a Julie com o braço pra fora, de vez em quando olha pra ele e sorri
-      const B = DJ.B || mt * 2, look = Math.sin(mt * 0.45) > 0.35;
-      const pk = SITP(t, { lean: 0.02, hp: 0.06, hy: -0.95 + Math.sin(mt * 0.7) * 0.06, hF: [0.56, 1.02, 0.12], hB: [0.56, 1.02, -0.12] });
-      m.kf.pose(M.mul(M.T(0.42, bump - 0.02, -0.34), M.RY(-Math.PI / 2)), pk);
-      setExpr(m.kf.objs[0], faceOfLook("kf"), "happy");
-      const pj = SITP(t, { lean: -0.06, hp: look ? 0.02 : -0.06, hy: look ? 0.85 : -0.25 + Math.sin(mt * 0.5) * 0.15, hF: [0.12, 1.0, 0.46], hB: [0.32, 0.78, -0.08] });
-      m.ju.pose(M.mul(M.T(-0.42, bump - 0.02, -0.34), M.RY(-Math.PI / 2)), pj);
-      setExpr(m.ju.objs[0], faceOfLook("julie"), look ? "happy" : null);
-      // cabelo dela no vento: mechas presas atrás da cabeça, balançando
-      const H = m.ju.F[CHARS.BONE.head];
-      for (const s of m.strands) {
-        const i = s.i, zz = (i - 3.5) * 0.035, w = Math.sin(mt * 9 + i * 1.3) * 0.25 + Math.sin(mt * 5.1 + i) * 0.12;
-        s.mo = M.mul(H, M.mul(M.T(-0.1 - Math.abs(zz) * 0.3, 0.3 - Math.abs(i - 3.5) * 0.02, zz), M.mul(M.RY(w * 0.6 + zz * 2), M.RZ(-0.25 + w * 0.5))));
+      const W = CHARS.WIND, sh = [Math.sin(t * 2.3) * 0.02 + Math.sin(t * 7.1) * 0.006, Math.sin(t * 1.7) * 0.015, Math.sin(t * 2.9) * 0.012];
+      const FW = Math.PI / 2, kfH = m.kf.objs[0], E = (who, e) => setExpr(who === "kf" ? m.kf.objs[0] : m.ju.objs[0], faceOfLook(who), e);
+      let C;
+      kfH.hidden = false;
+      if (inCar) {
+        W.dir = [0.15, 0, -1];
+        const look = cut === "smile" || Math.sin(mt * 0.45) > 0.35;
+        m.kf.pose(M.mul(M.T(0.42, bump - 0.02, -0.34), M.RY(-FW)), SITP(t, { lean: 0.02, hp: 0.06, hy: -0.95 + Math.sin(mt * 0.7) * 0.06, hF: [0.56, 1.02, 0.12], hB: [0.56, 1.02, -0.12] }));
+        E("kf", "happy");
+        m.ju.pose(M.mul(M.T(-0.42, bump - 0.02, -0.34), M.RY(-FW)), SITP(t, { lean: -0.06, hp: look ? 0.03 : -0.06, hy: cut === "smile" ? 0.5 : look ? 0.85 : -0.25 + Math.sin(mt * 0.5) * 0.15, hF: [0.12, 1.0, 0.46], hB: [0.32, 0.78, -0.08] }));
+        E("julie", look ? "happy" : null);
+        if (cut === "carPov") C = { eye: [0.4, 1.36, -0.28], at: [-0.5, 1.2, -0.2], fov: 0.8 };
+        else if (cut === "carFront") C = { eye: [-0.05, 1.5, 2.6], at: [0, 1.0, -0.35], fov: 0.9 };
+        else if (cut === "smile") { kfH.hidden = true; C = { eye: [-0.95, 1.3, 0.85], at: [-0.4, 1.33, -0.32], fov: 0.62 - cu * 0.3 }; } // zoom devagar no rosto e no sorriso
+        else C = { eye: [1.6, 3.0, -7.5], at: [-0.5, 1.0, 2.5], fov: 0.95 };
+      } else if (cut === "hand") {
+        // ela de frente, andando de costas devagar e estendendo a mão pra você (a câmera é o K.F.)
+        W.dir = [0.6, 0, 0.8];
+        kfH.hidden = true;
+        const jz = 1.35 - cu * 0.25;
+        m.ju.pose(M.mul(M.T(-6.2, 0.06, jz), M.RY(FW)), POSE({ lean: -0.04, hp: -0.06, hy: 0, twist: 0.12, hF: [0.55, 1.22, 0.08], hB: [0.05, 0.95, -0.26], dip: Math.abs(Math.sin(mt * 3)) * 0.01 }));
+        E("julie", "happy");
+        C = { eye: [-6.2, 1.55, -0.25], at: [-6.18, 1.32, jz], fov: 0.82 - cu * 0.12 };
+      } else {
+        // correndo de mão dada pelo calçadão na beira do mar
+        W.dir = [0, 0, -1];
+        const ph = mt * 11;
+        if (cut === "runPov") {
+          kfH.hidden = true;
+          m.ju.pose(M.mul(M.T(-6.05, 0.06, 1.25), M.RY(-FW)), runP(ph, { hy: -1.05, twist: 0.25, hF: [-0.42, 1.08, 0.22], hp: 0.02 }));
+          E("julie", "happy");
+          const bob = Math.abs(Math.sin(ph)) * 0.05;
+          C = { eye: [-6.3, 1.5 + bob, -0.05], at: [-6.0, 1.3, 3.2], fov: 0.95 };
+        } else {
+          m.ju.pose(M.mul(M.T(-6.6, 0.06, 0.3), M.RY(-FW)), runP(ph, { hy: 0.5, hB: [0.05, 1.0, -0.4] }));
+          m.kf.pose(M.mul(M.T(-5.75, 0.06, 0.3), M.RY(-FW)), runP(ph + Math.PI, { hy: -0.6, hF: [0.05, 1.0, 0.4] }));
+          E("julie", "happy"); E("kf", "happy");
+          C = { eye: [-9.2, 1.3, 4.6 - cu * 0.8], at: [-6.2, 1.15, 0.4], fov: 0.8 }; // 3/4 pela frente, do lado do mar: os dois aparecem
+        }
       }
-      // câmera de filmadora (na mão, tremidinha), um plano a cada 8 tempos
-      const k = Math.floor(Math.max(0, B) / 8) % 5, sh = [Math.sin(t * 2.3) * 0.02 + Math.sin(t * 7.1) * 0.006, Math.sin(t * 1.7) * 0.015, Math.sin(t * 2.9) * 0.012];
-      const C = [
-        { eye: [0.4, 1.36, -0.28], at: [-0.5, 1.2, -0.2], fov: 0.8 },
-        { eye: [-0.05, 1.5, 2.6], at: [0, 1.0, -0.35], fov: 0.9 },
-        { eye: [-3.4, 1.5, 1.4], at: [0.1, 1.0, -0.2], fov: 0.85 },
-        { eye: [1.6, 3.0, -7.5], at: [-0.5, 1.0, 2.5], fov: 0.95 },
-        { eye: [-1.0, 1.32, 1.1], at: [-0.42, 1.25, -0.3], fov: 0.68 },
-      ][k];
+      if (/^run/.test(cut) && cut === "runPov") { m.kf.pose(M.mul(M.T(0, -50, 0), M.I()), POSE({})); }
+      if (cut === "hand") m.kf.pose(M.T(0, -50, 0), POSE({}));
+      m.ju.wind(t);
+      if (window.__memC) C = window.__memC;
       IN.cutCam = { eye: V.add(C.eye, sh), at: C.at, fov: C.fov };
     }
     function djFrame(R, D, dt, t) {

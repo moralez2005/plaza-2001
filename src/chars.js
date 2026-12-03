@@ -966,6 +966,19 @@ const CHARS = (() => {
     t.orient([cx, cy, 0], st);
   }
   // lâmina pontuda (mechas, espetos): base retangular achatada + ponta
+  // ---------- vento no cabelo (Julie na lembrança) ----------
+  // Ajuste aqui (ou no console: PLAZA_WIND.speed = 1.4 etc.):
+  //   speed    = velocidade do vento (1 = brisa normal, 2 = ventania)
+  //   strength = força da brisa (0 = parado, 1 = normal, 1.6 = forte)
+  //   gust     = força das rajadas que vêm de vez em quando (0 desliga)
+  //   dir      = de onde o vento vem pra onde vai, no mundo [x, y, z] (o carro anda pra +z: vento de frente = [0, 0, -1])
+  const WIND = { speed: 1.0, strength: 1.0, gust: 0.6, dir: [0, 0, -1] };
+  if (typeof window !== "undefined") window.PLAZA_WIND = WIND;
+  let WIND_PARTS = null; // enquanto monta um look com windHair, as mechas soltas vêm pra cá em vez de grudar na cabeça
+  const rotAxis = (ax, a) => {
+    const [x, y, z] = V.norm(ax), c2 = Math.cos(a), s = Math.sin(a), t1 = 1 - c2;
+    return [t1 * x * x + c2, t1 * x * y + s * z, t1 * x * z - s * y, 0, t1 * x * y - s * z, t1 * y * y + c2, t1 * y * z + s * x, 0, t1 * x * z + s * y, t1 * y * z - s * x, t1 * z * z + c2, 0, 0, 0, 0, 1];
+  };
   function shard(t, base, tip, w, w2, col, mat = FLAT) {
     const st = t.v.length;
     const d = V.norm(V.sub(tip, base));
@@ -1598,10 +1611,19 @@ const CHARS = (() => {
       for (let i = 0; i < 9; i++) {
         const a = -Math.PI * 0.9 + (i / 8) * Math.PI * 1.8, z = Math.sin(a) * 0.16, x = Math.cos(a) * 0.1 - 0.06;
         if (x > 0.06) continue;
-        shard(t, [x, 0.16, z], [x - 0.02, 0.06 - (i % 2) * 0.03, z * 1.25], 0.035, 0.014, i % 3 ? hair : hairL);
+        const b0 = [x, 0.16, z], t0 = [x - 0.02, 0.06 - (i % 2) * 0.03, z * 1.25], col = i % 3 ? hair : hairL;
+        // perto do rosto/pescoço (laterais): solta no vento; atrás fica presa
+        if (WIND_PARTS && L.windHair && Math.abs(z) > 0.1) WIND_PARTS.push({ base: b0, tip: t0, w: 0.035, w2: 0.014, col, kind: "side" });
+        else shard(t, b0, t0, 0.035, 0.014, col);
       }
       // franjinha reta e meio desfiada
-      for (let i = 0; i < 7; i++) shard(t, [0.115, 0.37, -0.12 + i * 0.04], [0.17, 0.28 - (i % 2) * 0.025, -0.125 + i * 0.042], 0.028, 0.012, i % 2 ? hairL : hair);
+      for (let i = 0; i < 7; i++) {
+        const b0 = [0.115, 0.37, -0.12 + i * 0.04], t0 = [0.17, 0.28 - (i % 2) * 0.025, -0.125 + i * 0.042], col = i % 2 ? hairL : hair;
+        if (WIND_PARTS && L.windHair) WIND_PARTS.push({ base: b0, tip: t0, w: 0.028, w2: 0.012, col, kind: "bang" });
+        else shard(t, b0, t0, 0.028, 0.012, col);
+      }
+      // dois tufinhos no topo (só aparecem soltos quando tem vento)
+      if (WIND_PARTS && L.windHair) for (const s2 of [-1, 1]) WIND_PARTS.push({ base: [0.0, 0.43, s2 * 0.04], tip: [-0.085, 0.455, s2 * 0.07], w: 0.026, w2: 0.012, col: s2 > 0 ? hair : hairL, kind: "tuft" });
     } else if (L.hairStyle === "surf") {
       // praieiro + hippie: base curta, mechas bagunçadas por cima com pontas queimadas de sol, ondinha na nuca
       // e sobre as orelhas, franja caída de lado e a faixa de pano na testa
@@ -1803,12 +1825,37 @@ const CHARS = (() => {
   }
 
   function makeRig(Rn, look) {
+    if (look.windHair) WIND_PARTS = [];
     const g = Rn.upload(build(look), { smooth: true, skin: true });
+    const parts = WIND_PARTS || []; WIND_PARTS = null;
     const body = { g, mo: null, bones: new Float32Array(16 * 12), inkw: 1.3 };
     const bindInv = frames(M.I(), bindOf(look), null, look).map((f) => M.inv(f));
     const board = { g: Rn.upload(boardMesh(look)), mo: M.I(), hidden: !!look.skates };
     const camera = { g: Rn.upload(camMesh(look)), mo: M.I(), hidden: true, inkw: 0.7 };
     const out = { objs: [body], board, camera, pose, look, F: null };
+    // mechas soltas: cada uma é um objeto com a raiz no ponto onde nasce (raiz presa na cabeça, ponta solta)
+    const PH = { bang: 0, side: 0.9, tuft: 1.8 }, AMP = { bang: 0.3, side: 0.42, tuft: 0.3 };
+    out.hair = parts.map((p, i) => { const m = new Mesh(); shard(m, [0, 0, 0], V.sub(p.tip, p.base), p.w, p.w2, p.col); return { g: Rn.upload(m), mo: M.I(), base: p.base, stem: V.norm(V.sub(p.tip, p.base)), kind: p.kind, side: p.base[2] >= 0 ? 1 : -1, ph: PH[p.kind] + i * 0.37 }; });
+    out.objs.push(...out.hair);
+    // vento: roda depois do pose(); t = tempo em segundos. Fase diferente por mecha (franja, laterais e tufos não andam juntos),
+    // onda contínua + rajadas suaves, e um empurrão pra fora (laterais pro lado, franja pra frente) pra nunca entrar no rosto
+    out.wind = (t, W = WIND) => {
+      if (!out.F || !out.hair.length) return;
+      const H = out.F[BONE.head], hs = look.headScale || 1;
+      const sc = Math.hypot(H[0], H[1], H[2]) || 1;
+      const dW = V.norm(W.dir || [0, 0, -1]);
+      const dL = V.norm([(H[0] * dW[0] + H[1] * dW[1] + H[2] * dW[2]) / sc, (H[4] * dW[0] + H[5] * dW[1] + H[6] * dW[2]) / sc, (H[8] * dW[0] + H[9] * dW[1] + H[10] * dW[2]) / sc]);
+      const w = 2 * Math.PI * 0.85 * (W.speed || 1);
+      for (const h of out.hair) {
+        const ph = h.ph, gust = (W.gust || 0) * (Math.pow(Math.max(0, Math.sin(t * 0.37 * (W.speed || 1) + ph * 0.25)), 3) * 0.7 + Math.sin(t * w * 2.3 + ph * 1.7) * 0.12);
+        const s = (W.strength ?? 1) * (0.55 + 0.35 * Math.sin(t * w + ph) + 0.1 * Math.sin(t * w * 1.9 + ph * 2.1) + gust);
+        let ax = V.cross(h.stem, dL); if (V.len(ax) < 0.05) ax = [0, 0, 1];
+        const out2 = h.kind === "side" ? [0, 0, h.side] : h.kind === "bang" ? [1, 0, 0] : [0, 1, 0];
+        let ab = V.cross(h.stem, out2); if (V.len(ab) < 0.05) ab = [0, 1, 0];
+        const bias = h.kind === "side" ? 0.14 + 0.06 * s : h.kind === "bang" ? 0.08 + 0.04 * s : 0.0;
+        h.mo = M.mul(H, M.mul(M.S(hs, hs, hs), M.mul(M.T(h.base[0], h.base[1], h.base[2]), M.mul(rotAxis(ab, bias), rotAxis(ax, Math.min(0.7, AMP[h.kind] * s))))));
+      }
+    };
     const s = look.scale || 1;
     function pose(base, p, feetBase) {
       const rot = look.skates ? M.RY(-Math.PI / 2) : M.I();
@@ -1890,7 +1937,7 @@ const CHARS = (() => {
     }
     return P({});
   }
-  return { LOOKS, TOWN, makeRig, paint, IDLE, SELFIE, BONE, frames, BIND, lenOf, faceUV, dance, DANCE_NAMES, BREAK_NAMES };
+  return { WIND, LOOKS, TOWN, makeRig, paint, IDLE, SELFIE, BONE, frames, BIND, lenOf, faceUV, dance, DANCE_NAMES, BREAK_NAMES };
 })();
 ART.makeRig = CHARS.makeRig;
 ART.LOOKS = CHARS.LOOKS;
