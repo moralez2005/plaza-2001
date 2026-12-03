@@ -9655,9 +9655,9 @@ const STREET = (() => {
     }
     function djCmd(ev, d) {
       if (!DJ) return;
-      if (ev === "start") { DJ.song = d.song; DJ.dur = 0; DJ.play = { streak: 0, hits: 0, mem: d.mem || 0 }; DJ.per = d.per; DJ.ph = d.ph; DJ.B = 0; DJ.notes = null; DJ.sad = 0; }
+      if (ev === "start") { const sk = SONG_MEM[d.song]; setTimeout(() => { try { if (MEM_SCENES[sk]) memScene(sk); else if (sk === "clubJu" || sk === "euph") memCore(); else if (sk === "disco") djCrowd70(IN.R); } catch (e) { console.error(e); } }, 60); DJ.Bl = NaN; DJ.song = d.song; DJ.dur = 0; DJ.play = { streak: 0, hits: 0, mem: d.mem || 0 }; DJ.per = d.per; DJ.ph = d.ph; DJ.B = 0; DJ.notes = null; DJ.sad = 0; }
       else if (ev === "charts") DJ.notes = d.all && d.all.dj;
-      else if (ev === "tick") { if (d.dur) DJ.dur = d.dur; if (d.t != null) { DJ.per = d.per || DJ.per; DJ.ph = d.ph != null ? d.ph : DJ.ph; DJ.B = (d.t - DJ.ph) / DJ.per; DJ.tt = d.t; } }
+      else if (ev === "tick") { if (d.dur) DJ.dur = d.dur; if (d.t != null && d.t !== DJ.tt) DJ.tickAt = FS.t; if (d.t != null) { DJ.per = d.per || DJ.per; DJ.ph = d.ph != null ? d.ph : DJ.ph; DJ.B = (d.t - DJ.ph) / DJ.per; DJ.tt = d.t; } }
       else if (ev === "hit" && DJ.play) {
         DJ.play.streak++; DJ.play.hits++; const l = d && d.l != null ? d.l : 1; DJ.fx[l] = 1;
         if (l === 3) DJ.xfT = -DJ.xfT;
@@ -10160,13 +10160,28 @@ const STREET = (() => {
       return (DJC = out);
     }
     const DJ_CAMS = ["Primeira pessoa", "Da pista", "Ombro do DJ", "Mãos nos pratos", "Club inteiro"];
+    // nada pode travar: a batida da pista anda sozinha pelo relógio do jogo e só se acerta com a música aos poucos;
+    // se der erro em alguma parte, o resto continua (e avisa uma vez na tela)
     function djFrame(R, D, dt, t) {
+      const P = DJ.play;
+      if (P) {
+        const per = isFinite(DJ.per) && DJ.per > 0.25 && DJ.per < 1.6 ? DJ.per : 0.5;
+        DJ.Bl = isFinite(DJ.Bl) ? DJ.Bl + dt / per : isFinite(DJ.B) ? DJ.B : 0;
+        if (isFinite(DJ.B) && FS.t - (DJ.tickAt || 0) < 0.4) { const e = DJ.B - DJ.Bl; if (Math.abs(e) > 2) DJ.Bl = DJ.B; else DJ.Bl += e * Math.min(1, dt * 2); }
+      } else DJ.Bl = NaN;
+      const t0p = performance.now(); window.__DJ = DJ; window.__DJC = DJC;
+      try { djFrame0(R, D, dt, t); }
+      catch (e) { if (!DJ.errShown) { DJ.errShown = 1; console.error(e); ui.inside && ui.inside("say", { who: "", line: "⚠ erro na cabine: " + (e && e.message), mini: 1 }); } }
+      window.__djms = (window.__djms || 0) * 0.9 + (performance.now() - t0p) * 0.1;
+    }
+    function djFrame0(R, D, dt, t) {
       if (DJ.openAt && FS.t > DJ.openAt) { DJ.openAt = 0; ui.band && ui.band("menu", { kind: "dj" }); }
       for (let i = 0; i < 4; i++) DJ.fx[i] = Math.max(0, DJ.fx[i] - dt * 4);
       DJ.sad = Math.max(0, DJ.sad - dt);
-      const P = DJ.play, B = P && DJ.B != null ? DJ.B : FS.B, q = (((B % 1) + 1) % 1);
-      if (P && DJ.B != null) FS.B = DJ.B;
+      const P = DJ.play, B = P && isFinite(DJ.Bl) ? DJ.Bl : FS.B, q = (((B % 1) + 1) % 1);
+      if (P && isFinite(DJ.Bl)) FS.B = DJ.Bl;
       if (P && !DJ.memOn && P.streak >= 25) memSet(true);
+      DJ.fr = ((DJ.fr || 0) + 1) & 1023;
       let E = P ? djPhase(B) : { build: 0, drop: false, since: 99 };
       const sad = DJ.sad > 0, MK = DJ.memOn ? DJ.memOn.kind : null, disco = MK === "disco";
       // flow no club (Show Me Love, I Don't Know Why, What Is Love): a pista fica no drop o tempo todo, com clarão a cada 32 tempos
@@ -10222,6 +10237,8 @@ const STREET = (() => {
         for (const o of D.floor) { const c = warm[(o.i + o.j + Math.floor(B)) % 3], on = (o.i + o.j + Math.floor(B)) % 2 === 0; o.tint = on ? c.map((v) => v * (0.8 + ck * 0.8)) : [0.08, 0.05, 0.1]; }
         IN.disco = { on: 1 };
       } else for (const c of djCrowd(R)) {
+        // metade da galera atualiza num quadro e metade no outro (fica leve e ninguém para)
+        if (((c.ix = c.ix != null ? c.ix : (c.ix = DJC.indexOf(c))) + DJ.fr) & 1) continue;
         c.bk = bk; c.hot = E.drop || (P && P.streak >= 15);
         c.mood = c.rail ? "rail" : crowdMood(c);
         crowdPose(c, B, t);
@@ -14128,7 +14145,7 @@ $('bSongs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if
 function ghMsg(s,ms){$('ghMsg').textContent=s;GH.msgT=ms?performance.now()+ms:0}
 function bandStart(){sfxLoad();const S=ghSongs(),song=S[GH.s],mem=ghMem(),dj=GH.kind==='dj';$('bandO').classList.remove('on');if(dj){FEST.on=0;FEST.slow=0}
   Object.assign(GH,{st:'load',song,mem,notes:[],taps:[],score:0,combo:0,maxc:0,hit:0,tot:0,meter:.6,falls:0,fx:[],first:dj?0:!RZP.unlock,t:0,last:performance.now()/1000,end:0,dur:0,used:1,loadT:performance.now()});
-  const sy=RZP.sync[song.id];let per=song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;if(sy&&sy.auto){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=per;GH.ph=0}GH.cal=sy&&sy.auto?6:0;
+  let sy=RZP.sync[song.id];if(sy&&isFinite(sy.per)&&sy.per>0){while(60/sy.per>135)sy.per*=2;while(60/sy.per<62)sy.per/=2}{const b0=ghBase(song);if(sy&&(!isFinite(sy.per)||!isFinite(sy.ph)||!(sy.per>0)||(song.bpm&&Math.abs(sy.per/b0-1)>.04))){delete RZP.sync[song.id];sy=null}}let per=song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;if(sy&&sy.auto){GH.per=sy.per;GH.ph=sy.ph}else{GH.per=per;GH.ph=0}GH.cal=sy&&sy.auto?6:0;
   RADIO.playTrack({a:song.a,t:song.t,id:song.id,s:0,once:1,onEnd:()=>{if(GH.st==='play'||GH.st==='sync')bandFinish()},onFail:()=>{if(GH.st)bandFail('Esse vídeo não abriu agora. Tenta outra música!')}});
   RADIO.setVol(null);$('gh').classList.add('on');$('ghSong').classList.add('on');$('ghSong').innerHTML=`♪ ${song.t}<small>${song.a} · ${dj?'K.F. na cabine':MEMB[GH.m][1]+' ('+MEMB[GH.m][2]+')'}</small>`;
   ghMsg('Afinando...');game.bandCmd('start',{who:mem,song:song.id,style:song.style,mem:song.mem||0,per:GH.per,ph:GH.ph});cancelAnimationFrame(GH.raf);GH.raf=requestAnimationFrame(ghLoop)}
@@ -14163,9 +14180,10 @@ function ghTap(){const t=GH.t;GH.taps.push(t);const n=GH.taps.length;ghMsg('Marc
 function ghBegin(){GH.st='play';const st=GH.t+2.6,en=(GH.dur||GH.song.len)-4;GH.notes=makeChart(GH.song,GH.mem,GH.per,GH.ph,st,en,GH.first);GH.tot=GH.notes.length;{const all={};if(GH.kind==='dj')all.dj=GH.notes;else for(const m of ['kf','diogo','betao','cabeca','gabi','betaoV'])all[m]=m===GH.mem?GH.notes:makeChart(GH.song,m,GH.per,GH.ph,st,en,0);game.bandCmd('charts',{all})}GH.end=GH.notes.length?GH.notes[GH.notes.length-1].t:en;
   GH.nud=0;GH.errs=[];ghMsg(GH.kind==='dj'?'D vinil · F/J pads · K crossfader — notas fora do tempo? ajuste com  -  e  =':GH.first?'Vai, K.F.! Aperte D F J K (ou as setas) quando a nota chegar no círculo':GH.cal<6?'Bora! As primeiras notas acertam o tempo':'Bora!',GH.first?5000:2200);game.bandCmd('tick',{t:GH.t,per:GH.per,ph:GH.ph})}
 function ghShift(d){if(!d)return;const t=GH.t;GH.ph+=d;GH.end+=d;for(const n of GH.notes)if(!n.done&&n.t>t-.05)n.t+=d}
+function ghBase(song){let per=song&&song.bpm?60/song.bpm:60/92;while(60/per>135)per*=2;while(60/per<62)per/=2;return per}
 function ghDrift(nt,err){const E=GH.errs||(GH.errs=[]);E.push([nt,err]);if(E.length<10)return;const n=E.length,mt=E.reduce((s,x)=>s+x[0],0)/n,me=E.reduce((s,x)=>s+x[1],0)/n;let sxy=0,sxx=0;for(const [x,y] of E){sxy+=(x-mt)*(y-me);sxx+=(x-mt)*(x-mt)}
-  const span=E[n-1][0]-E[0][0];GH.errs=E.slice(-6);if(span<4||!sxx)return;const s=Math.max(-.03,Math.min(.03,sxy/sxx));if(Math.abs(s)<.002)return;const f=1+s,t=GH.t;
-  for(const q of GH.notes)if(!q.done&&q.t>t)q.t=t+(q.t-t)*f;GH.end=t+(GH.end-t)*f;GH.per*=f;GH.ph=t+(GH.ph-t)*f;if(GH.song){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}}
+  const span=E[n-1][0]-E[0][0];GH.errs=E.slice(-6);if(span<4||!sxx)return;const s=Math.max(-.03,Math.min(.03,sxy/sxx));if(Math.abs(s)<.002)return;const f=1+s,t=GH.t;if(GH.song&&GH.song.bpm&&Math.abs(GH.per*f/ghBase(GH.song)-1)>.04)return;
+  for(const q of GH.notes)if(!q.done&&q.t>t)q.t=t+(q.t-t)*f;GH.end=t+(GH.end-t)*f;GH.per*=f;GH.ph=t+(GH.ph-t)*f;if(GH.song&&isFinite(GH.per)&&isFinite(GH.ph)){RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}}
 function ghWin(){return GH.cal<6?.3:GH.kind==='dj'?.24:.16}
 function ghPress(l){if(GH.st!=='play')return;const t=GH.t,W=ghWin();let best=null,bd=1;for(const n of GH.notes){if(n.t-t>W+.05)break;if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
   if(best&&bd<=W){const err=t-best.t;if(GH.cal<6){GH.cal++;ghShift(err*.6)}else if(Math.abs(err)<.14){ghShift(err*.12);ghDrift(best.t,err)}if(GH.cal===6){GH.cal=7;toastC('Tempo acertado ♪');RZP.sync[GH.song.id]={per:GH.per,ph:GH.ph,auto:1};saveRZP()}if(GH.cal<7)bd=Math.min(bd,.06);best.done=1;GH.hit++;GH.combo++;GH.maxc=Math.max(GH.maxc,GH.combo);const mult=Math.min(4,1+Math.floor(GH.combo/10));GH.score+=(bd<.07?100:60)*mult;GH.meter=Math.min(1,GH.meter+.025);GH.fx.push({l,t:performance.now(),txt:bd<.07?'Perfeito!':'Boa!'});game.bandCmd('hit',{l});if(GH.kind==='dj'&&GH.combo===15)sfxPlay('cheer',.12)}

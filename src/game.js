@@ -1569,9 +1569,9 @@ const STREET = (() => {
     }
     function djCmd(ev, d) {
       if (!DJ) return;
-      if (ev === "start") { DJ.song = d.song; DJ.dur = 0; DJ.play = { streak: 0, hits: 0, mem: d.mem || 0 }; DJ.per = d.per; DJ.ph = d.ph; DJ.B = 0; DJ.notes = null; DJ.sad = 0; }
+      if (ev === "start") { const sk = SONG_MEM[d.song]; setTimeout(() => { try { if (MEM_SCENES[sk]) memScene(sk); else if (sk === "clubJu" || sk === "euph") memCore(); else if (sk === "disco") djCrowd70(IN.R); } catch (e) { console.error(e); } }, 60); DJ.Bl = NaN; DJ.song = d.song; DJ.dur = 0; DJ.play = { streak: 0, hits: 0, mem: d.mem || 0 }; DJ.per = d.per; DJ.ph = d.ph; DJ.B = 0; DJ.notes = null; DJ.sad = 0; }
       else if (ev === "charts") DJ.notes = d.all && d.all.dj;
-      else if (ev === "tick") { if (d.dur) DJ.dur = d.dur; if (d.t != null) { DJ.per = d.per || DJ.per; DJ.ph = d.ph != null ? d.ph : DJ.ph; DJ.B = (d.t - DJ.ph) / DJ.per; DJ.tt = d.t; } }
+      else if (ev === "tick") { if (d.dur) DJ.dur = d.dur; if (d.t != null && d.t !== DJ.tt) DJ.tickAt = FS.t; if (d.t != null) { DJ.per = d.per || DJ.per; DJ.ph = d.ph != null ? d.ph : DJ.ph; DJ.B = (d.t - DJ.ph) / DJ.per; DJ.tt = d.t; } }
       else if (ev === "hit" && DJ.play) {
         DJ.play.streak++; DJ.play.hits++; const l = d && d.l != null ? d.l : 1; DJ.fx[l] = 1;
         if (l === 3) DJ.xfT = -DJ.xfT;
@@ -2074,13 +2074,28 @@ const STREET = (() => {
       return (DJC = out);
     }
     const DJ_CAMS = ["Primeira pessoa", "Da pista", "Ombro do DJ", "Mãos nos pratos", "Club inteiro"];
+    // nada pode travar: a batida da pista anda sozinha pelo relógio do jogo e só se acerta com a música aos poucos;
+    // se der erro em alguma parte, o resto continua (e avisa uma vez na tela)
     function djFrame(R, D, dt, t) {
+      const P = DJ.play;
+      if (P) {
+        const per = isFinite(DJ.per) && DJ.per > 0.25 && DJ.per < 1.6 ? DJ.per : 0.5;
+        DJ.Bl = isFinite(DJ.Bl) ? DJ.Bl + dt / per : isFinite(DJ.B) ? DJ.B : 0;
+        if (isFinite(DJ.B) && FS.t - (DJ.tickAt || 0) < 0.4) { const e = DJ.B - DJ.Bl; if (Math.abs(e) > 2) DJ.Bl = DJ.B; else DJ.Bl += e * Math.min(1, dt * 2); }
+      } else DJ.Bl = NaN;
+      const t0p = performance.now(); window.__DJ = DJ; window.__DJC = DJC;
+      try { djFrame0(R, D, dt, t); }
+      catch (e) { if (!DJ.errShown) { DJ.errShown = 1; console.error(e); ui.inside && ui.inside("say", { who: "", line: "⚠ erro na cabine: " + (e && e.message), mini: 1 }); } }
+      window.__djms = (window.__djms || 0) * 0.9 + (performance.now() - t0p) * 0.1;
+    }
+    function djFrame0(R, D, dt, t) {
       if (DJ.openAt && FS.t > DJ.openAt) { DJ.openAt = 0; ui.band && ui.band("menu", { kind: "dj" }); }
       for (let i = 0; i < 4; i++) DJ.fx[i] = Math.max(0, DJ.fx[i] - dt * 4);
       DJ.sad = Math.max(0, DJ.sad - dt);
-      const P = DJ.play, B = P && DJ.B != null ? DJ.B : FS.B, q = (((B % 1) + 1) % 1);
-      if (P && DJ.B != null) FS.B = DJ.B;
+      const P = DJ.play, B = P && isFinite(DJ.Bl) ? DJ.Bl : FS.B, q = (((B % 1) + 1) % 1);
+      if (P && isFinite(DJ.Bl)) FS.B = DJ.Bl;
       if (P && !DJ.memOn && P.streak >= 25) memSet(true);
+      DJ.fr = ((DJ.fr || 0) + 1) & 1023;
       let E = P ? djPhase(B) : { build: 0, drop: false, since: 99 };
       const sad = DJ.sad > 0, MK = DJ.memOn ? DJ.memOn.kind : null, disco = MK === "disco";
       // flow no club (Show Me Love, I Don't Know Why, What Is Love): a pista fica no drop o tempo todo, com clarão a cada 32 tempos
@@ -2136,6 +2151,8 @@ const STREET = (() => {
         for (const o of D.floor) { const c = warm[(o.i + o.j + Math.floor(B)) % 3], on = (o.i + o.j + Math.floor(B)) % 2 === 0; o.tint = on ? c.map((v) => v * (0.8 + ck * 0.8)) : [0.08, 0.05, 0.1]; }
         IN.disco = { on: 1 };
       } else for (const c of djCrowd(R)) {
+        // metade da galera atualiza num quadro e metade no outro (fica leve e ninguém para)
+        if (((c.ix = c.ix != null ? c.ix : (c.ix = DJC.indexOf(c))) + DJ.fr) & 1) continue;
         c.bk = bk; c.hot = E.drop || (P && P.streak >= 15);
         c.mood = c.rail ? "rail" : crowdMood(c);
         crowdPose(c, B, t);
