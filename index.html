@@ -10148,7 +10148,7 @@ const STREET = (() => {
       const add = (k, x, y, z, rail) => {
         const n = (used[k] = (used[k] || 0) + 1), base = ART.LOOKS[k], tp = TOPS[(n * 4 + k.length + out.length) % TOPS.length];
         const look = Object.assign({}, base, n > 1 || R1() < 0.5 ? { top: tp[0], top2: tp[1], print: n % 2 ? base.print : null } : {});
-        out.push({ rig: ART.makeRig(Rn, look), face: base.face, x, y, z, rail, yaw: rail ? (x > 0 ? Math.PI : 0) + (x > 0 ? 1 : -1) * Math.atan2(16 - z, 3) * 0.5 : Math.atan2(-(16.2 - z), 0 - x), ph: R1() * 6.28, sp: 0.8 + R1() * 0.5, hm: ["rave", "rave", "bang", "hands", "jump", "pump"][Math.floor(R1() * 6)], dm: ["dance", "sway", "clap", "dance", "wave", "pump"][Math.floor(R1() * 6)] });
+        out.push({ rig: ART.makeRig(Rn, look), face: base.face, x, y, z, rail, yaw: rail ? (x > 0 ? Math.PI : 0) + (x > 0 ? 1 : -1) * Math.atan2(16 - z, 3) * 0.5 : Math.atan2(-(16.2 - z), 0 - x), ph: R1() * 6.28, sp: 0.8 + R1() * 0.5, hm: ["rave", "rave", "bang", "hands", "jump", "pump"][Math.floor(R1() * 6)], dm: ["dance", "clap", "dance", "wave", "pump", "jump"][Math.floor(R1() * 6)] });
       };
       let i = 0;
       for (let z = 5.5; z < 14.3; z += 0.95) for (let x = -5.0; x <= 5.05; x += 0.95) {
@@ -10179,7 +10179,8 @@ const STREET = (() => {
       if (bk > 0) for (const o of D.floor) if (!strobe) o.tint = o.tint.map((v) => v * (1 - bk * 0.7));
       IN.disco = E.drop || (P && P.streak >= 20) ? { on: 1 } : null;
       const sadOf = (c) => sad && (DJ.sadBig ? (c.ph % 1) < 0.75 : (c.ph % 1) < 0.3);
-      const crowdMood = (c) => (sadOf(c) ? "sad" : bk > 0 ? "build" : E.drop ? c.hm : P && P.streak >= 15 ? c.hm : c.dm);
+      // ninguém fica parado: no normal cada um faz um passo de verdade; desanimado, dança devagarinho de cabeça baixa
+      const crowdMood = (c) => { if (c.dk == null) { c.dk = [0, 1, 2, 3, 4, 6, 8, 10, 11, 13][Math.floor((c.ph * 7.3) % 10)]; c.amp = 0.7 + (c.ph % 1) * 0.35; } return sadOf(c) ? "meh" : bk > 0 ? "build" : E.drop ? c.hm : P && P.streak >= 15 ? c.hm : (c.ph % 1) < 0.25 ? c.dm : "groove"; };
       // equipamento: disco girando (scratch no D), prato do CDJ, crossfader indo e vindo no K, faders respirando
       const sc = DJ.fx[0], ex = Math.sin((1 - sc) * Math.PI * 4) * 0.45 * sc;
       DJ.va += dt * 3.46 * (1 - sc * 0.9); DJ.ja += dt * (1.2 + DJ.fx[3] * 14);
@@ -10203,7 +10204,7 @@ const STREET = (() => {
       // pista virada pra cabine, reagindo ao K.F.
       if (P) for (const n of R.npcR) {
         if (n.hide || n.who === "lucas" || (n.y || 0) > 1 || Math.abs(n.x) > 5.6 || n.z < 4.8 || n.z > 14.6) continue;
-        const c = n.djc || (n.djc = { rig: n.rig, face: faceOfLook(n.look), ph: Math.random() * 6.28, sp: 0.85 + Math.random() * 0.4, hm: ["rave", "jump", "hands", "pump", "bang"][Math.floor(Math.random() * 5)], dm: ["dance", "sway", "clap", "dance", "wave"][Math.floor(Math.random() * 5)] });
+        const c = n.djc || (n.djc = { rig: n.rig, face: faceOfLook(n.look), ph: Math.random() * 6.28, sp: 0.85 + Math.random() * 0.4, hm: ["rave", "jump", "hands", "pump", "bang"][Math.floor(Math.random() * 5)], dm: ["dance", "clap", "dance", "wave", "pump"][Math.floor(Math.random() * 5)] });
         c.x = n.x; c.z = n.z; c.y = n.y || 0; c.yaw = Math.atan2(-(16 - n.z), 0 - n.x);
         c.mood = crowdMood(c); c.bk = bk;
         crowdPose(c, B, t);
@@ -10222,7 +10223,7 @@ const STREET = (() => {
         IN.disco = { on: 1 };
       } else for (const c of djCrowd(R)) {
         c.bk = bk; c.hot = E.drop || (P && P.streak >= 15);
-        c.mood = c.rail ? (sadOf(c) ? "sad" : "rail") : crowdMood(c);
+        c.mood = c.rail ? "rail" : crowdMood(c);
         crowdPose(c, B, t);
       }
       if (DJ.memOn && memFrame(R, D, dt, t, B, E)) return;
@@ -11135,10 +11136,12 @@ const STREET = (() => {
       else if (c.mood === "sway") { const w = Math.sin(b * Math.PI * 0.5); p = POSE({ twist: w * 0.15, roll: w * 0.08, dip: 0.02 * s, hy: w * 0.2 }); }
       else if (c.mood === "sitclap") { const cl = (Math.floor(B) % 2) ? Math.exp(-q * 5) : 0; p = SITG(t, { lean: 0.05, hp: 0.05, hF: [0.3, 0.72, 0.03 + (1 - cl) * 0.1], hB: [0.3, 0.72, -0.03 - (1 - cl) * 0.1] }); }
       else if (c.mood === "sitlight") { const w = Math.sin(b * Math.PI * 0.25) * 0.2; p = SITG(t, { lean: -0.05, hp: -0.15, roll: w * 0.3, hF: [0.12, 1.32, 0.2 + w], hB: [-0.3, 0.13, -0.27, 1] }); }
+      else if (c.mood === "groove") { p = CHARS.dance(c.dk, B + (c.ph % 1) * 0.06, c.amp || 0.85); }
+      else if (c.mood === "meh") { const d0 = CHARS.dance(0, B, 0.45); p = Object.assign({}, d0, { hp: (d0.hp || 0) + 0.18, hy: Math.sin(b * 0.4) * 0.35, hF: [0.12, 0.98, 0.25], hB: [0.12, 0.98, -0.25] }); }
       else if (c.mood === "rave") { const j = Math.max(0, Math.sin((B + c.ph * 0.03) * Math.PI)); hop = j * (0.2 + (c.sp - 0.8) * 0.2); p = POSE({ hF: [0.05, 1.92 + j * 0.12, 0.27], hB: [0.05, 1.92 + j * 0.12, -0.27], hp: -0.22 - j * 0.08, lean: -0.04, lf: j * 0.12, lb: j * 0.12, fxF: -j * 0.12, fxB: -j * 0.12 }); }
       else if (c.mood === "bang") { const k2 = Math.exp(-q * 5); p = POSE({ hp: -0.12 + k2 * 0.42, lean: 0.06 + k2 * 0.1, dip: k2 * 0.07, hF: [0.2, 1.55 + k2 * 0.4, 0.2], hB: [0.15, 1.1, -0.28], twist: Math.sin(b * 0.5) * 0.15 }); hop = k2 * 0.04; }
       else if (c.mood === "build") { const u = c.bk || 0, sh = Math.sin(t * 34 + c.ph) * 0.03 * u; p = POSE({ dip: 0.05 + 0.3 * u, lean: 0.12 + 0.22 * u, hp: 0.15 - u * 0.35, hF: [0.3, 1.05 - 0.3 * u + sh + (u > 0.85 ? 0.8 : 0), 0.22], hB: [0.3, 1.05 - 0.3 * u - sh + (u > 0.85 ? 0.8 : 0), -0.22] }); }
-      else if (c.mood === "rail") { const w = Math.sin(b * Math.PI * 0.5), k2 = Math.exp(-q * 5); p = POSE({ lean: 0.12, dip: 0.03 * s, hp: -0.1, hy: w * 0.2, hF: c.hot ? [0.15, 1.9 + k2 * 0.15, 0.25] : [0.42, 1.0, 0.25], hB: c.hot ? [0.15, 1.9 + k2 * 0.15, -0.25] : [0.42, 1.0, -0.25] }); hop = c.hot ? k2 * 0.05 : 0; }
+      else if (c.mood === "rail") { const w = Math.sin(b * Math.PI * 0.5), k2 = Math.exp(-q * 5); p = POSE({ lean: 0.12 + k2 * 0.04, dip: 0.03 * s + k2 * 0.04, hp: -0.1 + k2 * 0.15, twist: w * 0.15, hy: w * 0.2, hF: c.hot ? [0.15, 1.9 + k2 * 0.15, 0.25] : [0.42, 1.0, 0.25], hB: c.hot ? [0.15, 1.9 + k2 * 0.15, -0.25] : [0.42, 1.0, -0.25] }); hop = c.hot ? k2 * 0.05 : 0; }
       else if (c.mood === "sad") { const w = Math.sin(b * Math.PI * 0.5); p = POSE({ hp: 0.22, lean: 0.05, roll: w * 0.05, twist: w * 0.08, dip: 0.015 * s, hF: [0.1, 0.96, 0.24], hB: [0.1, 0.96, -0.24], hy: Math.sin(b * 0.4) * 0.35 }); }
       else if (c.mood === "hug") p = HUGP(t, { roll: Math.sin(b * Math.PI * 0.5) * 0.08, hy: Math.sin(b * 0.3) * 0.2 });
       else { const w = Math.sin(b * Math.PI * 0.5); p = SITG(t, { roll: w * 0.1, twist: w * 0.08, hp: 0.15 }); }
