@@ -1128,11 +1128,30 @@ const INSIDE = (() => {
     const laserG = [hex(0x5fe08a), pink, cyan].map((c) => up((() => { const m = new Mesh(); m.tube([0, 0, 0], [0, 0, 1], 0.012, 0.012, 4, c, 2); return m; })(), { outline: false }));
     const heads = [], beams = [], lasers = [];
     for (let k = 0; k < 6; k++) { const x = -3.6 + k * 1.44, z = k % 2 ? 8.2 : 11.6; heads.push({ g: headG, mo: M.T(x, H - 0.25, z), x, z }); beams.push({ g: beamG[k], mo: M.I(), x, z, k }); }
-    for (let k = 0; k < 6; k++) lasers.push({ g: laserG[k % 3], mo: M.I(), k, hidden: true });
+    // mais moving heads (fileira da frente e de trás da pista)
+    for (let k = 0; k < 6; k++) { const x = -4.2 + k * 1.68, z = k % 2 ? 5.6 : 14.2; heads.push({ g: headG, mo: M.T(x, H - 0.25, z), x, z }); beams.push({ g: beamG[(k + 3) % 6], mo: M.I(), x, z, k: k + 6 }); }
+    // lasers: leque da cabine (o = de onde sai), dos lados das caixas e dos cantos do teto
+    for (let k = 0; k < 6; k++) lasers.push({ g: laserG[k % 3], mo: M.I(), k, hidden: true, o: [0, 2.25, 15.3], yb: Math.PI, sp: 0.13 });
+    for (let k = 0; k < 8; k++) { const sx = k < 4 ? -1 : 1; lasers.push({ g: laserG[(k + 1) % 3], mo: M.I(), k, hidden: true, o: [sx * 2.75, 2.45, 15.05], yb: Math.PI + sx * 0.25, sp: 0.1 }); }
+    for (let k = 0; k < 8; k++) { const sx = k % 2 ? 1 : -1, zz = k < 4 ? 4.6 : 15.4; lasers.push({ g: laserG[k % 3], mo: M.I(), k, hidden: true, o: [sx * 5.4, H - 0.6, zz], yb: zz < 10 ? (sx > 0 ? -0.35 : 0.35) : Math.PI + (sx > 0 ? 0.35 : -0.35), sp: 0.16, pd: 0.35 }); }
+    // telão de LED atrás da cabine (cada placa é um objeto pra fazer desenho, onda e clarão no drop)
+    const ledT = up((() => { const m = new Mesh(); m.box(-0.2, -0.2, -0.02, 0.2, 0.2, 0.02, hex(0xffffff), { m: 2 }); return m; })(), { outline: false });
+    const led = [];
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 6; j++) led.push({ g: ledT, mo: M.T(-2.73 + i * 0.42, 0.72 + j * 0.42, 17.36), tint: [0.2, 0.1, 0.4], i, j });
+    st.box(-3.0, 0.4, 17.38, 3.0, 3.12, 17.42, hex(0x0a0a10));
+    // fumaça baixa (feixe translúcido achatado) e neon nas bordas do mezanino
+    const fogM = new Mesh();
+    for (let k = 0; k < 16; k++) { const x = -4.6 + (k % 6) * 1.85 + (k % 2) * 0.4, z = 5.8 + Math.floor(k / 6) * 3.6 + (k % 3) * 0.5; fogM.ball([x, 0.18, z], 1.25, hex(0xb8a8ff), 6, 10, 6, { sy: 0.22 }); }
+    for (let k = 0; k < 5; k++) fogM.ball([-2.4 + k * 1.2, 0.55, 15.0], 0.9, hex(0xd8c8ff), 6, 10, 6, { sy: 0.4 });
+    const fog = { g: up(fogM, { outline: false }), mo: M.I(), tint: [1, 1, 1] };
+    const neonM = new Mesh();
+    for (const [a, b, c] of [[[-MX, MY - 0.28, MZ0], [-MX, MY - 0.28, MZB], cyan], [[-MX, MY - 0.28, MZB], [MX, MY - 0.28, MZB], pink], [[MX, MY - 0.28, MZB], [MX, MY - 0.28, MZ0], cyan], [[-3.2, 0.42, 14.98], [3.2, 0.42, 14.98], cyan]]) neonM.tube(a, b, 0.03, 0.03, 6, c, 2, { cap: false });
+    for (const [x, z] of [[-MX, MZ0], [-MX, 10.5], [-MX, 14.0], [MX, MZ0], [MX, 10.5], [MX, 14.0]]) neonM.tube([x, 0.05, z], [x, MY - 0.3, z], 0.135, 0.135, 7, purple, 2, { cap: false });
+    const neon = { g: up(neonM, { outline: false }), mo: M.I(), tint: [1, 1, 1] };
     const floor = [];
     for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) floor.push({ g: tileUp, mo: M.T(PX0 + (i + 0.5) * TS, 0, PZ0 + (j + 0.5) * TS), tint: [1, 1, 1], i, j });
     // luzes: 0-5 pista (piscam no ritmo), 6-7 palco, 8-10 bar, 11 salgadinho, 12-14 entrada e tochas, 15-18 mezanino, 19 neon do fundo
-    const lights = [[-3, 5.6, 7.5], [0, 5.6, 7.5], [3, 5.6, 7.5], [-3, 5.6, 12], [0, 5.6, 12], [3, 5.6, 12], [-1.5, 3.2, 16.2], [1.5, 3.2, 16.2], [6.6, 2.3, 9.6], [6.6, 2.3, 12.2], [6.6, 2.3, 14.6], [-7.6, 2.3, 10.6], [0, 2.4, 1.6], [-2.4, 2.0, 1.0], [2.4, 2.0, 1.0], [-7.2, 5.4, 11], [7.2, 5.4, 11], [-3, 5.4, 18.8], [3, 5.4, 18.8], [0, 2.4, 19.6]];
+    const lights = [[-3, 5.6, 7.5], [0, 5.6, 7.5], [3, 5.6, 7.5], [-3, 5.6, 12], [0, 5.6, 12], [3, 5.6, 12], [-1.5, 3.2, 16.2], [1.5, 3.2, 16.2], [6.6, 2.3, 9.6], [6.6, 2.3, 12.2], [6.6, 2.3, 14.6], [-7.6, 2.3, 10.6], [0, 2.4, 1.6], [-2.4, 2.0, 1.0], [2.4, 2.0, 1.0], [-7.2, 5.4, 11], [7.2, 5.4, 11], [-3, 5.4, 18.8], [3, 5.4, 18.8], [0, 2.4, 19.6], [0, 1.9, 16.9], [-2.75, 2.6, 14.8], [2.75, 2.6, 14.8], [0, 1.2, 10.0]];
     const P2 = (x, z) => ({ x, z });
     const spots = [
       { id: "door", x: 0, z: 0.55, r: 0.62, act: "door", label: "Sair da festa" },
@@ -1143,7 +1162,7 @@ const INSIDE = (() => {
     void P2;
     return {
       id: "festa", name: "ALOHA CLUB", W, D, H, MY, base: [{ g: up(fl, { outline: false }), tex }, { g: up(st), tex }, { g: up(thin, { outline: false }), tex }],
-      dyn: { floor, heads, beams, lasers, djG: { g: up(djG), mo: M.I() },
+      dyn: { floor, heads, beams, lasers, led, fog, neon, djG: { g: up(djG), mo: M.I() },
         djVinyl: { g: up(vinyl), mo: M.T(-0.83, 1.41, 15.66) }, djJog: { g: up(jog), mo: M.T(0.78, 1.408, 15.7) },
         djFad: [-1, 1].map((sx) => ({ g: up(fader), mo: M.T(sx * 0.115, 1.38, 15.67 + 0.16) })), djX: { g: up(xfader), mo: M.T(0, 1.38, 15.67 + 0.227) } }, decks: [], solids, solidsUp, spots, lights, tables, ball: [0, 10.0], floorRect: [PX0, PZ0, NX, NZ, TS], MX, MZ0, MZB, stairs: [-W, -W + 1.15, 1.2, MZ0],
       npcs: [],
