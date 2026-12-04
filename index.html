@@ -9463,13 +9463,14 @@ const STREET = (() => {
     }
     // ---- luzes da balada: tudo no ritmo; strobo a cada 8 tempos; luz negra fixa ----
     const LCOL = [[1, 0.25, 0.7], [0.25, 0.75, 1], [0.6, 0.3, 1], [1, 0.85, 0.2], [0.3, 1, 0.5]];
+    const LC = (i) => LCOL[(((Math.floor(i) % 5) + 5) % 5) || 0]; // índice seguro (a batida pode vir negativa antes da música começar)
     function festaLights(R, D, dt, t) {
-      const B = FS.B, f = ((B % 1) + 1) % 1, pulse = Math.exp(-f * 7), slow = FS.slowNow || FS.slowK > 0.5, strobe = !slow && (B % 8) < 0.12;
+      const B = Math.max(0, FS.B || 0), f = ((B % 1) + 1) % 1, pulse = Math.exp(-f * 7), slow = FS.slowNow || FS.slowK > 0.5, strobe = !slow && (B % 8) < 0.12;
       const L = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72));
       const set = (i, c, k) => { L[i * 3] = c[0] * k; L[i * 3 + 1] = c[1] * k; L[i * 3 + 2] = c[2] * k; };
       for (let i = 0; i < 24; i++) set(i, [0, 0, 0], 0);
-      for (let i = 0; i < 6; i++) set(i, slow ? [0.6, 0.35, 1] : LCOL[(i + Math.floor(B)) % 5], slow ? 0.55 : 0.45 + pulse * 0.9);
-      set(6, slow ? [0.9, 0.4, 1] : LCOL[Math.floor(B) % 5], 0.8 + pulse * 0.5); set(7, slow ? [0.9, 0.4, 1] : LCOL[(Math.floor(B) + 2) % 5], 0.8 + pulse * 0.5);
+      for (let i = 0; i < 6; i++) set(i, slow ? [0.6, 0.35, 1] : LC((i + Math.floor(B)) % 5), slow ? 0.55 : 0.45 + pulse * 0.9);
+      set(6, slow ? [0.9, 0.4, 1] : LC(Math.floor(B) % 5), 0.8 + pulse * 0.5); set(7, slow ? [0.9, 0.4, 1] : LC((Math.floor(B) + 2) % 5), 0.8 + pulse * 0.5);
       for (let i = 8; i <= 10; i++) set(i, [1, 0.7, 0.4], 0.75);
       set(11, [1, 0.75, 0.45], 0.7); set(12, [1, 0.6, 0.9], 0.5);
       set(13, [1, 0.55, 0.2], 0.75 + Math.sin(t * 17) * 0.12); set(14, [1, 0.55, 0.2], 0.75 + Math.sin(t * 13 + 1) * 0.12);
@@ -9480,7 +9481,7 @@ const STREET = (() => {
       // piso de luz em ondas no tempo; na lenta, roxinho e calmo
       const sk = FS.slowK;
       for (const o of D.floor) {
-        const w = (o.i + o.j + Math.floor(B)) % 5, on = ((o.i * 3 + o.j * 5 + Math.floor(B)) % 4) !== 0, c = LCOL[w], lv = strobe ? 1.6 : on ? 0.6 + pulse * 0.6 : 0.2;
+        const w = (o.i + o.j + Math.floor(B)) % 5, on = ((o.i * 3 + o.j * 5 + Math.floor(B)) % 4) !== 0, c = LC(w), lv = strobe ? 1.6 : on ? 0.6 + pulse * 0.6 : 0.2;
         o.tint = [c[0] * lv * (1 - sk) + 0.45 * sk, c[1] * lv * (1 - sk) + 0.25 * sk, c[2] * lv * (1 - sk) + 0.75 * sk];
       }
       // moving heads varrendo a pista; lasers saindo da cabine nas partes mais animadas
@@ -9505,7 +9506,7 @@ const STREET = (() => {
         const yw = l.yb + (l.k - (l.o[0] === 0 ? 2.5 : 3.5)) * l.sp + Math.sin(t * (o.hot ? 2.2 : 1.4) + l.k * 0.3) * 0.28, pt = -(l.pd || 0) - 0.04 + Math.sin(t * 0.9 + l.k) * 0.05;
         l.mo = M.mul(M.T(l.o[0], l.o[1], l.o[2]), M.mul(M.RY(yw), M.mul(M.RX(pt), M.S(1, 1, 16))));
       }
-      const C = LCOL[Math.floor(B / 4) % 5], C2 = LCOL[(Math.floor(B / 4) + 2) % 5];
+      const C = LC(Math.floor(B / 4) % 5), C2 = LC((Math.floor(B / 4) + 2) % 5);
       if (D.led) for (const p of D.led) {
         let k = 0.15, c = C;
         if (o.flash > 0) { k = 0.6 + o.flash * 1.4; c = [1, 1, 1]; }
@@ -10178,8 +10179,8 @@ const STREET = (() => {
       if (DJ.openAt && FS.t > DJ.openAt) { DJ.openAt = 0; ui.band && ui.band("menu", { kind: "dj" }); }
       for (let i = 0; i < 4; i++) DJ.fx[i] = Math.max(0, DJ.fx[i] - dt * 4);
       DJ.sad = Math.max(0, DJ.sad - dt);
-      const P = DJ.play, B = P && isFinite(DJ.Bl) ? DJ.Bl : FS.B, q = (((B % 1) + 1) % 1);
-      if (P && isFinite(DJ.Bl)) FS.B = DJ.Bl;
+      const P = DJ.play, B = Math.max(0, P && isFinite(DJ.Bl) ? DJ.Bl : FS.B || 0), q = (((B % 1) + 1) % 1);
+      if (P) FS.B = B;
       if (P && !DJ.memOn && P.streak >= 25) memSet(true);
       DJ.fr = ((DJ.fr || 0) + 1) & 1023;
       let E = P ? djPhase(B) : { build: 0, drop: false, since: 99 };
