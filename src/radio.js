@@ -675,7 +675,7 @@ const RADIO = (() => {
     { a: "Magic Box", t: "If You (versão acústica dance)", id: "xvTQV7vncEo", bpm: 130, len: 240, style: "dance", mem: 1 },
     { a: "Edward Maya & Vika Jigulina", t: "Stereo Love", id: "bfl76Sr-Rsk", bpm: 127, len: 250, style: "dance", mem: 1 },
     { a: "Haddaway", t: "What Is Love (7\" Mix)", id: "dEOmR6b0IqM", bpm: 124, len: 270, style: "dance" },
-    { a: "Swagu", t: "Say It Right", id: "o3EGLOkUiEw", bpm: 124, len: 200, style: "dance", mem: 1 },
+    { a: "Nelly Furtado", t: "Say It Right", id: "NmJmtKFAhiE", bpm: 93, len: 224, style: "dance", mem: 1 },
     { a: "Rihanna", t: "Where Have You Been", id: "HBxt_v0WF6Y", bpm: 128, len: 245, style: "dance" },
   ];
   // fita que o Seu Vavá gravou pra noite da chuva de meteoros (o rádio da turma, na pista);

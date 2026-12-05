@@ -1423,7 +1423,7 @@ const STREET = (() => {
       const C = LC(Math.floor(B / 4) % 5), C2 = LC((Math.floor(B / 4) + 2) % 5);
       if (D.led) for (const p of D.led) {
         let k = 0.15, c = C;
-        if (o.flash > 0) { k = 0.6 + o.flash * 1.4; c = [1, 1, 1]; }
+        if (o.flash > 0) { k = 0.5 + o.flash * 0.6; c = C2; }
         else if (o.led === "eq") { const h = (Math.abs(Math.sin(p.i * 1.3 + Math.floor(B * 2) * 0.9)) * 5 + pulse * 1.5) | 0; k = p.j <= h ? 0.35 + pulse * 0.9 : 0.06; c = p.j > 3 ? C2 : C; }
         else if (o.led === "build") { const u = o.build || 0, on = ((p.i + p.j + Math.floor(B * (2 + u * 6))) % 3) === 0; k = on ? 0.3 + u * 1.2 : 0.05; c = [1, 1, 1]; }
         else if (o.led === "chev") { const v = Math.abs(p.i - 6.5) * 0.5 + p.j * 0.5 - B * 2; k = ((Math.floor(v) % 2) + 2) % 2 ? 0.5 + pulse * 0.7 : 0.08; c = (Math.floor(B / 2) % 2) ? C : C2; }
@@ -1586,10 +1586,12 @@ const STREET = (() => {
       else if (ev === "end") { DJ.play = null; if (DJ.memOn) memSet(false); if (d && d.leave) djExit(); else if (d && !d.quit) DJ.endCheer = FS.t; }
     }
     // ---- as lembranças do set: cada música leva o K.F. pra um lugar (ou faz o club explodir) ----
-    const SONG_MEM = { tb9netvSOrc: "orla", uPhWWs49fgY: "clubJu", LWDQxZE4dBs: "club", P7fKBeRUC3g: "fest", enGaEfAoLik: "club", xvTQV7vncEo: "space", "bfl76Sr-Rsk": "greece", dEOmR6b0IqM: "disco", o3EGLOkUiEw: "euph", HBxt_v0WF6Y: "city" };
+    const SONG_MEM = { tb9netvSOrc: "orla", uPhWWs49fgY: "clubJu", LWDQxZE4dBs: "club", P7fKBeRUC3g: "fest", enGaEfAoLik: "club", xvTQV7vncEo: "space", "bfl76Sr-Rsk": "greece", dEOmR6b0IqM: "disco", NmJmtKFAhiE: "euph", HBxt_v0WF6Y: "city" };
     const MEM_GRADE = { orla: "film", clubJu: "red", fest: "warm", space: "synth", greece: "warm", euph: "euph", city: "synth" };
     const MEM_IN_CLUB = { club: 1, disco: 1, clubJu: 1, euph: 1 };
     // "I still believe in your eyes" (versão de ~4 min e a estendida de ~7 min): close nos olhos dela
+    const LAMOUR_LINES = [55.47, 60.33, 67.45, 74.75, 81.58, 88.17, 95.67, 102.18, 108.87, 126.32, 134.13, 143.18, 145.21, 158.86, 164.14, 171.29, 177.96, 184.69, 202.32, 205.12, 209.74, 212.23, 233.89, 235.37];
+    const LAMOUR_EYES = [55.47, 81.58, 209.74, 235.37];
     const EYES_AT = { 242: [55.47, 81.58, 209.74, 235.37], 418: [14.32, 40.86, 223.17, 254.23] };
     const FW = Math.PI / 2;
     const fxLooks = () => Object.keys(ART.LOOKS).filter((k) => /^fx\d+$/.test(k) && k !== "fx27" && ART.LOOKS[k].name !== "Marcão");
@@ -1607,7 +1609,8 @@ const STREET = (() => {
     }
     const headPos = (r, lk, p) => { const H = r.F[CHARS.BONE.head], hs = (ART.LOOKS[lk] && ART.LOOKS[lk].headScale) || 1; return M.pt(M.mul(H, M.S(hs, hs, hs)), p || [0.1, 0.2, 0]); };
     const walkM = (ph, o) => POSE(Object.assign({ walk: 1, fxF: Math.sin(ph) * 0.24, fxB: -Math.sin(ph) * 0.24, lf: Math.max(0, Math.cos(ph)) * 0.08, lb: Math.max(0, -Math.cos(ph)) * 0.08, dip: Math.abs(Math.cos(ph)) * 0.015, hF: [0.04 - Math.sin(ph) * 0.12, 0.95, 0.27], hB: [0.04 + Math.sin(ph) * 0.12, 0.95, -0.27] }, o));
-    const runP = (ph, o) => POSE(Object.assign({ walk: 1, lean: 0.2, twist: Math.sin(ph) * 0.12, fxF: Math.sin(ph) * 0.36, fxB: -Math.sin(ph) * 0.36, lf: Math.max(0, Math.cos(ph)) * 0.18, lb: Math.max(0, -Math.cos(ph)) * 0.18, dip: Math.abs(Math.cos(ph)) * 0.04, hF: [0.12 - Math.sin(ph) * 0.22, 1.05, 0.25], hB: [0.12 + Math.sin(ph) * 0.22, 1.05, -0.25] }, o));
+    // corrida: joelho sobe, passada longa, braço solto balançando e o corpo quicando (leve, de quem corre rindo)
+    const runP = (ph, o) => { const s = Math.sin(ph), c = Math.cos(ph); return POSE(Object.assign({ walk: 1, lean: 0.16, twist: s * 0.16, roll: s * 0.04, hp: -0.04, fxF: s * 0.46, fxB: -s * 0.46, lf: Math.max(0, c) * 0.34, lb: Math.max(0, -c) * 0.34, dip: -Math.abs(c) * 0.03 + 0.03, hF: [0.14 - s * 0.3, 1.08 + Math.max(0, -s) * 0.12, 0.24], hB: [0.14 + s * 0.3, 1.08 + Math.max(0, s) * 0.12, -0.24] }, o)); };
     // núcleo: os dois (o K.F. sem fone, a Julie com o cabelo no vento) e o conversível vermelho
     function memCore() {
       if (MEM) return MEM;
@@ -1660,7 +1663,7 @@ const STREET = (() => {
         for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; seg.ball([p0[0] + Math.cos(a) * 1.0, p0[1] - 0.3, p0[2] + Math.sin(a) * 1.0], 1.0, hex(k % 2 ? 0x2f8a4a : 0x3a9a58), 0, 6, 3, { sy: 0.18, sx: 1.4, sz: 0.5 }); } };
       palm(-6.6, 3, 7.5, -0.9); palm(-6.8, 18, 8, 0.8); palm(-6.4, 33, 7, -0.6); palm(6.6, 18, 6.5, 0.6);
       // guarda-sol e cadeiras na areia, quiosque, bicicletas encostadas
-      for (const [x, z, c] of [[-9.4, 6, 0xff4fa3], [-15.9, 15, 0xffd23f], [-9.3, 24, 0x3fd0ff], [-16.0, 34, 0xff8a1f]]) { seg.tube([x, 0, z], [x, 2.2, z], 0.03, 0.03, 4, hex(0xf4f4f4)); seg.ball([x, 2.15, z], 1.1, hex(c), 0, 10, 4, { sy: 0.32, cut: 1 }); seg.box(x + 0.5, 0, z - 0.3, x + 1.5, 0.35, z + 0.3, hex(0xf4f4f4)); }
+      for (const [x, z, c] of [[-9.2, 34, 0xff4fa3], [-9.4, -12, 0x3fd0ff]]) { seg.tube([x, 0, z], [x, 2.2, z], 0.03, 0.03, 4, hex(0xf4f4f4)); seg.ball([x, 2.0, z], 1.1, hex(c), 0, 10, 4, { sy: 0.32 }); seg.box(x + 0.5, 0, z - 0.3, x + 1.5, 0.35, z + 0.3, hex(0xf4f4f4)); }
       seg.box(-7.9, 0.16, 11, -5.9, 2.4, 13.2, hex(0xf0e0c0), { top: hex(0x2fae6a) }); seg.box(-8.0, 2.4, 10.8, -5.8, 2.6, 13.4, hex(0xff8a1f));
       let z = 0;
       while (z < L) {
@@ -1670,66 +1673,115 @@ const STREET = (() => {
         z += w;
       }
       const st = new Mesh();
-      st.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], hex(0x3a5a8a));
-      st.quad([-400, -0.04, -9], [-400, -0.04, 9], [-18, -0.04, 4], [-18, -0.04, -4], hex(0xffa050), 2);
-      for (let k = 0; k < 10; k++) st.box(-19.5 - k * 2.2, -0.03, -200, -19.3 - k * 2.2, -0.02, 300, hex(k % 2 ? 0xffe0b0 : 0x6a8ab8)); // linhas de onda
+      st.quad([-600, -0.06, -500], [-600, -0.06, 500], [-17, -0.06, 500], [-17, -0.06, -500], hex(0x2f6a9a));
+      st.quad([-400, -0.04, -14], [-400, -0.04, 34], [-20, -0.04, 14], [-20, -0.04, 6], hex(0xffb060), 2); // caminho do sol no mar
       st.ball([-420, 5, 20], 26, hex(0xffa858), 2, 16, 8);
       for (const [x, zz, r, h] of [[-260, 120, 40, 70], [-230, 175, 26, 110], [-300, -150, 60, 50]]) st.ball([x, 0, zz], r, hex(0x5a3a6a), 0, 10, 6, { sy: h / r });
       const sg = Rn.upload(seg), S = { L, segObj: [0, 1, 2].map(() => ({ g: sg, mo: M.I() })), stat: { g: Rn.upload(st, { outline: false }), mo: M.I() } };
       // gente no calçadão e na areia (anda, para, conversa, corre)
-      S.peds = memPeople(14, 77).map((p, i) => Object.assign(p, { x: i < 9 ? -7.6 + (i % 3) * 1.1 : 5.0 + (i % 2) * 1.6, zl: (i * 13.7) % 80, v: i % 4 === 3 ? 0 : (i % 2 ? 1 : -1) * (1.0 + p.r * 0.4), run: i === 5 || i === 11 }));
-      S.objs = [S.stat, ...S.segObj, m.car, ...m.wheels, m.kf.objs[0], ...m.ju.objs, ...S.peds.map((p) => p.rig.objs[0])];
-      S.scene = { sun: V.norm([-0.95, 0.1, 0.3]), top: hex(0x7a74b0), mid: hex(0xff9a6a), hz: hex(0xffc070), fog: hex(0xf2a884), fogd: 0.0055, shade: hex(0x8a5a7a), ink: hex(0x2a1424), ink_w: 1.5, amb: [1.1, 0.82, 0.64], night: 0.14, wet: 0 };
-      S.cuts = ["carPov", "beachRun", "smile", "hand", "carFront", "beachSpin", "carWide"];
-      S.frame = (dt, t, mt, cut, cu, sh) => {
-        const inCar = /^car|smile/.test(cut), sp = inCar ? 9 : cut === "hand" ? 0.5 : 3.6;
-        m.off = (m.off + dt * sp) % L;
-        S.segObj.forEach((o, i) => (o.mo = M.T(0, 0, (i - 1) * L - m.off)));
-        m.car.hidden = !inCar; m.wheels.forEach((w) => (w.hidden = !inCar));
-        const bump = inCar ? Math.sin(mt * 7.3) * 0.006 + Math.sin(mt * 3.1) * 0.004 : 0;
-        carAt(m, M.T(0, bump, 0), (mt * 9) / 0.32);
+      // ---- o mar de verdade: faixas de cor (raso turquesa -> fundo azul), ondas chegando com espuma, e o vai-e-vem na areia molhada ----
+      const sea = new Mesh();
+      sea.quad([-17, -0.05, -300], [-17, -0.05, 300], [-24, -0.05, 300], [-24, -0.05, -300], hex(0x58c0b8));
+      sea.quad([-24, -0.052, -300], [-24, -0.052, 300], [-40, -0.052, 300], [-40, -0.052, -300], hex(0x3a8eb0));
+      for (let k = 0; k < 40; k++) { const x = -20 - (k % 10) * 3.1, z = -40 + Math.floor(k / 10) * 22 + (k % 3) * 4; sea.quad([x, -0.045, z], [x, -0.045, z + 6], [x - 0.5, -0.045, z + 6], [x - 0.5, -0.045, z], hex(0xffd8a8), 2); } // brilhinhos do sol na água
+      sea.quad([-15.2, 0.036, -300], [-15.2, 0.036, 300], [-17.2, 0.03, 300], [-17.2, 0.03, -300], hex(0xb08a62)); // areia molhada escura
+      S.seaN = { g: Rn.upload(sea, { outline: false }), mo: M.I() };
+      const crest = new Mesh(); crest.box(-0.35, -0.02, -150, 0.35, 0.14, 150, hex(0xf2fbff), { m: 2 }); crest.box(0.35, -0.03, -150, 1.8, 0.05, 150, hex(0x8ad8d0), { m: 2 });
+      const cg = Rn.upload(crest, { outline: false });
+      S.waves = [0, 1, 2, 3].map((k) => ({ g: cg, mo: M.I(), tint: [1, 1, 1], k }));
+      const sw = new Mesh(); sw.box(-0.5, 0, -150, 0.5, 0.012, 150, hex(0xf6fcff), { m: 2 }); for (let k = 0; k < 60; k++) { const z = -150 + k * 5; sw.box(0.5, 0, z, 0.5 + 0.2 + (k % 3) * 0.15, 0.011, z + 2.2, hex(0xe8f6f6)); }
+      S.swash = { g: Rn.upload(sw, { outline: false }), mo: M.I(), tint: [1, 1, 1] };
+      const wet = new Mesh(); wet.quad([0, 0.034, -150], [0, 0.034, 150], [1.6, 0.034, 150], [1.6, 0.034, -150], hex(0xffd8a0), 2); // brilho do sol na areia molhada
+      S.sheen = { g: Rn.upload(wet, { outline: false }), mo: M.I(), tint: [0.5, 0.4, 0.3] };
+      // respingos (quando ela chuta a água)
+      const dropM = new Mesh(); dropM.ball([0, 0, 0], 0.035, hex(0xf4fcff), 2, 5, 3); const dg = Rn.upload(dropM, { outline: false });
+      S.drops = Array.from({ length: 18 }, (_, i) => ({ g: dg, mo: M.T(0, -50, 0), i }));
+      // chinelos dela na areia e um coração desenhado
+      const props = new Mesh(); for (const dz of [0, 0.22]) props.box(-11.2, 0.04, 5.4 + dz, -10.95, 0.06, 5.55 + dz, hex(0xff4fa3));
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, x = 16 * Math.pow(Math.sin(a), 3), y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); props.box(-13.4 + y * 0.03 - 0.025, 0.041, 9 + x * 0.03 - 0.025, -13.4 + y * 0.03 + 0.025, 0.046, 9 + x * 0.03 + 0.025, hex(0x9a7048)); }
+      S.props = { g: Rn.upload(props, { outline: false }), mo: M.I() };
+      S.segObj.forEach((o, i) => (o.mo = M.T(0, 0, (i - 1) * L)));
+      S.peds = memPeople(16, 77).map((p, i) => Object.assign(p, { x: i < 8 ? -7.6 + (i % 3) * 1.1 : i < 12 ? 5.0 + (i % 2) * 1.6 : -9.6 - (i % 2) * 0.8, zl: (i * 13.7) % 80, v: i >= 12 ? 0 : i % 4 === 3 ? 0 : (i % 2 ? 1 : -1) * (1.0 + p.r * 0.4), run: i === 5, sitSand: i >= 12 }));
+      S.objs = [S.stat, S.seaN, ...S.segObj, ...S.waves, S.swash, S.sheen, S.props, ...S.drops, m.kf.objs[0], ...m.ju.objs, ...S.peds.map((p) => p.rig.objs[0])];
+      S.scene = { sun: V.norm([-0.95, 0.14, 0.3]), top: hex(0x7a7ab8), mid: hex(0xff9a6a), hz: hex(0xffc070), fog: hex(0xf2a884), fogd: 0.0045, shade: hex(0xb07a5a), ink: hex(0x2a1424), ink_w: 1.5, amb: [1.15, 0.92, 0.7], night: 0.1, wet: 0 };
+      // a história segue a música (tempos da versão de 4:19): chegada, corrida até o mar, brincadeira na água no instrumental, o pôr do sol sentados, e o fim de mãos dadas
+      S.amb = "ondas";
+      S.story = [[0, ["arrive", "wideSun", "walkSmile"]], [32, ["beachRun", "beachSpin", "beachRun"]], [78, ["splash", "chase", "sideRun", "splash"]], [128, ["sitSun", "sitFace", "sitHead"]], [196, ["standHand", "walkAway"]]];
+      S.base = 259;
+      const SHORE = -16.0;
+      S.frame = (dt, t, mt, cut, cu, sh, B, E, ch) => {
+        // ondas: cada uma nasce lá no fundo e morre na areia, uma atrás da outra; a espuma sobe e desce na areia
+        const cyc = 7.2;
+        for (const w of S.waves) { const u = (((mt / cyc + w.k / 4) % 1) + 1) % 1, x = -34 + u * (34 + SHORE - 0.6), h = Math.sin(u * Math.PI) * (u > 0.85 ? (1 - u) / 0.15 : 1); w.mo = M.mul(M.T(x, -0.04, 0), M.S(1, 0.4 + h * 0.9, 1)); w.tint = [0.55 + h * 0.45, 0.5 + h * 0.42, 0.45 + h * 0.4]; }
+        const sv = Math.sin((mt / cyc) * Math.PI * 2), sx = SHORE + 0.4 + sv * 0.9;
+        S.swash.mo = M.T(sx, 0, 0); S.swash.tint = [0.75, 0.68, 0.62]; S.sheen.mo = M.T(sx + 0.4, 0, 0); S.sheen.tint = [0.35 + 0.25 * (1 - sv), 0.28 + 0.2 * (1 - sv), 0.2 + 0.1 * (1 - sv)];
         for (const p of S.peds) {
+          if (p.sitSand) { p.rig.pose(M.mul(M.T(p.x, 0.04, 6 + (p.zl % 30)), M.RY(Math.PI)), SITG ? SITG(t, {}) : POSE({})); continue; }
           p.zl = (p.zl + p.v * dt * (p.run ? 2.4 : 1)) % 80;
-          const zw = ((((p.zl - m.off) % 80) + 80) % 80) - 20, ph = mt * (p.run ? 9 : 5.5) * Math.abs(p.v || 1) + p.ph;
+          const zw = (((p.zl % 80) + 80) % 80) - 20, ph = mt * (p.run ? 9 : 5.5) * Math.abs(p.v || 1) + p.ph;
           const pose = p.v ? (p.run ? runP(ph, {}) : walkM(ph, { hy: Math.sin(mt * 0.4 + p.ph) * 0.3 })) : POSE({ hF: [0.25, 1.2 + Math.sin(mt * 2 + p.ph) * 0.08, 0.25], hB: [0.02, 0.95, -0.27], hy: Math.sin(mt * 0.6 + p.ph) * 0.4 });
           p.rig.pose(M.mul(M.T(p.x, 0.06, zw), M.RY(p.v >= 0 ? -FW : FW)), pose);
           if (p.e == null) { p.e = 1; setExpr(p.rig.objs[0], p.face, p.r < 0.6 ? "happy" : null); }
         }
+        for (const d of S.drops) d.mo = M.T(0, -50, 0);
+        m.kf.objs[0].hidden = true; m.kf.pose(M.T(0, -50, 0), POSE({}));
+        // o caminho deles na areia anda com o capítulo (ninguém fica correndo no lugar)
+        const z0 = 2 + (ch.t || 0) * 0.6, ph = mt * 10.5, bob = Math.abs(Math.sin(ph)) * 0.05;
         let C;
-        m.kf.objs[0].hidden = false;
-        if (inCar) {
-          CHARS.WIND.dir = [0.15, 0, -1]; CHARS.WIND.strength = 1;
-          const look = cut === "smile" || Math.sin(mt * 0.45) > 0.35;
-          seatBoth(m, M.T(0, bump, 0), t, mt, { kfLook: true, look, juHy: cut === "smile" ? 0.5 : null });
-          if (cut === "carPov") C = { eye: [0.4, 1.36, -0.28], at: [-0.5, 1.2, -0.2], fov: 0.8 };
-          else if (cut === "carFront") C = { eye: [-0.05, 1.5, 2.6], at: [0, 1.0, -0.35], fov: 0.9 };
-          else if (cut === "smile") { m.kf.objs[0].hidden = true; const hp = headPos(m.ju, "julie", [0.12, 0.2, 0]); C = { eye: [hp[0] - 0.55 - (1 - cu) * 0.3, hp[1] + 0.02, hp[2] + 1.0 + (1 - cu) * 0.5], at: hp, fov: 0.62 - cu * 0.32 }; }
-          else C = { eye: [1.6, 3.0, -7.5], at: [-0.5, 1.0, 2.5], fov: 0.95 };
-        } else {
-          m.kf.objs[0].hidden = true; CHARS.WIND.strength = 1.1;
-          const ph = mt * 11, bob = Math.abs(Math.sin(ph)) * 0.05;
-          if (cut === "beachRun") {
-            // você correndo atrás dela pela areia, ela te puxando pela mão e olhando pra trás rindo, o mar do lado
-            CHARS.WIND.dir = [0.2, 0, -1];
-            m.ju.pose(M.mul(M.T(-12.7, 0.04, 1.3), M.RY(-FW)), runP(ph, { hy: 1.0, twist: -0.25, hB: [-0.45, 1.05, -0.22], hF: [0.1, 1.45, 0.62], hp: 0.02 }));
-            E2(m.ju, "julie", "happy");
-            C = { eye: [-11.4, 1.52 + bob, -0.1], at: [-13.6, 1.35, 3.2], fov: 0.95 };
-          } else if (cut === "beachSpin") {
-            // de frente pra você, correndo de costas, os braços abertos e o pôr do sol atrás dela
-            CHARS.WIND.dir = [0.3, 0, 0.9];
-            const w = Math.sin(mt * 2.2);
-            m.ju.pose(M.mul(M.T(-12.9, 0.04, 1.5), M.RY(FW + w * 0.25)), runP(ph * 0.7, { lean: -0.05, hp: -0.12, hy: -w * 0.2, twist: w * 0.15, hF: [0.2, 1.5, 0.68], hB: [0.2, 1.5, -0.68] }));
-            E2(m.ju, "julie", "happy");
-            C = { eye: [-11.6, 1.5 + bob * 0.6, -0.2], at: [-13.6, 1.45, 2.0], fov: 0.9 };
+        const jl = (x, z, yaw, pose, ex) => { m.ju.pose(M.mul(M.T(x, 0.04, z), M.RY(yaw)), pose); E2(m.ju, "julie", ex === undefined ? "happy" : ex); };
+        if (cut === "arrive" || cut === "walkSmile") {
+          // chegando na praia: ela vai na frente, descalça, com os chinelos na mão, olhando pra trás
+          CHARS.WIND.dir = [0.9, 0, 0.3]; CHARS.WIND.strength = 0.8;
+          const zz = z0 + mt * 0.9, w = mt * 6.4;
+          jl(-11.6, zz + 1.4, -FW - 0.25, walkM(w, { hy: 0.85 + Math.sin(mt * 0.7) * 0.1, twist: -0.18, hB: [-0.36, 1.0, -0.24], hF: [0.05, 0.9, 0.28] }));
+          if (cut === "arrive") C = { eye: [-10.9, 1.56 + Math.abs(Math.sin(w)) * 0.02, zz - 0.2], at: [-14.5, 1.2, zz + 4], fov: 0.95 };
+          else { const hp = headPos(m.ju, "julie", [0.12, 0.2, 0]); C = { eye: [hp[0] + 0.9, hp[1] + 0.02, hp[2] - 0.9 + cu * 0.2], at: hp, fov: 0.5 - cu * 0.12 }; }
+        } else if (cut === "wideSun") {
+          // plano aberto: os dois pequenininhos na areia, o sol encostando no mar
+          const zz = z0 + mt * 0.9;
+          jl(-12.4, zz + 1.2, -FW, walkM(mt * 6.4, {}));
+          m.kf.objs[0].hidden = false; m.kf.pose(M.mul(M.T(-11.8, 0.04, zz), M.RY(-FW)), walkM(mt * 6.4 + 1, { hF: [0.05, 0.95, 0.3] })); E2(m.kf, "kf", "happy");
+          C = { eye: [-9.8, 2.1, zz - 6.5], at: [-18, 1.0, zz + 5], fov: 0.9 };
+        } else if (cut === "beachRun" || cut === "sideRun") {
+          // correndo atrás dela pela beira d'água, ela te puxando e rindo
+          CHARS.WIND.dir = [0.2, 0, -1]; CHARS.WIND.strength = 1.1;
+          const zz = z0 + mt * 3.6;
+          jl(-15.1, zz + 1.3, -FW, runP(ph, { hy: 1.0, twist: -0.22, hB: [-0.45, 1.08, -0.2], hF: [0.2, 1.4, 0.6], hp: 0.02 }));
+          if (cut === "beachRun") C = { eye: [-13.9, 1.52 + bob, zz - 0.1], at: [-17.5, 1.35, zz + 3.2], fov: 0.95 };
+          else { m.kf.objs[0].hidden = false; m.kf.pose(M.mul(M.T(-14.4, 0.04, zz + 0.6), M.RY(-FW)), runP(ph + Math.PI, { hF: [-0.4, 1.08, 0.22] })); E2(m.kf, "kf", "happy"); C = { eye: [-10.2, 1.15, zz + 1.4], at: [-15.0, 1.1, zz + 0.9], fov: 0.85 }; } // de lado, com o mar atrás deles
+        } else if (cut === "beachSpin") {
+          CHARS.WIND.dir = [0.3, 0, 0.9];
+          const zz = z0 + mt * 2.2, w = Math.sin(mt * 2.2);
+          jl(-15.0, zz + 1.5, FW + w * 0.25, runP(ph * 0.7, { lean: -0.05, hp: -0.12, hy: -w * 0.2, twist: w * 0.15, hF: [0.2, 1.5, 0.68], hB: [0.2, 1.5, -0.68] }));
+          C = { eye: [-13.8, 1.5 + bob * 0.6, zz - 0.2], at: [-16.6, 1.45, zz + 2.0], fov: 0.9 };
+        } else if (cut === "splash" || cut === "chase") {
+          // na água rasa: ela chuta água em você e foge rindo
+          const zz = z0 + 6, kick = Math.max(0, Math.sin(mt * 3.1)), jx = SHORE - 0.8 + Math.sin(mt * 0.8) * 0.3;
+          if (cut === "splash") {
+            jl(jx, zz + 1.6, FW, POSE({ lean: -0.08, hp: -0.1, twist: kick * 0.3, fxF: kick * 0.35, lf: kick * 0.25, hF: [0.1, 1.3 + kick * 0.2, 0.55], hB: [0.1, 1.2, -0.5] }));
+            S.drops.forEach((d, i) => { const u = ((mt * 1.6 + i / 18) % 1), a = (i / 18) * Math.PI - Math.PI / 2; d.mo = M.T(jx + 0.3 + Math.sin(a) * 0.4 + u * 1.2, 0.1 + u * 1.6 - u * u * 1.9, zz + 1.3 + Math.cos(a) * 0.5 - u * 0.9); });
+            C = { eye: [jx + 1.9, 1.5, zz - 0.3], at: [jx, 1.15, zz + 1.6], fov: 0.9 };
           } else {
-            // ela de frente, com o mar atrás, estendendo a mão pra você
-            CHARS.WIND.dir = [0.9, 0, 0.3];
-            const jx = -14.3 + cu * 0.35;
-            m.ju.pose(M.mul(M.T(jx, 0.04, 0.1), M.RY(0)), POSE({ lean: -0.04, hp: -0.06, twist: 0.12, hF: [0.55, 1.22, 0.08], hB: [0.05, 0.95, -0.26], dip: Math.abs(Math.sin(mt * 3)) * 0.01 }));
-            E2(m.ju, "julie", "happy");
-            C = { eye: [-12.4, 1.55, -0.1], at: [jx, 1.35, 0.1], fov: 0.82 - cu * 0.12 };
+            jl(jx - 0.6, zz + 1.8 + mt * 1.5 % 4, -FW, runP(ph, { hy: 1.1, twist: -0.3, hB: [0.1, 1.5, -0.5], hF: [0.2, 1.5, 0.55] }));
+            C = { eye: [jx + 1.0, 1.52 + bob, zz + mt * 1.5 % 4], at: [jx - 1.6, 1.3, zz + 3 + mt * 1.5 % 4], fov: 0.95 };
           }
-          m.kf.pose(M.T(0, -50, 0), POSE({}));
+        } else if (cut === "sitSun" || cut === "sitFace" || cut === "sitHead") {
+          // sentados na areia vendo o sol ir embora; ela encosta a cabeça no seu ombro
+          const zz = 14, lean = cut === "sitHead" ? 1 : 0.4;
+          m.ju.pose(M.mul(M.T(-12.75, 0.02, zz + 0.45), M.RY(Math.PI)), SITG(t, { lean: 0.05, roll: -0.2 * lean, hy: cut === "sitFace" ? -0.9 : -0.2, hp: 0.05, hF: [0.35, 0.55, 0.15], hB: [0.35, 0.55, -0.15] }));
+          E2(m.ju, "julie", cut === "sitFace" ? "smile" : null);
+          CHARS.WIND.dir = [0.8, 0, 0.4]; CHARS.WIND.strength = 0.6;
+          if (cut === "sitSun") C = { eye: [-12.6, 1.0, zz - 0.15], at: [-40, 3, zz + 2], fov: 0.95 };
+          else { const hp = headPos(m.ju, "julie", [0.12, 0.2, 0]); C = cut === "sitFace" ? { eye: [hp[0] + 0.15, hp[1] + 0.02, hp[2] - 0.75], at: hp, fov: 0.55 - cu * 0.15 } : { eye: [-12.55, 1.02, zz - 0.25], at: [hp[0] - 3, hp[1] - 0.2, hp[2] + 1.5], fov: 0.9 }; }
+        } else {
+          // fim: ela se levanta, te dá a mão... e os dois vão embora pela beira do mar
+          const zz = 15 + (cut === "walkAway" ? cu * 3 : 0);
+          if (cut === "standHand") { jl(-13.4, 14.8, 0.2, POSE({ lean: -0.04, hp: -0.08, twist: 0.12, hF: [0.55, 1.15, 0.08], hB: [0.05, 0.95, -0.26] })); C = { eye: [-12.2, 1.0, 14.5], at: [-13.6, 1.45, 14.9], fov: 0.85 }; }
+          else {
+            jl(-15.2, zz + 0.1, -FW, walkM(mt * 6, { hB: [0.05, 0.95, -0.38] }));
+            m.kf.objs[0].hidden = false; m.kf.pose(M.mul(M.T(-14.6, 0.04, zz), M.RY(-FW)), walkM(mt * 6 + 0.5, { hF: [0.05, 0.95, 0.38] })); E2(m.kf, "kf", "happy");
+            C = { eye: [-13.2, 1.7, zz - 6 - cu], at: [-16.5, 1.1, zz + 6], fov: 0.9 };
+          }
         }
         return C;
       };
@@ -1767,15 +1819,15 @@ const STREET = (() => {
       for (const c of S.crowd) c.yaw = Math.PI + Math.atan2(c.z, c.x + 10) * 0.6;
       S.objs = [S.stat, S.bulbs, m.kf.objs[0], ...S.crowd.map((c) => c.rig.objs[0])];
       S.scene = { sun: V.norm([-0.95, 0.12, 0.15]), top: hex(0x4a5a9a), mid: hex(0xff8a5a), hz: hex(0xffc070), fog: hex(0xf0a880), fogd: 0.004, shade: hex(0x7a4a7a), ink: hex(0x2a1424), ink_w: 1.5, amb: [1.08, 0.8, 0.62], night: 0.18, wet: 0 };
-      S.cuts = ["fCrowd", "fDJ", "fBehind", "fDrone"];
+      S.cuts = ["fCrowd", "fDJ", "fBehind", "fDrone"]; S.amb = "ondas";
       S.frame = (dt, t, mt, cut, cu, sh, B, E) => {
         const q = ((B % 1) + 1) % 1, k2 = Math.exp(-q * 5), hot = E && E.drop;
         m.kf.objs[0].hidden = false;
         for (const c of S.crowd) { c.mood = hot ? c.hm : c.mood0; crowdPose(c, B, t); c.rig.objs[0].hidden = false; }
         S.bulbs.tint = [0.9 + k2 * 0.3, 0.9 + k2 * 0.3, 0.9 + k2 * 0.3];
         // o K.F. aproveitando o som: cabeça no tempo, olho fechado, uma mão pro alto de vez em quando
-        const up = Math.floor(B / 8) % 3 === 1 || hot, sw = Math.sin((B * Math.PI) / 2);
-        m.kf.pose(M.mul(M.T(-10.3, 0.8, 0), M.RY(0)), POSE({ lean: 0.12, dip: 0.04 + k2 * 0.06, hp: 0.2 + k2 * 0.22 - (up ? 0.25 : 0), twist: sw * 0.15, roll: sw * 0.06, hy: sw * 0.2, hF: up ? [0.15, 1.95 + k2 * 0.1, 0.28] : [0.55, 1.0, 0.45], hB: [0.55, 1.0 + Math.sin(B * Math.PI) * 0.02, -0.45] }));
+        const up = Math.floor(B / 16) % 4 === 2, sw = Math.sin((B * Math.PI) / 2), nod = Math.sin(B * Math.PI * 2 - 0.9) * 0.5 + 0.5;
+        m.kf.pose(M.mul(M.T(-10.3, 0.8, 0), M.RY(0)), POSE({ lean: 0.1 + nod * 0.03, dip: 0.015 + nod * 0.03, hp: 0.12 + nod * 0.1 - (up ? 0.15 : 0), twist: sw * 0.08, roll: sw * 0.04, hy: sw * 0.12, px: Math.sin((B * Math.PI) / 2 + 0.6) * 0.025, hF: up ? [0.2, 1.8, 0.3] : [0.55, 1.0, 0.45], hB: [0.55, 1.0 + nod * 0.012, -0.45] }));
         E2(m.kf, "kf", "happy");
         let C;
         const s1 = Math.sin(mt * 0.2);
@@ -1955,19 +2007,38 @@ const STREET = (() => {
       const mv = eu ? [13, 5, 0, 12][Math.floor(B / 16) % 4] : [13, 0, 3, 8][Math.floor(B / 16) % 4];
       let p = CHARS.dance(mv, B, eu ? 0.75 : 0.95), yaw = FW;
       if (cut === "jSpin") { yaw = FW + cu * Math.PI * 2; p = POSE({ hF: [0.05, 1.95, 0.3], hB: [0.05, 1.95, -0.3], hp: -0.2, twist: 0, dip: 0.03 * k2 }); }
-      // close nos olhos: "I still believe in your eyes"
-      const ts = DJ.tt || 0, dur = DJ.dur || 242, set = Math.abs(dur - 418) < Math.abs(dur - 242) ? EYES_AT[418] : EYES_AT[242];
-      const eyes = !eu && set.some((s) => ts > s - 0.2 && ts < s + 3.4);
-      if (eyes || cut === "jZoom" || cut === "jClose" || cut === "eZoom") p = Object.assign({}, p, { hy: 0, hp: eyes ? -0.02 : p.hp * 0.5, twist: p.twist * 0.3 });
+      // L'Amour: a cada frase da letra a luz vermelha passa no rosto dela e o corte chega mais perto (aberto -> médio -> rosto),
+      // até os olhos no "I still believe in your eyes"; ela sabe o efeito que tem: olhar fixo em você, queixo baixo, cabeça de lado
+      let eyes = false, lineU = 9;
+      if (!eu) {
+        const dur = DJ.dur > 20 ? DJ.dur : 242, k = dur / 242, ts = (window.__memT != null ? window.__memT : DJ.tt || 0) / k;
+        let li = -1; for (let i = 0; i < LAMOUR_LINES.length; i++) if (ts >= LAMOUR_LINES[i]) li = i;
+        if (li >= 0 && ts - LAMOUR_LINES[li] < 9) {
+          let lv = 0; for (let i = li; i >= 0 && !LAMOUR_EYES.includes(LAMOUR_LINES[i]); i--) lv++;
+          lineU = ts - LAMOUR_LINES[li];
+          if (lv === 0 && lineU < 3.4) { eyes = true; cut = "eyes"; } else cut = lv === 0 || lv >= 3 ? "lvFace" : lv === 1 ? "lvWide" : "lvMed";
+          if (window.__memCut) cut = window.__memCut, eyes = cut === "eyes";
+          cu = Math.min(1, lineU / 6);
+        } else if (!window.__memCut) cut = Math.floor(B / 8) % 2 ? "jSpin" : "jDance";
+      }
+      const flirt = !eu && /^lv|eyes/.test(cut);
+      if (flirt) p = Object.assign({}, CHARS.dance(13, B, 0.45), { hy: 0, hp: 0.1, roll: 0.09, twist: 0.05, hF: [-0.02, 1.98, 0.2], hB: [0.05, 0.98, -0.27] });
+      else if (cut === "jZoom" || cut === "jClose" || cut === "eZoom") p = Object.assign({}, p, { hy: 0, hp: p.hp * 0.5, twist: p.twist * 0.3 });
       m.ju.pose(M.mul(M.T(JX, -0.1, JZ), M.RY(yaw)), p);
-      E2(m.ju, "julie", eyes ? null : "happy");
+      E2(m.ju, "julie", flirt ? "smile" : "happy");
+      // a luz que passa no rosto dela a cada frase
+      { const Lp = R.scene.lights; if (!R.l23) R.l23 = [Lp[69], Lp[70], Lp[71]]; else { Lp[69] = R.l23[0]; Lp[70] = R.l23[1]; Lp[71] = R.l23[2]; } }
+      if (!eu && lineU < 1.6) { const u = lineU / 1.6, Lp = R.scene.lights; Lp[69] = JX - 1.2 + u * 2.4; Lp[70] = 2.0; Lp[71] = JZ - 0.8; const kk = Math.sin(u * Math.PI) * 2.6; Lc[69] = 1.0 * kk; Lc[70] = 0.12 * kk; Lc[71] = 0.18 * kk; }
       CHARS.WIND.dir = [0.3, 0.5, -0.6]; CHARS.WIND.strength = 0.35;
       m.glit.hidden = !eu;
       const hs = ART.LOOKS.julie.headScale || 1;
       if (eu) m.glit.mo = M.mul(m.ju.F[CHARS.BONE.head], M.S(hs, hs, hs));
       const hp = headPos(m.ju, "julie", [0.12, 0.2, 0]), bob = Math.exp(-q * 5) * 0.02, s1 = Math.sin(mt * 0.35);
       let C;
-      if (eyes) { const ep = headPos(m.ju, "julie", [0.16, 0.235, 0]); C = { eye: [ep[0] + s1 * 0.02, ep[1] + 0.01, ep[2] - 0.55], at: ep, fov: 0.16 }; }
+      if (eyes) { const ep = headPos(m.ju, "julie", [0.16, 0.235, 0]); C = { eye: [ep[0] + s1 * 0.02, ep[1] + 0.01, ep[2] - 0.55], at: ep, fov: 0.2 - cu * 0.05 }; }
+      else if (cut === "lvWide") C = { eye: [0.3 + s1 * 0.1, 1.62, 8.9], at: [JX, 1.4, JZ], fov: 0.95 - cu * 0.12 };
+      else if (cut === "lvMed") C = { eye: [0.32, 1.66, 9.3], at: [hp[0], hp[1] - 0.25, hp[2]], fov: 0.6 - cu * 0.1 };
+      else if (cut === "lvFace") C = { eye: [0.34 + s1 * 0.03, hp[1] + 0.02, 9.5], at: hp, fov: 0.32 - cu * 0.08 };
       else if (cut === "jDance" || cut === "eDance") C = { eye: [0.3 + s1 * 0.15, 1.62 + bob, 9.15], at: [JX, 1.35, JZ], fov: 0.92 };
       else if (cut === "jZoom" || cut === "eZoom") C = { eye: [0.32, 1.66, 9.2 + cu * 0.3], at: hp, fov: 0.62 - cu * 0.36 };
       else if (cut === "jSpin") C = { eye: [0.3, 1.6 + bob, 9.0], at: [JX, 1.5, JZ], fov: 0.85 };
@@ -1975,7 +2046,7 @@ const STREET = (() => {
       else if (cut === "eFloat") { const a = mt * 0.25 + 1.2; C = { eye: [JX + Math.cos(a) * 1.7, 1.85 + Math.sin(mt * 0.4) * 0.15, JZ - Math.abs(Math.sin(a)) * 1.7 - 0.2], at: [hp[0], hp[1] - 0.2, hp[2]], fov: 0.75 }; }
       else C = { eye: [JX + 0.95, 1.72, JZ - 0.95], at: hp, fov: 0.5 }; // eSide: de perfil com o neon atrás
       // ninguém da galera entre você e ela
-      const ce = C.eye, fw = V.norm(V.sub(C.at, ce)), near = (x, z) => { const dx = x - ce[0], dz = z - ce[2], f = dx * fw[0] + dz * fw[2]; return Math.hypot(x - JX, z - JZ) < 0.75 || (f > -0.5 && f < 2.4 && Math.abs(dx * fw[2] - dz * fw[0]) < 0.6 + f * 0.2); };
+      const ce = C.eye, fw = V.norm(V.sub(C.at, ce)), near = (x, z) => { const dx = x - ce[0], dz = z - ce[2], f = dx * fw[0] + dz * fw[2]; return Math.hypot(x - JX, z - JZ) < 0.75 || Math.hypot(dx, dz) < 1.3 || (f > -0.5 && f < 2.4 && Math.abs(dx * fw[2] - dz * fw[0]) < 0.6 + f * 0.2); };
       for (const c of djCrowd(R)) c.rig.objs[0].hidden = !c.rail && near(c.x, c.z);
       for (const n of R.npcR) if (!n.hide && n.who !== "lucas" && near(n.x, n.z)) n.rig.objs[0].hidden = true;
       rig.objs.forEach((o) => (o.hidden = true));
@@ -1987,9 +2058,9 @@ const STREET = (() => {
     let DJC70 = null;
     function djCrowd70(R) {
       if (DJC70) return DJC70;
-      const base = djCrowd(R), keys = fxLooks(), R1 = ART.rng(1979), cols = [[0xff8a1f, 0xd86a10], [0xffd23f, 0xe8a81f], [0x8a4a22, 0x6a3a1a], [0x2fae9a, 0x1f8e7a], [0xff4fa3, 0xd83a88], [0xf4f4f4, 0xffd23f], [0xb84fff, 0x8a3ae0]];
+      const base = djCrowd(R), R1 = ART.rng(1979), cols = [[0xff8a1f, 0xd86a10], [0xffd23f, 0xe8a81f], [0x8a4a22, 0x6a3a1a], [0x2fae9a, 0x1f8e7a], [0xff4fa3, 0xd83a88], [0xf4f4f4, 0xffd23f], [0xb84fff, 0x8a3ae0]];
       DJC70 = base.map((c, i) => {
-        const k = keys[i % keys.length], lk = ART.LOOKS[k], cc = cols[Math.floor(R1() * cols.length)];
+        const lk = ART.LOOKS[c.key], cc = cols[Math.floor(R1() * cols.length)];
         const look = Object.assign({}, lk, { hairStyle: R1() < 0.75 ? "afro" : lk.hairStyle, hair: R1() < 0.6 ? 0x1b1210 : 0x5a3a22, top: cc[0], top2: cc[1], print: null, lei: null, flare: 1.35, pantsR: 0.9, pants: [0xf4f4f4, 0x2a2a6a, 0x8a5a2a, 0xe8d8b0][Math.floor(R1() * 4)], phones: null });
         return Object.assign({}, c, { rig: ART.makeRig(Rn, look), face: lk.face });
       });
@@ -2010,12 +2081,13 @@ const STREET = (() => {
           DJ.scSave = Object.assign({}, R.scene); DJ.scSave.lights = R.scene.lights; DJ.scSave.lightCols = R.scene.lightCols ? R.scene.lightCols.slice() : null;
           MEM.cur = S; MEM.off = 0;
         }
-        ui.band && ui.band("flow", { on: 1, th: inClub && kind !== "clubJu" && kind !== "euph" ? "club" : "vhs", grade: MEM_GRADE[kind] || "film" });
+        ui.band && ui.band("flow", { on: 1, th: inClub && kind !== "clubJu" && kind !== "euph" ? "club" : "vhs", grade: MEM_GRADE[kind] || "film", amb: !inClub && MEM.cur ? MEM.cur.amb : null });
       } else if (!on && DJ.memOn) {
         const k = DJ.memOn.kind, inClub = DJ.memOn.inClub;
         DJ.memOn = null;
         if (!inClub) { const s = DJ.scSave; if (s) { Object.assign(R.scene, s); R.scene.lights = s.lights; if (s.lightCols) R.scene.lightCols = s.lightCols; } }
         if (MEM) MEM.glit.hidden = true;
+        if (R.l23) { const Lp = R.scene.lights; Lp[69] = R.l23[0]; Lp[70] = R.l23[1]; Lp[71] = R.l23[2]; }
         for (const n of R.npcR) n.rig.objs[0].hidden = !!n.hide;
         CHARS.WIND.strength = 1;
         ui.band && ui.band("flow", { on: 0, th: inClub && k !== "clubJu" && k !== "euph" ? "club" : "vhs" });
@@ -2029,6 +2101,14 @@ const STREET = (() => {
       if (window.__memCut) cut = window.__memCut;
       return { cut, cu: ((((Math.max(0, B) - o.b0) / 8) % 1) + 1) % 1 };
     }
+    // história pelos tempos da música: cada capítulo tem seus cortes (um a cada 8 tempos); se o vídeo tiver outra duração, escala
+    function storyCut(S, B) {
+      const dur = DJ.dur > 20 ? DJ.dur : S.base, k = dur / S.base, ts = (window.__memT != null ? window.__memT : DJ.tt || 0) / k;
+      let i = 0; for (let j = 0; j < S.story.length; j++) if (ts >= S.story[j][0]) i = j;
+      const st = S.story[i][0], en = i + 1 < S.story.length ? S.story[i + 1][0] : S.base, cuts = S.story[i][1], per8 = 8 * (DJ.per || 0.5) / k;
+      const q = Math.max(0, ts - st) / per8, cut = window.__memCut || cuts[Math.floor(q) % cuts.length];
+      return { cut, cu: q % 1, ch: { i, t: Math.max(0, ts - st), u: (ts - st) / (en - st) } };
+    }
     function memFrame(R, D, dt, t, B, E) {
       const o = DJ.memOn, mt = FS.t - o.t0;
       if (o.kind === "clubJu" || o.kind === "euph") { const { cut, cu } = memCut(CLUB_CUTS[o.kind], B); clubJuFrame(R, D, dt, t, mt, B, cut, cu, o.kind); return true; }
@@ -2036,9 +2116,9 @@ const STREET = (() => {
       const S = MEM.cur;
       Object.assign(R.scene, S.scene);
       R.scene.lights = new Float32Array([0, -80, 0]); const Lc = R.scene.lightCols || (R.scene.lightCols = new Float32Array(72)); Lc.fill(0);
-      const { cut, cu } = memCut(S.cuts, B);
+      const { cut, cu, ch } = S.story ? storyCut(S, B) : memCut(S.cuts, B);
       const sh = [Math.sin(t * 2.3) * 0.02 + Math.sin(t * 7.1) * 0.006, Math.sin(t * 1.7) * 0.015, Math.sin(t * 2.9) * 0.012];
-      let C = S.frame(dt, t, mt, cut, cu, sh, B, E);
+      let C = S.frame(dt, t, mt, cut, cu, sh, B, E, ch || {});
       MEM.ju.wind(t);
       if (window.__memC) C = window.__memC;
       IN.cutCam = { eye: V.add(C.eye, sh), at: C.at, fov: C.fov };
@@ -2056,23 +2136,64 @@ const STREET = (() => {
     let DJC = null;
     function djCrowd(R) {
       if (DJC) return DJC;
-      const R1 = ART.rng(4242), keys = Object.keys(ART.LOOKS).filter((k) => /^fx\d+$/.test(k) && k !== "fx27" && ART.LOOKS[k].name !== "Marcão");
+      const R1 = ART.rng(4242), keys = Object.keys(ART.LOOKS).filter((k) => /^gx\d+$/.test(k)); // cada pessoa é única (rosto, cabelo e roupa próprios)
       for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(R1() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
       const TOPS = [[0x2f6fd8, 0x1f4fb8], [0xe8262b, 0xb81a20], [0x1b1530, 0x2a2440], [0xffd23f, 0xe8b81f], [0x2fae6a, 0x1f8e4a], [0xf4f4f4, 0xdcdcdc], [0x8c5cff, 0x6a3ee0], [0xff8a1f, 0xe06a10], [0xff4fa3, 0xd83a88]];
       const taken = R.npcR.filter((n) => !n.hide).map((n) => [n.x, n.z]), out = [], used = {};
       const add = (k, x, y, z, rail) => {
         const n = (used[k] = (used[k] || 0) + 1), base = ART.LOOKS[k], tp = TOPS[(n * 4 + k.length + out.length) % TOPS.length];
-        const look = Object.assign({}, base, n > 1 || R1() < 0.5 ? { top: tp[0], top2: tp[1], print: n % 2 ? base.print : null } : {});
-        out.push({ rig: ART.makeRig(Rn, look), face: base.face, x, y, z, rail, yaw: rail ? (x > 0 ? Math.PI : 0) + (x > 0 ? 1 : -1) * Math.atan2(16 - z, 3) * 0.5 : Math.atan2(-(16.2 - z), 0 - x), ph: R1() * 6.28, sp: 0.8 + R1() * 0.5, hm: ["rave", "rave", "bang", "hands", "jump", "pump"][Math.floor(R1() * 6)], dm: ["dance", "clap", "dance", "wave", "pump", "jump"][Math.floor(R1() * 6)] });
+        const look = Object.assign({}, base, n > 1 ? { top: tp[0], top2: tp[1], print: null } : {});
+        out.push({ key: k, rig: ART.makeRig(Rn, look), face: base.face, x, y, z, rail, yaw: rail ? (x > 0 ? Math.PI : 0) + (x > 0 ? 1 : -1) * Math.atan2(16 - z, 3) * 0.5 : Math.atan2(-(16.2 - z), 0 - x), ph: R1() * 6.28, sp: 0.8 + R1() * 0.5, hm: ["rave", "rave", "bang", "hands", "jump", "pump"][Math.floor(R1() * 6)], dm: ["dance", "clap", "dance", "wave", "pump", "jump"][Math.floor(R1() * 6)] });
       };
       let i = 0;
+      const nPista = keys.length - 10;
+      const cand = [];
       for (let z = 5.5; z < 14.3; z += 0.95) for (let x = -5.0; x <= 5.05; x += 0.95) {
         const px = x + (R1() - 0.5) * 0.4 + (Math.round(z) % 2 ? 0.3 : 0), pz = z + (R1() - 0.5) * 0.35;
-        if (Math.abs(px) > 5.2 || R1() < 0.38 || taken.some(([a, b]) => Math.hypot(a - px, b - pz) < 0.65)) continue;
-        add(keys[i++ % keys.length], px, 0, pz, 0);
+        if (Math.abs(px) <= 5.2 && !taken.some(([a, b]) => Math.hypot(a - px, b - pz) < 0.65)) cand.push([px, pz]);
       }
-      for (const sx of [-1, 1]) for (const z of [8.0, 9.4, 10.8, 12.2, 13.6, 15.0]) add(keys[i++ % keys.length], sx * 6.25, R.MY || 3.4, z + (R1() - 0.5) * 0.3, 1);
+      for (let k = cand.length - 1; k > 0; k--) { const j = Math.floor(R1() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
+      for (const [px, pz] of cand) { if (i >= nPista) break; add(keys[i++], px, 0, pz, 0); }
+      for (const sx of [-1, 1]) for (const z of [8.0, 10.1, 12.2, 14.0, 15.4]) if (i < keys.length) add(keys[i++], sx * 6.25, R.MY || 3.4, z + (R1() - 0.5) * 0.3, 1);
       return (DJC = out);
+    }
+    // ---- club anos 2000 no flow: Show Me Love = club de luxo roxo com dançarinas no podium; I Don't Know Why = rave verde com balões de smiley ----
+    let CLUBX = null;
+    function clubX(R) {
+      if (CLUBX) return CLUBX;
+      const sm = new Mesh(); sm.ball([0, 0, 0], 0.45, hex(0xd8ff3a), 2, 12, 8);
+      for (const sx of [-1, 1]) sm.ball([sx * 0.13, 0.12, 0.41], 0.05, hex(0x1b1a10), 0, 6, 4, { sz: 0.4 });
+      for (let k = 0; k < 9; k++) { const a = -0.9 + (k / 8) * 1.8, x = Math.sin(a) * 0.24, y = -0.06 - Math.cos(a) * 0.12; sm.box(x - 0.025, y - 0.025, 0.4, x + 0.025, y + 0.025, 0.46, hex(0x1b1a10)); }
+      sm.tube([0, -0.45, 0], [0, -1.6, 0], 0.006, 0.006, 3, hex(0xf4f4f4));
+      const sg = Rn.upload(sm, { outline: false });
+      const pod = new Mesh(); pod.box(-0.6, 0, -0.6, 0.6, 0.9, 0.6, hex(0x1a1028), { top: hex(0x2a1840) });
+      for (const [a, b] of [[[-0.62, 0.9, -0.62], [0.62, 0.9, -0.62]], [[-0.62, 0.9, 0.62], [0.62, 0.9, 0.62]], [[-0.62, 0.9, -0.62], [-0.62, 0.9, 0.62]], [[0.62, 0.9, -0.62], [0.62, 0.9, 0.62]], [[-0.62, 0.05, 0.62], [0.62, 0.05, 0.62]]]) pod.tube(a, b, 0.025, 0.025, 5, hex(0xff4fd8), 2, { cap: false });
+      const pg = Rn.upload(pod);
+      const ring = new Mesh(); for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2, b = ((k + 1) / 28) * Math.PI * 2; ring.tube([Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6], [Math.cos(b) * 1.6, 0, Math.sin(b) * 1.6], 0.06, 0.06, 5, hex(0xe8d8ff), 2, { cap: false }); if (k % 2 === 0) ring.tube([Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6], [Math.cos(a) * 1.6, -0.7 - (k % 4) * 0.15, Math.sin(a) * 1.6], 0.012, 0.012, 3, hex(0xffffff), 2); }
+      const rg = Rn.upload(ring, { outline: false });
+      CLUBX = {
+        smiles: [[-3.6, 4.4, 7.0], [-1.2, 5.0, 9.2], [1.8, 4.6, 6.4], [3.9, 5.1, 10.5], [-3.0, 5.3, 12.0], [0.4, 4.2, 11.6], [2.6, 4.8, 13.4]].map(([x, y, z], i) => ({ g: sg, mo: M.T(x, y, z), x, y, z, i, hidden: true })),
+        pods: [[-4.3, 12.6], [4.3, 12.6], [-4.4, 7.2], [4.4, 7.2]].map(([x, z]) => ({ g: pg, mo: M.T(x, 0, z), x, z, hidden: true })),
+        rings: [[0, 6.2, 9.5, 1], [0, 6.4, 9.5, 0.7]].map(([x, y, z, s]) => ({ g: rg, mo: M.mul(M.T(x, y, z), M.S(s, 1, s)), hidden: true, tint: [1, 1, 1] })),
+      };
+      CLUBX.all = [...CLUBX.smiles, ...CLUBX.pods, ...CLUBX.rings];
+      return CLUBX;
+    }
+    function clubXFrame(R, D, B, t, lux) {
+      const X = clubX(R), q = ((B % 1) + 1) % 1, k2 = Math.exp(-q * 5), Lc = R.scene.lightCols;
+      const pal = lux ? [[0.75, 0.3, 1], [1, 0.4, 0.85], [0.9, 0.85, 1]] : [[0.35, 1, 0.3], [0.8, 1, 0.2], [0.2, 0.9, 0.6]];
+      for (let i = 0; i < 24; i++) { const c = pal[(i + Math.floor(B / 2)) % 3], k = (i < 8 ? 0.85 + k2 * 0.6 : 0.65); Lc[i * 3] = c[0] * k; Lc[i * 3 + 1] = c[1] * k; Lc[i * 3 + 2] = c[2] * k; }
+      for (const o of D.floor) { const c = pal[(o.i + o.j + Math.floor(B)) % 3]; o.tint = c.map((v) => v * (0.3 + k2 * 0.45)); }
+      if (D.led) for (const p of D.led) { const c = pal[(p.i + p.j + Math.floor(B / 2)) % 3], k = 0.2 + Math.max(0, Math.sin(p.i * 0.7 - B * 1.5)) * 0.7; p.tint = c.map((v) => v * k); }
+      if (D.fog) D.fog.tint = lux ? [1.1, 0.6, 1.4] : [0.5, 1.5, 0.45];
+      R.scene.amb = lux ? [0.78, 0.55, 0.98] : [0.5, 0.92, 0.48];
+      for (const s of X.smiles) { s.hidden = lux; s.mo = M.mul(M.T(s.x + Math.sin(t * 0.5 + s.i) * 0.15, s.y + Math.sin(t * 0.9 + s.i * 1.7) * 0.18, s.z), M.RY(Math.sin(t * 0.4 + s.i) * 0.5)); }
+      for (const p of X.pods) p.hidden = !lux;
+      for (const r of X.rings) { r.hidden = !lux; r.tint = [0.8 + k2 * 0.5, 0.75 + k2 * 0.4, 0.95 + k2 * 0.3]; }
+      if (lux) { // dançarinas nos podiums (as 4 primeiras meninas da galera sobem)
+        const girls = DJC.filter((c) => !c.rail && /gx\d*[02468]$/.test(c.key)).slice(0, 4);
+        girls.forEach((c, i) => { const p = X.pods[i]; c.rig.pose(M.mul(M.T(p.x, 0.8, p.z), M.RY(-FW + (p.x > 0 ? 0.5 : -0.5))), CHARS.dance([13, 5, 13, 8][i], B + i * 0.25, 1.05)); c.rig.objs[0].hidden = false; });
+      }
     }
     const DJ_CAMS = ["Primeira pessoa", "Da pista", "Ombro do DJ", "Mãos nos pratos", "Club inteiro"];
     // nada pode travar: a batida da pista anda sozinha pelo relógio do jogo e só se acerta com a música aos poucos;
@@ -2101,16 +2222,19 @@ const STREET = (() => {
       const sad = DJ.sad > 0, MK = DJ.memOn ? DJ.memOn.kind : null, disco = MK === "disco";
       // flow no club (Show Me Love, I Don't Know Why, What Is Love): a pista fica no drop o tempo todo, com clarão a cada 32 tempos
       if (MK === "club" || disco) { if (DJ.memOn.bd == null) DJ.memOn.bd = B; E = { build: 0, drop: true, since: (((B - DJ.memOn.bd) % 32) + 32) % 32 }; }
+      else if (CLUBX) CLUBX.all.forEach((o) => (o.hidden = true));
       // drop: clarão branco, laser em tudo, globo desce; subida: estrobo acelerando
       const flash = E.drop && E.since < 1 ? 1 - E.since : 0, bk = E.build;
       const strobe = bk > 0 ? (Math.floor(B * (bk > 0.75 ? 8 : bk > 0.4 ? 4 : 2)) % 2 === 0 && bk > 0.15) : E.drop && E.since < 4 && (B * 4 % 1) < 0.3;
       clubFx(R, D, t, B, { lasers: E.drop ? 2 : P && P.streak >= 12 ? 1 : 0, pulse: Math.exp(-q * 7), strobe, flash, build: bk, hot: E.drop, led: flash > 0 ? "eq" : bk > 0 ? "build" : E.drop ? (Math.floor(B / 16) % 2 ? "chev" : "eq") : "wave" });
-      if (strobe || flash > 0) { const Lc = R.scene.lightCols; for (let i = 0; i < 8; i++) { const k = 1.4 + flash * 1.2; Lc[i * 3] = k; Lc[i * 3 + 1] = k; Lc[i * 3 + 2] = k; } for (const o of D.floor) o.tint = [1.4, 1.4, 1.4]; }
+      // estrobo/drop mais suaves (não pode atrapalhar a leitura das notas)
+      if (strobe || flash > 0) { const Lc = R.scene.lightCols; for (let i = 0; i < 8; i++) { const k = 0.85 + flash * 0.35; Lc[i * 3] = k; Lc[i * 3 + 1] = k * 0.9; Lc[i * 3 + 2] = k; } for (const o of D.floor) o.tint = o.tint.map((v) => Math.min(1.1, v * 1.25 + 0.15)); }
       if (bk > 0) for (const o of D.floor) if (!strobe) o.tint = o.tint.map((v) => v * (1 - bk * 0.7));
       IN.disco = E.drop || (P && P.streak >= 20) ? { on: 1 } : null;
       const sadOf = (c) => sad && (DJ.sadBig ? (c.ph % 1) < 0.75 : (c.ph % 1) < 0.3);
       // ninguém fica parado: no normal cada um faz um passo de verdade; desanimado, dança devagarinho de cabeça baixa
-      const crowdMood = (c) => { if (c.dk == null) { c.dk = [0, 1, 2, 3, 4, 6, 8, 10, 11, 13][Math.floor((c.ph * 7.3) % 10)]; c.amp = 0.7 + (c.ph % 1) * 0.35; } return sadOf(c) ? "meh" : bk > 0 ? "build" : E.drop ? c.hm : P && P.streak >= 15 ? c.hm : (c.ph % 1) < 0.25 ? c.dm : "groove"; };
+      const crowdMood = (c) => { if (c.dk == null) { c.dk = [0, 1, 2, 3, 4, 6, 8, 10, 11, 13][Math.floor((c.ph * 7.3) % 10)]; c.amp = 0.7 + (c.ph % 1) * 0.35; } const lam = DJ.song === "uPhWWs49fgY" && P && ((DJ.tt || 0) < 7 || ((DJ.tt || 0) > 55 && (DJ.tt || 0) < 64)); // L'Amour: a galera grita no começo e canta junto na primeira frase
+        return lam ? c.hm : sadOf(c) ? "meh" : bk > 0 ? "build" : E.drop ? c.hm : P && P.streak >= 15 ? c.hm : (c.ph % 1) < 0.25 ? c.dm : "groove"; };
       // equipamento: disco girando (scratch no D), prato do CDJ, crossfader indo e vindo no K, faders respirando
       const sc = DJ.fx[0], ex = Math.sin((1 - sc) * Math.PI * 4) * 0.45 * sc;
       DJ.va += dt * 3.46 * (1 - sc * 0.9); DJ.ja += dt * (1.2 + DJ.fx[3] * 14);
@@ -2158,6 +2282,7 @@ const STREET = (() => {
         c.mood = c.rail ? "rail" : crowdMood(c);
         crowdPose(c, B, t);
       }
+      if (MK === "club") clubXFrame(R, D, B, t, DJ.song === "LWDQxZE4dBs");
       if (DJ.memOn && memFrame(R, D, dt, t, B, E)) return;
       // câmera nos olhos do K.F.: olha o equipamento, levanta pra pista no começo da frase, quando a pista ferve ou quando ela esfria
       let u = 0.14;
@@ -2176,10 +2301,12 @@ const STREET = (() => {
       rig.objs.forEach((o) => (o.hidden = cam === 0));
       if (cam > 0) {
         const fx = DJ.fx, k2 = Math.exp(-q * 5), sw = Math.sin((B * Math.PI) / 2);
-        const hot = E.drop && E.since < 24, oneUp = hot && Math.floor(B / 8) % 2 === 0;
-        const hF = fx[3] > 0.2 ? [0.6, 1.0, 0.02] : fx[2] > 0.2 ? [0.62, 0.98 + fx[2] * 0.04, 0.4] : oneUp ? [0.15, 1.95 + k2 * 0.12, 0.25] : [0.55, 1.0 + Math.sin(B * Math.PI) * 0.02, 0.32];
-        const hB = fx[0] > 0.2 ? [0.62, 0.99, -0.55 + Math.sin(t * 40) * 0.03 * fx[0]] : fx[1] > 0.2 ? [0.62, 0.98 + fx[1] * 0.04, -0.42] : [0.6, 1.0, -0.38];
-        const p = POSE({ lean: 0.16 + k2 * 0.05, dip: 0.04 + k2 * (hot ? 0.07 : 0.04), hp: 0.25 + k2 * (hot ? 0.25 : 0.12) - (oneUp ? 0.25 : 0), twist: sw * 0.12, roll: sw * 0.05, hy: sw * 0.15, hF, hB });
+        // tranquilo, no tempo, sem pressa: balança o peso de um pé pro outro, cabeça acompanhando de leve,
+        // mão no fone na subida e só um braço pro alto nos primeiros tempos do drop
+        const hot = E.drop && E.since < 4, ear = bk > 0.3, sw2 = Math.sin((B * Math.PI) / 2 + 0.6), nod = Math.sin(B * Math.PI * 2 - 0.9) * 0.5 + 0.5;
+        const hF = fx[3] > 0.2 ? [0.6, 1.0, 0.02] : fx[2] > 0.2 ? [0.62, 0.98 + fx[2] * 0.03, 0.4] : hot ? [0.2, 1.85, 0.3] : [0.56, 1.0 + nod * 0.012, 0.34];
+        const hB = fx[0] > 0.2 ? [0.62, 0.99, -0.55 + Math.sin(t * 40) * 0.03 * fx[0]] : fx[1] > 0.2 ? [0.62, 0.98 + fx[1] * 0.03, -0.42] : ear ? [0.08, 1.6, -0.2] : [0.58, 1.0, -0.38];
+        const p = POSE({ lean: 0.12 + nod * 0.03, dip: 0.015 + nod * 0.025, hp: 0.14 + nod * 0.1, twist: sw * 0.07, roll: sw2 * 0.04, hy: sw * 0.1 + (ear ? -0.15 : 0), px: sw2 * 0.025, hF, hB });
         rig.pose(M.mul(M.T(0, 0.3, 16.42), M.RY(Math.PI / 2)), p);
         setExpr(rig.objs[0], faceOfLook(FS.pk), hot || (P && P.streak >= 10) ? "happy" : sad ? null : "smile");
         const s1 = Math.sin(t * 0.25), s2 = Math.sin(t * 0.17);
@@ -3407,6 +3534,7 @@ const STREET = (() => {
       if (R.id === "festa" && DJ && !(DJ.memOn && !DJ.memOn.inClub)) {
         const dc = DJ.memOn && DJ.memOn.kind === "disco" ? DJC70 : DJC;
         if (dc) sc.objects = sc.objects.concat(dc.map((c) => c.rig.objs[0]));
+        if (CLUBX) sc.objects = sc.objects.concat(CLUBX.all);
         if (DJ.memOn && MEM && (DJ.memOn.kind === "clubJu" || DJ.memOn.kind === "euph")) sc.objects = sc.objects.concat(MEM.ju.objs, [MEM.glit]);
       }
       if (R.id === "festa" && DJ && DJ.memOn && !DJ.memOn.inClub && MEM && MEM.cur) sc.objects = MEM.cur.objs.slice();

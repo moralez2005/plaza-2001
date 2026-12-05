@@ -20,6 +20,12 @@ const CHARS = (() => {
   FACE.diogo = [1024, 2048]; FACE.breno = [1280, 2048]; FACE.cabeca = [1536, 2048]; FACE.analivia = [1792, 2048];
   FACE.betao = [1792, 3200];
   for (let i = 0; i < 28; i++) FACE["fx" + i] = [(i % 16) * 128, 2304 + Math.floor(i / 16) * 128, 128];
+  // mais galera pra pista do DJ (ninguém repetido): rostos de 64px nos cantinhos livres do atlas (rosto + rindo = 2 casinhas cada)
+  const GX_CELLS = [];
+  { const blk = [[256, 2176, 2], [1536, 2432, 2], [0, 2560, 8], [1536, 2560, 2], [0, 3968, 8]];
+    for (const [x0, y0, n] of blk) for (let c = 0; c < n; c++) for (let q = 0; q < 4; q++) GX_CELLS.push([x0 + c * 128 + (q % 2) * 64, y0 + Math.floor(q / 2) * 64, 64]); }
+  const GX_N = Math.floor(GX_CELLS.length / 2);
+  for (let i = 0; i < GX_N; i++) FACE["gx" + i] = GX_CELLS[i * 2];
   const SPR = { cloud: R(1920, 256, 128, 128), dollar: R(1920, 384, 128, 128), checker: R(1024, 960, 64, 64), cat: R(1088, 960, 64, 64), nerd: R(512, 1920, 128, 128), shark: R(1536, 256, 128, 384), lion: R(1664, 256, 128, 384), crown: R(1792, 256, 128, 384), eq: R(256, 2048, 256, 128), reggae: R(768, 2048, 128, 128), num: R(896, 2048, 128, 128), hib: R(768, 2176, 128, 128), star: R(896, 2176, 128, 128) };
 
   const LOOKS = {
@@ -194,6 +200,35 @@ const CHARS = (() => {
     { name: "Kiko do bar", skin: 0xc68e62, hair: 0x2b170c, hairStyle: "short", top: 0xffd23f, top2: 0xe8b81f, print: "hib", apron: 0x1b1530, pants: 0x2a2a3a, shoe: 0x1b1530, lei: [0xff4fa3, 0xffffff, 0xffd23f], npc: { mouth: "smile", mustache: 0x2b170c } },
   ];
   FX.forEach((t, i) => (LOOKS["fx" + i] = Object.assign({ face: "fx" + i, sleeve: "short", tee: "loose", shoeToe: t.shoe, sole: 0xf4f1ea, lace: t.shoe, socks: t.skin, flare: 0.4, pantsR: 0.8, idle: "calm" }, t)));
+  // galera gerada: cada um com pele, cabelo, roupa e rosto próprios (sorteio fixo, então é sempre a mesma galera)
+  {
+    let sd = 20011;
+    const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const pick = (a) => a[Math.floor(rr() * a.length)];
+    const SKIN = [0xf6d6c2, 0xf3cdb4, 0xf0c7a4, 0xe8b894, 0xd8a47e, 0xc98d68, 0xc68e62, 0xa86a48, 0x8a5a3c, 0x6e452c, 0x5a3a26, 0x4a2e1e];
+    const HAIRC = [0x1b1210, 0x1b1210, 0x2a1a10, 0x3a2214, 0x5a3a22, 0x8a5a2a, 0xc84a2a, 0xf0d27a, 0xe8cf8a, 0x2a2440, 0xd84a8a, 0x3a6ad8];
+    const TOPS = [[0xff4fa3, 0xe0308a], [0x3fd0ff, 0x2fb0e0], [0xffd23f, 0xffb81f], [0x5fe08a, 0x3fc06a], [0x8c5cff, 0x6a3ee0], [0xf4f4f4, 0xdcdcdc], [0x1b1530, 0x2a2440], [0xff8a1f, 0xe06a10], [0xe8262b, 0xb81a20], [0x2f6fd8, 0x1f4fb8], [0xff6a6a, 0xe04a4a], [0xa8e07a, 0x88c05a], [0xc8a0ff, 0xa880e0], [0x9ae0d8, 0x7ac0b8]];
+    const PANTS = [0x1b1a22, 0x2a2a3a, 0x2f6fd8, 0x9cc0e8, 0xf4f4f4, 0xe8e0cc, 0x8c5cff, 0x5a6a7a, 0x7a8a5a, 0xc8b896, 0x2a3a6a, 0xff4fa3];
+    const SHOES = [0xffffff, 0xf4f4f4, 0x1b1530, 0xff4fa3, 0xe8262b, 0x2f6fe8, 0xffd23f, 0x2a2a30];
+    const LEI = [0xffd23f, 0xff4fa3, 0xffffff, 0x3fd0ff, 0x5fe08a, 0xff8a1f, 0x8c5cff];
+    const F_HAIR = ["long", "long", "bob", "bun", "chanel", "afro", "mila", "curlMop", "long"], M_HAIR = ["short", "taper", "spiky", "quiff", "shaggy", "cap", "afroLow", "surf", "curlMop", "guard", "afro", "bald"];
+    const PRINTS = [null, null, "hib", "star", "num"];
+    for (let i = 0; i < GX_N; i++) {
+      const fem = i % 2 === 0, skin = pick(SKIN), hs = pick(fem ? F_HAIR : M_HAIR), hc = pick(HAIRC), tp = pick(TOPS), sh = pick(SHOES);
+      const L = { name: "galera", face: "gx" + i, skin, hair: hc, hairStyle: hs, part: pick(["side", "center", undefined]), top: tp[0], top2: tp[1], pants: pick(PANTS), shoe: sh, shoeToe: sh, sole: 0xf4f1ea, lace: sh, socks: skin,
+        sleeve: "short", tee: "loose", idle: "calm", lei: [pick(LEI), pick(LEI), pick(LEI)] };
+      if (hs === "cap" || hs === "guard") L.capC = pick([0xffd23f, 0x1b1530, 0xe0302b, 0x2f6fd8, 0xf4f4f4, 0x5fe08a]);
+      if (rr() < 0.25) L.hairTip = pick([0xf4e0a0, 0xe8cf8a, 0xff4fa3]);
+      if (fem) Object.assign(L, { crop: rr() < 0.6, flare: 0.8 + rr() * 0.5, pantsR: 0.8 + rr() * 0.06, scale: 0.85 + rr() * 0.05, shoulder: 0.88 + rr() * 0.03, platform: rr() < 0.3 ? 1 : 0,
+        npc: { lash: 1, lips: pick([0xd04a7a, 0xb83a5a, 0xe0507a, 0x9a2a4a, 0xc8405a, 0x8a3a4a]), mouth: pick(["smile", "smile", "o", "flat"]), freckles: rr() < 0.2 ? 1 : 0, iris: pick(["#4a2e1a", "#3a6a9a", "#3a9a5a", "#2a1a10"]) } });
+      else Object.assign(L, { print: pick(PRINTS), flare: 0.4 + rr() * 0.4, pantsR: 0.8 + rr() * 0.1, jacket: rr() < 0.15, inner: 0xf4f4f4, bermuda: rr() < 0.2, shoulder: 1.0 + rr() * 0.1,
+        npc: { mouth: pick(["smile", "smile", "o", "flat"]), beard: rr() < 0.3 ? hc : 0, mustache: rr() < 0.1 ? hc : 0, freckles: rr() < 0.15 ? 1 : 0 } });
+      if (rr() < 0.15) L.shades = true; else if (rr() < 0.12) { L.glasses = true; L.glassCol = pick([0x1b1530, 0xff4fa3, 0x8a6a4a]); }
+      if (rr() < 0.3) L.wristband = pick(LEI);
+      if (rr() < 0.15 && !fem) L.chainBig = pick([0xe8b830, 0xd5dbe8]);
+      LOOKS["gx" + i] = L;
+    }
+  }
   // Neide da Sorveteria Pinguim: atendente de avental rosa e cabelo preso
   LOOKS.neide = Object.assign({}, LOOKS.npc10, { name: "Neide", top: 0xffffff, top2: 0xeeeeee, apron: 0xff8fc8, pants: 0x3a4a7a, hairStyle: "bun", sleeve: "short" });
 
@@ -605,6 +640,7 @@ const CHARS = (() => {
     // careta leve (quando a banda erra): dois cantos livres
     EXPR.gabi.careta = [1536, 3200, 256]; EXPR.betao.careta = [1792, 2432, 256];
     for (let i = 0; i < 28; i++) ["happy", "sing"].forEach((e, j) => { const q = i * 2 + j; (EXPR["fx" + i] = EXPR["fx" + i] || {})[e] = [(q % 16) * 128, 3456 + Math.floor(q / 16) * 128, 128]; });
+    for (let i = 0; i < GX_N; i++) EXPR["gx" + i] = { happy: GX_CELLS[i * 2 + 1] };
   }
   function faceExpr(g, key, L, ex0, slot) {
     const keep = FACE[key];
