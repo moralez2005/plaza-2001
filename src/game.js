@@ -1815,15 +1815,41 @@ const STREET = (() => {
         for (let j = 0; j <= 24; j++) { const u = j / 24, p = V.lerp(a, b, u); p[1] -= Math.sin(u * Math.PI) * 1.2; bulb.ball(p, 0.07, hex(0xffd890), 2, 5, 3); if (j) st.tube(V.lerp(a, b, (j - 1) / 24).map((v, i) => (i === 1 ? v - Math.sin(((j - 1) / 24) * Math.PI) * 1.2 : v)), p, 0.008, 0.008, 3, blk); }
       }
       const S = { stat: { g: Rn.upload(st), mo: M.I() }, bulbs: { g: Rn.upload(bulb, { outline: false }), mo: M.I(), tint: [1, 1, 1] } };
-      S.crowd = memPeople(34, 99).map((p, i) => Object.assign(p, { x: -6.2 + (i % 7) * 1.7 + (Math.floor(i / 7) % 2) * 0.8 + (p.r - 0.5) * 0.5, z: -7 + Math.floor(i / 7) * 3.0 + (p.r - 0.5) * 1.2, y: 0, mood: ["hands", "sway", "light", "dance", "pump", "wave"][i % 6], mood0: ["hands", "sway", "light", "dance", "pump", "wave"][i % 6], hm: ["rave", "hands", "jump", "pump"][i % 4] }));
+      // mais vida: tenda de bar, bandeirinhas, telão no palco, um art car com laser (aparece de noite), gente sentada na areia
+      const ex = new Mesh();
+      ex.box(9, 0, -17, 14, 0.05, -12, hex(0xd8b888)); for (const [x, z] of [[9, -17], [14, -17], [9, -12], [14, -12]]) ex.tube([x, 0, z], [x, 2.6, z], 0.06, 0.06, 5, wood);
+      ex.tri([8.6, 2.6, -17.4], [14.4, 2.6, -17.4], [11.5, 3.8, -14.5], hex(0xf4f0e8)); ex.tri([14.4, 2.6, -11.6], [8.6, 2.6, -11.6], [11.5, 3.8, -14.5], hex(0xff8a5a)); ex.tri([8.6, 2.6, -11.6], [8.6, 2.6, -17.4], [11.5, 3.8, -14.5], hex(0xf4f0e8)); ex.tri([14.4, 2.6, -17.4], [14.4, 2.6, -11.6], [11.5, 3.8, -14.5], hex(0xff8a5a));
+      ex.box(9.4, 0, -13.2, 13.6, 1.1, -12.6, wood, { top: hex(0xe8d8b8) });
+      for (let k = 0; k < 18; k++) { const u = k / 18, p = [-12 + u * 22, 6.6 - Math.sin(u * Math.PI) * 1.5, -9]; ex.tri([p[0], p[1], p[2]], [p[0] + 1.0, p[1] - 0.05, p[2]], [p[0] + 0.5, p[1] - 0.7, p[2]], hex([0xff4fa3, 0xffd23f, 0x3fd0ff, 0x5fe08a, 0xff8a1f][k % 5])); }
+      ex.box(-12.6, 3.5, -3.0, -12.4, 6.6, 3.0, blk);
+      // art car (de noite): caminhão baixo com uma escultura de luz em cima
+      ex.box(4, 0.3, 9, 9, 1.4, 12, hex(0x2a2232)); for (const [x, z] of [[4.6, 9], [8.4, 9], [4.6, 12], [8.4, 12]]) ex.tube([x, 0.32, z - 0.05], [x, 0.32, z + 0.05], 0.32, 0.32, 10, blk);
+      const led = new Mesh(); for (let i = 0; i < 10; i++) for (let j = 0; j < 5; j++) led.box(-12.38, 3.6 + j * 0.6, -2.9 + i * 0.6, -12.36, 4.1 + j * 0.6, -2.4 + i * 0.6, hex(0xffffff), { m: 2 });
+      const art = new Mesh(); art.tube([6.5, 1.4, 10.5], [6.5, 3.6, 10.5], 0.25, 0.08, 8, hex(0xffffff), 2); art.ball([6.5, 4.0, 10.5], 0.7, hex(0xffffff), 2, 10, 6); for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; art.tube([6.5, 3.2, 10.5], [6.5 + Math.cos(a) * 1.6, 2.4, 10.5 + Math.sin(a) * 1.6], 0.04, 0.04, 4, hex(0xffffff), 2); }
+      const lz = new Mesh(); lz.box(-0.01, -0.01, 0, 0.01, 0.01, 1, hex(0x5fe08a), { m: 2 });
+      S.ex = { g: Rn.upload(ex), mo: M.I() }; S.led = { g: Rn.upload(led, { outline: false }), mo: M.I(), tint: [1, 1, 1] }; S.art = { g: Rn.upload(art, { outline: false }), mo: M.I(), tint: [1, 1, 1], hidden: true };
+      const lzg = Rn.upload(lz, { outline: false });
+      S.lz = Array.from({ length: 10 }, (_, k) => ({ g: lzg, mo: M.I(), k, hidden: true }));
+      S.crowd = memPeople(50, 99).map((p, i) => Object.assign(p, { x: -6.4 + (i % 9) * 1.45 + (Math.floor(i / 9) % 2) * 0.7 + (p.r - 0.5) * 0.5, z: -8 + Math.floor(i / 9) * 2.9 + (p.r - 0.5) * 1.2, y: 0, dk: [0, 1, 2, 3, 4, 6, 8, 10, 11, 13][i % 10], amp: 0.6 + p.r * 0.4, mood: ["hands", "sway", "light", "dance", "pump", "wave"][i % 6], mood0: ["hands", "sway", "light", "dance", "pump", "wave"][i % 6], hm: ["rave", "hands", "jump", "pump"][i % 4] }));
       for (const c of S.crowd) c.yaw = Math.PI + Math.atan2(c.z, c.x + 10) * 0.6;
-      S.objs = [S.stat, S.bulbs, m.kf.objs[0], ...S.crowd.map((c) => c.rig.objs[0])];
+      S.objs = [S.stat, S.bulbs, S.ex, S.led, S.art, ...S.lz, m.kf.objs[0], ...S.crowd.map((c) => c.rig.objs[0])];
       S.scene = { sun: V.norm([-0.95, 0.12, 0.15]), top: hex(0x4a5a9a), mid: hex(0xff8a5a), hz: hex(0xffc070), fog: hex(0xf0a880), fogd: 0.004, shade: hex(0x7a4a7a), ink: hex(0x2a1424), ink_w: 1.5, amb: [1.08, 0.8, 0.62], night: 0.18, wet: 0 };
       S.cuts = ["fCrowd", "fDJ", "fBehind", "fDrone"]; S.amb = "ondas";
-      S.frame = (dt, t, mt, cut, cu, sh, B, E) => {
-        const q = ((B % 1) + 1) % 1, k2 = Math.exp(-q * 5), hot = E && E.drop;
+      // capítulos: o set começa no pôr do sol com a galera chegando, a golden hour com todo mundo dançando, anoitece (telão e laser), e a noite com o art car
+      S.story = [[0, ["fDrone", "fCrowd", "fDJ"]], [90, ["fCrowd", "fBehind", "fDJ"]], [170, ["fBehind", "fCrowd", "fDJ", "fDrone"]], [240, ["fArt", "fCrowd", "fBehind", "fDJ"]]];
+      S.base = 300;
+      const SUN = S.scene, NIGHT = { top: hex(0x0a0c2a), mid: hex(0x2a1a4a), hz: hex(0x6a3a5a), fog: hex(0x1a1430), shade: hex(0x2a2050), amb: [0.45, 0.42, 0.7], night: 0.85 };
+      S.frame = (dt, t, mt, cut, cu, sh, B, E, ch) => {
+        const q = ((B % 1) + 1) % 1, k2 = Math.exp(-q * 5), hot = E && E.drop, ci = ch.i || 0;
+        // anoitecendo aos poucos
+        const nt = ci < 2 ? 0 : ci === 2 ? Math.min(1, (ch.u || 0) * 1.2) : 1, Rs = IN.R.scene, mix = (a, b) => a.map((v, i) => v + (b[i] - v) * nt);
+        for (const k of ["top", "mid", "hz", "fog", "shade"]) Rs[k] = mix(SUN[k], NIGHT[k]); Rs.amb = mix(SUN.amb, NIGHT.amb); Rs.night = SUN.night + (NIGHT.night - SUN.night) * nt;
         m.kf.objs[0].hidden = false;
-        for (const c of S.crowd) { c.mood = hot ? c.hm : c.mood0; crowdPose(c, B, t); c.rig.objs[0].hidden = false; }
+        const n0 = ci === 0 ? Math.floor(S.crowd.length * (0.55 + 0.45 * (ch.u || 0))) : S.crowd.length; // no começo a galera ainda tá chegando
+        S.crowd.forEach((c, i) => { c.mood = hot ? c.hm : i % 3 === 0 ? c.mood0 : "groove"; crowdPose(c, B, t); c.rig.objs[0].hidden = i >= n0; });
+        S.led.tint = nt > 0.2 ? [0.4 + k2 * 0.8, 0.3 + k2 * 0.5, 0.9 + k2 * 0.4].map((v) => v * nt) : [0.15, 0.12, 0.1];
+        S.art.hidden = ci < 3; S.art.tint = [0.6 + k2 * 0.6, 0.3 + Math.sin(t) * 0.3 + 0.4, 1];
+        S.lz.forEach((l) => { l.hidden = nt < 0.5; const o = l.k < 5 ? [-12.4, 6.2, -2 + l.k] : [6.5, 4.0, 10.5]; l.mo = M.mul(M.T(o[0], o[1], o[2]), M.mul(M.RY((l.k < 5 ? FW * -1 + Math.PI : Math.PI * 0.8) + Math.sin(t * 0.7 + l.k) * 0.5), M.mul(M.RX(0.2 + Math.sin(t * 0.5 + l.k * 0.7) * 0.12), M.S(1, 1, 40)))); });
         S.bulbs.tint = [0.9 + k2 * 0.3, 0.9 + k2 * 0.3, 0.9 + k2 * 0.3];
         // o K.F. aproveitando o som: cabeça no tempo, olho fechado, uma mão pro alto de vez em quando
         const up = Math.floor(B / 16) % 4 === 2, sw = Math.sin((B * Math.PI) / 2), nod = Math.sin(B * Math.PI * 2 - 0.9) * 0.5 + 0.5;
@@ -1834,6 +1860,7 @@ const STREET = (() => {
         if (cut === "fCrowd") C = { eye: [6 + s1 * 0.8, 1.85, 1.5], at: [-11, 2.8, -0.5], fov: 0.85 };
         else if (cut === "fDJ") { const hp = headPos(m.kf, "kf"); C = { eye: [-7.4, 2.25, 1.8 + s1 * 0.4], at: hp, fov: 0.62 }; }
         else if (cut === "fBehind") C = { eye: [-12.3, 3.0, 0.7], at: [4, 1.3, -0.6], fov: 0.95 };
+        else if (cut === "fArt") C = { eye: [1.5, 2.0, 4.5], at: [6.5, 3, 10.5], fov: 0.9 };
         else C = { eye: [8 + s1 * 2, 9, 14], at: [-6, 1, -1], fov: 1.0 };
         const ce = C.eye, fw = V.norm(V.sub(C.at, ce));
         if (cut === "fCrowd") for (const c of S.crowd) { const dx = c.x - ce[0], dz = c.z - ce[2], f = dx * fw[0] + dz * fw[2]; if (f > -0.6 && f < 3 && Math.abs(dx * fw[2] - dz * fw[0]) < 0.8 + f * 0.25) c.rig.objs[0].hidden = true; }
@@ -1842,31 +1869,75 @@ const STREET = (() => {
       return S;
     }
 
-    // ======== 6. espaço (If You): o conversível flutuando por cima da Terra, estrelas, ela com a mão pro céu ========
+    // ======== 6. If You: uma odisseia de boa pelo espaço — carro retrô da era espacial (perolado e água-marinha, com rabo de peixe e luz embaixo),
+    // passando pela Terra, por um planeta de anéis, por dentro de uma nebulosa e beirando um buraco negro. Tempo de qualidade, sem pressa. ========
     function sceneSpace(m) {
-      const st = new Mesh(), R1 = ART.rng(606);
-      st.ball([0, -100, -50], 72, hex(0x1f5ac8), 0, 48, 24);
-      for (let k = 0; k < 46; k++) { const a = R1() * Math.PI * 2, b = R1() * 1.3, d = [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; st.ball([d[0] * 72.3, -100 + d[1] * 72.3, -50 + d[2] * 72.3], 3 + R1() * 7, hex(k % 3 ? 0xf4f8ff : 0x3a8a4a), 0, 8, 4, { sy: 0.12 }); }
-      const glow = new Mesh(); glow.ball([0, -100, -50], 75, hex(0x6ad8ff), 6, 48, 24);
-      for (let k = 0; k < 700; k++) { const a = R1() * Math.PI * 2, b = Math.acos(1 - R1() * 1.3), r = 380 + R1() * 200, p = [Math.cos(a) * Math.sin(b) * r, Math.cos(b) * r + 20, Math.sin(a) * Math.sin(b) * r], s = 0.35 + R1() * 0.9; st.box(p[0] - s, p[1] - s, p[2] - s, p[0] + s, p[1] + s, p[2] + s, hex([0xffffff, 0xd8e4ff, 0xffe8d0, 0xb8c8ff][k % 4]), { m: 2 }); }
-      // via láctea: faixa de pontinhos mais densa
-      for (let k = 0; k < 500; k++) { const u = R1() * Math.PI * 2, w = (R1() - 0.5) * 0.25, r = 420, p = [Math.cos(u) * r, Math.sin(u) * r * 0.55 + 60 + w * r, Math.sin(u + 0.8) * r * 0.8 + w * 120], s = 0.25 + R1() * 0.4; st.box(p[0] - s, p[1] - s, p[2] - s, p[0] + s, p[1] + s, p[2] + s, hex(k % 3 ? 0xe8d8ff : 0xffd8f0), { m: 2 }); }
-      st.ball([-160, 90, 320], 18, hex(0xe8e4dc), 0, 14, 8);
-      const S = { stat: { g: Rn.upload(st, { outline: false }), mo: M.I() }, glow: { g: Rn.upload(glow, { outline: false }), mo: M.I() } };
-      S.objs = [S.stat, S.glow, m.car, ...m.wheels, m.kf.objs[0], ...m.ju.objs];
+      const R1 = ART.rng(606);
+      // o carro: conversível anos 60 de linhas arredondadas, rabo de peixe, frisos cromados e neon por baixo
+      const cm = new Mesh(), pearl = hex(0xf2eef8), aqua = hex(0x7ad8d8), chr = hex(0xe0e4ee), seat = hex(0xf4f0e8);
+      cm.box(-0.92, 0.3, -2.2, 0.92, 0.72, 2.2, pearl, { top: pearl }); cm.box(-0.93, 0.5, -2.25, 0.93, 0.62, 2.25, aqua);
+      cm.ball([0, 0.62, 1.7], 0.9, pearl, 0, 12, 6, { sx: 1.0, sy: 0.25, sz: 0.6 });
+      for (const sx of [-1, 1]) { cm.tri([sx * 0.88, 0.72, -1.2], [sx * 0.88, 0.72, -2.25], [sx * 0.86, 1.15, -2.2], aqua); cm.ball([sx * 0.7, 0.62, -2.24], 0.1, hex(0xff4fa3), 2, 8, 5, { sz: 0.4 }); cm.ball([sx * 0.62, 0.6, 2.2], 0.12, hex(0xfff4d0), 2, 8, 5, { sz: 0.4 }); cm.tube([sx * 0.94, 0.6, -2.1], [sx * 0.94, 0.6, 2.1], 0.02, 0.02, 4, chr, 1); }
+      cm.box(-0.8, 0.3, -0.95, 0.8, 0.36, 0.55, hex(0x2a2a3a)); cm.box(-0.86, 0.72, 0.45, 0.86, 0.98, 0.52, hex(0xbfe8f0));
+      for (const sx of [-1, 1]) { cm.box(sx * 0.42 - 0.27, 0.36, -0.55, sx * 0.42 + 0.27, 0.54, -0.05, seat); cm.box(sx * 0.42 - 0.27, 0.54, -0.62, sx * 0.42 + 0.27, 1.1, -0.5, seat); }
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2, b = ((k + 1) / 14) * Math.PI * 2, P2 = (q) => [0.42 + Math.cos(q) * 0.17, 0.98 + Math.sin(q) * 0.17 * 0.8, 0.26 - Math.sin(q) * 0.17 * 0.6]; cm.tube(P2(a), P2(b), 0.016, 0.016, 5, chr, 1); }
+      const glow = new Mesh(); glow.box(-0.85, 0.12, -2.0, 0.85, 0.16, 2.0, hex(0x6af0ff), { m: 2 });
+      const wh = new Mesh(); wh.tube([-0.1, 0, 0], [0.1, 0, 0], 0.3, 0.3, 14, hex(0x1a1a22)); wh.tube([-0.105, 0, 0], [0.105, 0, 0], 0.22, 0.22, 12, hex(0xf6f6f6)); wh.tube([-0.11, 0, 0], [0.11, 0, 0], 0.13, 0.13, 10, chr, 1);
+      const car = { g: Rn.upload(cm), mo: M.I() }, under = { g: Rn.upload(glow, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, wg = Rn.upload(wh), wheels = [0, 1, 2, 3].map(() => ({ g: wg, mo: M.I() }));
+      // céu: estrelas pra todo lado e a via láctea
+      const st = new Mesh();
+      for (let k = 0; k < 900; k++) { const a = R1() * Math.PI * 2, b = Math.acos(1 - R1() * 2), r = 380 + R1() * 200, p = [Math.cos(a) * Math.sin(b) * r, Math.cos(b) * r, Math.sin(a) * Math.sin(b) * r], s = 0.3 + R1() * 0.9; st.box(p[0] - s, p[1] - s, p[2] - s, p[0] + s, p[1] + s, p[2] + s, hex([0xffffff, 0xd8e4ff, 0xffe8d0, 0xb8c8ff][k % 4]), { m: 2 }); }
+      for (let k = 0; k < 600; k++) { const u = R1() * Math.PI * 2, w = (R1() - 0.5) * 0.22, r = 430, p = [Math.cos(u) * r, Math.sin(u) * r * 0.5 + 40 + w * r, Math.sin(u + 0.8) * r * 0.85 + w * 120], s = 0.22 + R1() * 0.4; st.box(p[0] - s, p[1] - s, p[2] - s, p[0] + s, p[1] + s, p[2] + s, hex(k % 3 ? 0xe8d8ff : 0xffd8f0), { m: 2 }); }
+      const sky = { g: Rn.upload(st, { outline: false }), mo: M.I() };
+      // paradas da viagem (cada uma é um grupo que aparece no seu capítulo)
+      const earth = new Mesh(); earth.ball([0, -100, -50], 72, hex(0x1f5ac8), 0, 48, 24);
+      for (let k = 0; k < 46; k++) { const a = R1() * Math.PI * 2, b = R1() * 1.3, d = [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; earth.ball([d[0] * 72.3, -100 + d[1] * 72.3, -50 + d[2] * 72.3], 3 + R1() * 7, hex(k % 3 ? 0xf4f8ff : 0x3a8a4a), 0, 8, 4, { sy: 0.12 }); }
+      const earthG = new Mesh(); earthG.ball([0, -100, -50], 75, hex(0x6ad8ff), 6, 48, 24);
+      const ringP = new Mesh(); ringP.ball([60, 10, 90], 34, hex(0xe8c890), 0, 40, 20); for (let k = 0; k < 5; k++) ringP.ball([60, 10 - 18 + k * 9, 90], 34.3, hex([0xd8a870, 0xf0d8a8, 0xc89060, 0xe8c890, 0xd0a878][k]), 0, 40, 4, { sy: 0.06 });
+      const ringR = new Mesh(); for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2, b = ((k + 1) / 60) * Math.PI * 2; for (const [r, c] of [[48, 0xf0e0c0], [54, 0xd8c098], [60, 0xe8d0a8]]) ringR.quad([60 + Math.cos(a) * r, 10, 90 + Math.sin(a) * r], [60 + Math.cos(b) * r, 10, 90 + Math.sin(b) * r], [60 + Math.cos(b) * (r + 5), 10, 90 + Math.sin(b) * (r + 5)], [60 + Math.cos(a) * (r + 5), 10, 90 + Math.sin(a) * (r + 5)], hex(c)); }
+      const neb = new Mesh(); for (let k = 0; k < 70; k++) { const p = [(R1() - 0.5) * 160, (R1() - 0.4) * 90, 40 + R1() * 220]; neb.ball(p, 10 + R1() * 26, hex([0xff4fd8, 0x8c5cff, 0x3fd0ff, 0xff8a6a, 0x6af0d8][k % 5]), 6, 10, 6, { sx: 1 + R1(), sy: 0.6 + R1() * 0.6 }); }
+      for (let k = 0; k < 60; k++) { const p = [(R1() - 0.5) * 140, (R1() - 0.4) * 80, 40 + R1() * 200], s = 0.5 + R1(); neb.box(p[0] - s, p[1] - s, p[2] - s, p[0] + s, p[1] + s, p[2] + s, hex(0xffffff), { m: 2 }); }
+      const bh = new Mesh(); bh.ball([-40, 25, 150], 22, hex(0x020204), 0, 32, 16);
+      for (let k = 0; k < 90; k++) { const a = (k / 90) * Math.PI * 2, b = ((k + 1) / 90) * Math.PI * 2; for (const [r, w, c] of [[28, 10, 0xffd890], [38, 14, 0xff8a3a], [52, 10, 0xb84fff]]) bh.quad([-40 + Math.cos(a) * r, 25 + Math.sin(a) * r * 0.12, 150 + Math.sin(a) * r], [-40 + Math.cos(b) * r, 25 + Math.sin(b) * r * 0.12, 150 + Math.sin(b) * r], [-40 + Math.cos(b) * (r + w), 25 + Math.sin(b) * (r + w) * 0.12, 150 + Math.sin(b) * (r + w)], [-40 + Math.cos(a) * (r + w), 25 + Math.sin(a) * (r + w) * 0.12, 150 + Math.sin(a) * (r + w)], hex(c), 2); }
+      const bhG = new Mesh(); bhG.ball([-40, 25, 150], 27, hex(0xffc878), 6, 32, 16);
+      const moon = new Mesh(); moon.ball([-140, 70, 260], 16, hex(0xe8e4dc), 0, 16, 10);
+      const up = (mm, ol) => ({ g: Rn.upload(mm, ol ? undefined : { outline: false }), mo: M.I(), hidden: true });
+      const G = { earth: [up(earth, 1), up(earthG)], ring: [up(ringP, 1), up(ringR)], neb: [up(neb)], bh: [up(bh), up(bhG)], moon: [up(moon, 1)] };
+      const S = { G, car, under, wheels };
+      S.objs = [sky, ...Object.values(G).flat(), car, under, ...wheels, m.kf.objs[0], ...m.ju.objs];
       S.scene = { sun: V.norm([0.7, 0.45, 0.4]), top: hex(0x020208), mid: hex(0x050a1c), hz: hex(0x0c1c44), fog: hex(0x050a1c), fogd: 0.0002, shade: hex(0x1a2050), ink: hex(0x05040c), ink_w: 1.5, amb: [0.62, 0.68, 0.95], night: 0.5, wet: 0 };
-      S.cuts = ["sWide", "sPov", "sHand", "sFront"];
-      S.frame = (dt, t, mt, cut, cu) => {
-        m.car.hidden = false; m.wheels.forEach((w) => (w.hidden = false));
+      // capítulos (versão de 4 min): saindo da Terra, o planeta de anéis, dentro da nebulosa, o buraco negro, e flutuando entre as estrelas
+      S.story = [[0, ["sWide", "sPov", "sFront"]], [48, ["sRing", "sPov", "sHand"]], [100, ["sNeb", "sLie", "sPov"]], [150, ["sBH", "sHand", "sWide"]], [200, ["sDrift", "sLie", "sPov"]]];
+      S.base = 240;
+      const VIS = [["earth", "moon"], ["ring", "moon"], ["neb"], ["bh"], ["moon"]], SCN = [[0x020208, 0x050a1c, 0x0c1c44, [0.62, 0.68, 0.95]], [0x05040e, 0x120a1c, 0x2a1a34, [0.85, 0.75, 0.7]], [0x0a0418, 0x2a0a3a, 0x4a1a5a, [0.9, 0.6, 1.0]], [0x020102, 0x0a0606, 0x2a140a, [1.0, 0.75, 0.55]], [0x020208, 0x060a18, 0x101830, [0.6, 0.65, 0.9]]];
+      S.frame = (dt, t, mt, cut, cu, sh, B, E, ch) => {
+        const ci = ch.i || 0;
+        for (const k in G) G[k].forEach((o) => (o.hidden = !VIS[ci].includes(k)));
+        const sc = SCN[ci]; IN.R.scene.top = hex(sc[0]); IN.R.scene.mid = hex(sc[1]); IN.R.scene.hz = hex(sc[2]); IN.R.scene.amb = sc[3];
+        // o cenário passa devagar (a viagem), e o carro só flutua
+        const drift = (ch.t || 0) * 0.9, dm = M.T(0, 0, -drift);
+        for (const k in G) G[k].forEach((o) => (o.mo = dm));
         const mo = M.mul(M.T(0, 0.5 + Math.sin(mt * 0.6) * 0.18, 0), M.mul(M.RZ(Math.sin(mt * 0.4) * 0.04), M.RX(Math.sin(mt * 0.3) * 0.03)));
-        carAt(m, mo, mt * 1.5);
-        CHARS.WIND.dir = [0.2, 0.6, -0.8]; CHARS.WIND.strength = 0.55;
-        seatBoth(m, mo, t, mt, { kfLook: cut !== "sFront" || Math.sin(mt * 0.5) > 0, look: true, handUp: cut === "sHand" || cut === "sWide", juHy: cut === "sHand" ? -0.1 : null });
+        car.mo = mo; under.mo = mo; under.tint = [0.7 + Math.sin(mt * 2) * 0.2, 0.9, 1];
+        [[0.83, 1.35], [-0.83, 1.35], [0.83, -1.35], [-0.83, -1.35]].forEach(([x, z], i) => (wheels[i].mo = M.mul(mo, M.mul(M.T(x, 0.3, z), M.RX(mt * 1.2)))));
+        CHARS.WIND.dir = [0.2, 0.6, -0.8]; CHARS.WIND.strength = 0.45;
+        const lie = cut === "sLie";
+        if (lie) {
+          // deitados no banco, ela com os pés pra fora, olhando o céu
+          m.kf.pose(M.mul(mo, M.mul(M.T(0.42, -0.02, -0.34), M.RY(-FW))), SITP(t, { lean: -0.45, hp: -0.4, hy: -0.4, hF: [0.1, 1.5, 0.2], hB: [-0.2, 1.4, -0.2] }));
+          m.ju.pose(M.mul(mo, M.mul(M.T(-0.42, -0.02, -0.34), M.RY(-FW))), SITP(t, { lean: -0.5, hp: -0.45, hy: 0.5, roll: 0.15, hF: [-0.15, 1.45, 0.25], hB: [0.1, 1.0, -0.35] }));
+          E2(m.kf, "kf", "happy"); E2(m.ju, "julie", "smile");
+        } else seatBoth(m, mo, t, mt, { kfLook: cut !== "sFront" || Math.sin(mt * 0.5) > 0, look: cut !== "sRing" && cut !== "sNeb" && cut !== "sBH", handUp: cut === "sHand" || cut === "sWide", juHy: cut === "sHand" ? -0.1 : cut === "sRing" || cut === "sNeb" || cut === "sBH" ? -0.6 : null });
         m.kf.objs[0].hidden = cut === "sPov";
-        const y0 = mo[13];
-        if (cut === "sWide") return { eye: [4.6 + Math.sin(mt * 0.15) * 0.6, 2.6 + y0, 6.2], at: [0, 0.6 + y0, 0], fov: 0.9 };
+        const y0 = mo[13], s1 = Math.sin(mt * 0.15);
+        if (cut === "sWide") return { eye: [4.6 + s1 * 0.6, 2.6 + y0, 6.2], at: [0, 0.6 + y0, 0], fov: 0.9 };
         if (cut === "sPov") return { eye: [0.4, 1.36 + y0, -0.28], at: headPos(m.ju, "julie"), fov: 0.82 };
         if (cut === "sHand") return { eye: [-1.5, 1.05 + y0, 1.7], at: [-0.42, 1.75 + y0, -0.3], fov: 1.0 };
+        if (cut === "sRing") return { eye: [-2.2, 1.6 + y0, -4.2], at: [20, 6, 40 - drift], fov: 1.0 }; // de trás do carro: o planeta de anéis lá na frente
+        if (cut === "sNeb") return { eye: [1.8 + s1, 2.2 + y0, -5], at: [0, 1 + y0, 8], fov: 1.05 };
+        if (cut === "sBH") return { eye: [2.4, 1.5 + y0, -3.8], at: [-20, 12, 60 - drift], fov: 1.0 };
+        if (cut === "sLie") return { eye: [0.05, 2.4 + y0, 0.9], at: [0, 0.9 + y0, -0.4], fov: 0.9 };
+        if (cut === "sDrift") return { eye: [6 * Math.cos(mt * 0.05), 3 + y0, 6 * Math.sin(mt * 0.05)], at: [0, 0.8 + y0, 0], fov: 0.95 };
         return { eye: [-0.05, 1.55 + y0, 3.3 - cu * 0.6], at: [0, 1.05 + y0, -0.35], fov: 0.9 };
       };
       return S;
@@ -1896,12 +1967,28 @@ const STREET = (() => {
       st.quad([-14, -8.98, 60], [-60, -8.98, 600], [60, -8.98, 600], [14, -8.98, 60], hex(0xffb060), 2);
       st.ball([0, 14, 560], 30, hex(0xffb868), 2, 16, 8);
       for (let k = 0; k < 6; k++) st.box(-30 + k * 12, -9, 44, -24 + k * 12, -5 - R1() * 4, 50, wht, { top: wht }); // casinhas lá embaixo
-      const S = { stat: { g: Rn.upload(st), mo: M.I() }, gy };
-      S.objs = [S.stat, m.kf.objs[0], ...m.ju.objs];
+      // o miradouro lá embaixo (fim da viela): mureta, mesa de jantar pra dois com vela, e o varal de lanternas
+      const tz = 42.5, ty = gy(tz);
+      st.box(-3.5, ty - 0.6, 40.5, 3.5, ty, 45, stone, { top: hex(0xd8ccb8) });
+      st.box(-3.5, ty, 44.7, 3.5, ty + 0.75, 45, wht); st.box(-3.5, ty, 40.5, -3.2, ty + 0.75, 45, wht);
+      st.box(0.9, ty, 42.6, 1.7, ty + 0.72, 43.4, wht, { top: hex(0xf4f0e8) }); for (const dz of [-0.62, 0.62]) st.box(1.1, ty, 43 + dz - 0.2, 1.5, ty + 0.45, 43 + dz + 0.2, hex(0x2a6ab0));
+      st.box(1.28, ty + 0.72, 42.98, 1.32, ty + 0.85, 43.02, hex(0xf4f0e8)); st.box(1.2, ty + 0.72, 42.8, 1.36, ty + 0.74, 42.9, hex(0x8ad8f0)); st.box(1.2, ty + 0.72, 43.1, 1.36, ty + 0.74, 43.2, hex(0x8ad8f0));
+      const lan = new Mesh(); lan.ball([1.3, ty + 0.9, 43], 0.025, hex(0xffc860), 2, 6, 4);
+      for (let k = 0; k <= 16; k++) { const u = k / 16, x = -3.3 + u * 6.6, y = ty + 2.8 - Math.sin(u * Math.PI) * 0.5; lan.ball([x, y, 41], 0.07, hex([0xffd890, 0xff9a6a, 0xffe8b0][k % 3]), 2, 6, 4); lan.ball([x, y - 0.1, 44.6], 0.07, hex([0xffe8b0, 0xffd890, 0xff9a6a][k % 3]), 2, 6, 4); }
+      const S = { stat: { g: Rn.upload(st), mo: M.I() }, lan: { g: Rn.upload(lan, { outline: false }), mo: M.I(), tint: [1, 1, 1] }, gy };
+      S.objs = [S.stat, S.lan, m.kf.objs[0], ...m.ju.objs];
       S.scene = { sun: V.norm([0.15, 0.25, 1]), top: hex(0x6a8ad8), mid: hex(0xffc09a), hz: hex(0xffe0b0), fog: hex(0xf8d8c0), fogd: 0.004, shade: hex(0x8a7ab0), ink: hex(0x2a2038), ink_w: 1.5, amb: [0.9, 0.82, 0.76], night: 0.1, wet: 0 };
-      S.cuts = ["gPov", "gPull", "gRoof", "gSmile"];
-      S.frame = (dt, t, mt, cut, cu) => {
-        const p = ((mt * 1.1) % 30) + 1, ph = mt * 6.2, bob = Math.abs(Math.sin(ph)) * 0.025;
+      // lua de mel: chegando na vila, se perdendo pelas vielas, a igrejinha e a buganvília, o pôr do sol no miradouro, e o jantar com dança à luz das lanternas
+      S.story = [[0, ["gPull", "gPov", "gSmile"]], [55, ["gPov", "gRoof", "gPull", "gSmile"]], [110, ["gChurch", "gSmile", "gPov"]], [160, ["gSunset", "gHead", "gRoof"]], [205, ["gDinner", "gDance", "gDinner", "gDance"]]];
+      S.base = 250;
+      const DUSK = { top: hex(0x3a4a8a), mid: hex(0xe8806a), hz: hex(0xffb080), fog: hex(0xc89090), shade: hex(0x5a4a8a), amb: [0.78, 0.66, 0.72], night: 0.35 }, NIGHT = { top: hex(0x0a1030), mid: hex(0x1a1a44), hz: hex(0x3a2a5a), fog: hex(0x1a1830), shade: hex(0x2a2a5a), amb: [0.55, 0.5, 0.72], night: 0.85 };
+      S.frame = (dt, t, mt, cut, cu, sh, B, E, ch) => {
+        const ci = ch.i || 0, Rs = IN.R.scene, base = S.scene;
+        const blend = (A, Bb, u) => { for (const k of ["top", "mid", "hz", "fog", "shade"]) Rs[k] = A[k].map((v, i) => v + (Bb[k][i] - v) * u); Rs.amb = A.amb.map((v, i) => v + (Bb.amb[i] - v) * u); Rs.night = A.night + (Bb.night - A.night) * u; };
+        if (ci === 3) blend(base, DUSK, Math.min(1, ch.u || 0)); else if (ci >= 4) blend(DUSK, NIGHT, Math.min(1, (ch.u || 0) * 3));
+        S.lan.tint = ci >= 3 ? [1.2, 1.1, 0.9] : [0.4, 0.38, 0.35];
+        // avança pela viela conforme a história (0 -> 30 m nos 3 primeiros capítulos)
+        const p = ci <= 2 ? 1 + Math.min(29, ((ci === 0 ? 0 : ci === 1 ? 9 : 19) + (ch.t || 0) * (ci === 1 ? 0.18 : 0.16))) : 30, ph = mt * 6.2, bob = Math.abs(Math.sin(ph)) * 0.025;
         m.kf.pose(M.T(0, -50, 0), POSE({})); m.kf.objs[0].hidden = true;
         CHARS.WIND.dir = [0.6, 0, -0.8]; CHARS.WIND.strength = 0.6;
         let C;
@@ -1915,6 +2002,29 @@ const STREET = (() => {
           m.ju.pose(M.mul(M.T(0, gy(jz) - 0.1, jz), M.RY(FW)), walkM(-ph, { lean: -0.12, hp: -0.1, hF: [0.5, 1.12, 0.18], hB: [0.5, 1.12, -0.18], hy: Math.sin(mt) * 0.15 }));
           E2(m.ju, "julie", "happy");
           C = { eye: [0.05, gy(p) + 1.6 + bob, p - 0.1], at: [0, gy(jz) + 1.35, jz], fov: 0.9 };
+        } else if (cut === "gChurch") {
+          // ela parada olhando a cúpula azul, você vê os dois lados: ela e a igrejinha
+          const jz = 34.5;
+          m.ju.pose(M.mul(M.T(-0.6, gy(jz) - 0.1, jz), M.RY(Math.PI - 0.4)), POSE({ hp: -0.18, hy: 0.3, hF: [0.2, 1.05, 0.3], hB: [0.02, 0.95, -0.26] }));
+          E2(m.ju, "julie", "smile");
+          C = { eye: [1.2, gy(32) + 1.6, 32], at: [-4, gy(38) + 3.5, 38.5], fov: 0.95 };
+        } else if (cut === "gSunset" || cut === "gHead") {
+          // sentados na mureta do miradouro, o sol indo embora no mar; ela encosta a cabeça no seu ombro
+          m.ju.pose(M.mul(M.T(-0.55, ty + 0.38, 44.55), M.RY(-FW)), SITP(t, { lean: 0, hp: 0.1, roll: cut === "gHead" ? 0.32 : 0.05, hy: cut === "gHead" ? -0.5 : 0, hF: [0.3, 0.5, 0.2], hB: [0.3, 0.5, -0.2] }));
+          E2(m.ju, "julie", cut === "gHead" ? "smile" : "happy");
+          C = cut === "gSunset" ? { eye: [0.05, ty + 1.32, 44.4], at: [0, ty - 3, 300], fov: 0.95 } : { eye: [0.55, ty + 1.25, 45.5], at: headPos(m.ju, "julie", [0.12, 0.2, 0]), fov: 0.7 };
+        } else if (cut === "gDinner") {
+          // jantar à luz de vela: ela do outro lado da mesa, rindo
+          m.ju.pose(M.mul(M.T(1.3, ty - 0.05, 43.62), M.RY(FW)), SITP(t, { lean: 0.12, hp: 0.04, hy: Math.sin(mt * 0.6) * 0.15, hF: [0.42, 0.95, 0.15], hB: [0.4, 0.92, -0.18] }));
+          E2(m.ju, "julie", Math.sin(mt * 0.5) > 0 ? "happy" : "smile");
+          C = { eye: [1.3, ty + 1.18, 42.35], at: headPos(m.ju, "julie", [0.12, 0.2, 0]), fov: 0.72 };
+        } else if (cut === "gDance") {
+          // dançando devagar debaixo das lanternas, coladinhos
+          const sw = Math.sin(B * Math.PI * 0.5);
+          m.ju.pose(M.mul(M.T(-0.6, ty - 0.1, 42.55), M.RY(FW + sw * 0.15)), POSE({ lean: 0.05, hp: -0.12, hy: sw * 0.1, roll: 0.08, dip: Math.abs(sw) * 0.02, px: sw * 0.04, hF: [0.32, 1.55, 0.22], hB: [0.32, 1.55, -0.22] }));
+          E2(m.ju, "julie", "smile");
+          const hp = headPos(m.ju, "julie", [0.12, 0.2, 0]);
+          C = { eye: [hp[0] + 0.1 + sw * 0.05, hp[1] + 0.03, hp[2] - 0.62], at: hp, fov: 0.85 };
         } else {
           const jz = p + 1.0;
           const yw = FW + 0.25;
@@ -1928,26 +2038,57 @@ const STREET = (() => {
       return S;
     }
 
-    // ======== 10. cidade à noite (Where Have You Been): luzes borradas, ela de pé no conversível com as mãos pro alto, e o túnel ========
+    // ======== 10. Where Have You Been: a noite numa metrópole (Tóquio + Los Angeles) — sedã tipo Lancer com teto solar,
+    // a Julie de pé no teto curtindo, a câmera sobe pra cima do teto e filma a cidade viva: letreiros, telões, gente na rua, trânsito ========
     function sceneCity(m) {
       const L = 40;
-      const city = (seed) => {
-        const s = new Mesh(), R1 = ART.rng(seed);
+      // o carro: sedã esportivo branco com aerofólio, vidros escuros e o teto solar aberto
+      const cm = new Mesh(), wht = hex(0xf2f4f8), wht2 = hex(0xd8dce6), glass = hex(0x1a2030), blk = hex(0x16161c);
+      cm.box(-0.88, 0.3, -2.25, 0.88, 0.82, 2.25, wht, { top: wht }); cm.box(-0.89, 0.3, -2.26, 0.89, 0.42, 2.26, wht2);
+      // cabine com os vidros abaixados: só as colunas e o teto (dá pra ver a cidade de dentro)
+      for (const [x, z0, z1] of [[-0.8, 0.62, 0.75], [0.74, 0.62, 0.75], [-0.8, -0.3, -0.2], [0.74, -0.3, -0.2], [-0.8, -1.2, -1.05], [0.74, -1.2, -1.05]]) cm.box(x, 0.82, z0, x + 0.06, 1.3, z1, glass);
+      cm.box(-0.8, 0.82, 0.7, 0.8, 0.9, 0.78, glass);
+      // teto com o vão do teto solar aberto de verdade (x -0.62..0.18, z -0.7..0.2)
+      cm.box(-0.78, 1.3, 0.2, 0.78, 1.38, 0.7, wht, { top: wht }); cm.box(-0.78, 1.3, -1.15, 0.78, 1.38, -0.7, wht, { top: wht });
+      cm.box(-0.78, 1.3, -0.7, -0.62, 1.38, 0.2, wht, { top: wht }); cm.box(0.18, 1.3, -0.7, 0.78, 1.38, 0.2, wht, { top: wht });
+      cm.box(-0.82, 1.0, -2.3, 0.82, 1.06, -2.05, wht2); for (const sx of [-1, 1]) cm.box(sx * 0.66 - 0.04, 0.82, -2.2, sx * 0.66 + 0.04, 1.0, -2.1, wht2);
+      for (const sx of [-1, 1]) { cm.box(sx * 0.62 - 0.2, 0.58, 2.24, sx * 0.62 + 0.2, 0.7, 2.27, hex(0xf4f8ff), { m: 2 }); cm.box(sx * 0.62 - 0.22, 0.6, -2.27, sx * 0.62 + 0.22, 0.72, -2.24, hex(0xff2a3a), { m: 2 }); }
+      cm.box(-0.5, 0.36, 2.24, 0.5, 0.55, 2.28, blk);
+      const wh = new Mesh(); wh.tube([-0.12, 0, 0], [0.12, 0, 0], 0.33, 0.33, 14, blk); wh.tube([-0.125, 0, 0], [0.125, 0, 0], 0.22, 0.22, 10, hex(0x8a8c94), 1);
+      const car = { g: Rn.upload(cm), mo: M.I() }, wg = Rn.upload(wh), wheels = [0, 1, 2, 3].map(() => ({ g: wg, mo: M.I() }));
+      // trânsito: carros com farol e lanterna (mão e contramão)
+      const tc = new Mesh(); tc.box(-0.85, 0.3, -2.1, 0.85, 0.8, 2.1, hex(0x2a2a3a)); tc.box(-0.75, 0.8, -1.1, 0.75, 1.25, 0.9, glass); for (const sx of [-1, 1]) { tc.box(sx * 0.6 - 0.18, 0.55, 2.1, sx * 0.6 + 0.18, 0.66, 2.14, hex(0xfff4d8), { m: 2 }); tc.box(sx * 0.6 - 0.2, 0.55, -2.14, sx * 0.6 + 0.2, 0.66, -2.1, hex(0xff2a3a), { m: 2 }); }
+      const tcg = Rn.upload(tc);
+      const traffic = Array.from({ length: 6 }, (_, k) => ({ g: tcg, mo: M.I(), k, x: k < 3 ? 2.2 : -2.2, z0: k * 23, v: k < 3 ? -12 : 6, tint: [[0.6, 0.15, 0.2], [0.2, 0.3, 0.6], [0.9, 0.9, 0.95], [0.15, 0.15, 0.18], [0.9, 0.6, 0.1], [0.3, 0.6, 0.5]][k] }));
+      const sign = (s, x, y, z, w, h, c, sx) => s.box(x - (sx > 0 ? 0.25 : 0.05), y, z, x + (sx > 0 ? 0.05 : 0.25), y + h, z + w, hex(c), { m: 2 });
+      const city = (seed, kind) => {
+        const s = new Mesh(), R1 = ART.rng(seed), tokyo = kind === "tokyo";
         s.quad([-4.5, 0, 0], [-4.5, 0, L], [4.5, 0, L], [4.5, 0, 0], hex(0x1a1a22));
-        for (let k = 0; k < L / 4; k++) { s.box(-0.08, 0, k * 4, 0.08, 0.008, k * 4 + 2, hex(0xf0e8a0)); for (const x of [-2.2, 2.2]) s.box(x - 0.05, 0, k * 4, x + 0.05, 0.008, k * 4 + 1.2, hex(0xd8d8d8)); }
+        for (let k = 0; k < L / 4; k++) { s.box(-0.08, 0, k * 4, 0.08, 0.008, k * 4 + 2, hex(0xf0e8a0)); }
+        if (tokyo) for (let k = 0; k < 9; k++) s.box(-4.4 + k * 1.0, 0.002, 18, -3.9 + k * 1.0, 0.01, 21, hex(0xf4f4f4)); // faixa de pedestre (o cruzamento)
         for (const sx of [-1, 1]) {
-          s.box(sx > 0 ? 4.5 : -7, 0, 0, sx > 0 ? 7 : -4.5, 0.15, L, hex(0x3a3842));
+          s.box(sx > 0 ? 4.5 : -7.5, 0, 0, sx > 0 ? 7.5 : -4.5, 0.15, L, hex(0x3a3842));
           let z = 0;
           while (z < L) {
-            const w = 4 + R1() * 6, h = 14 + R1() * 30, x0 = sx * 7.2, x1 = sx * (12 + R1() * 6);
-            s.box(Math.min(x0, x1), 0, z, Math.max(x0, x1), h, z + w - 0.4, hex([0x14121e, 0x1c1828, 0x221a2c, 0x101420][Math.floor(R1() * 4)]));
-            for (let fy = 1.6; fy < h - 1; fy += 1.6) for (let fz = z + 0.4; fz < z + w - 1; fz += 1.1) if (R1() < 0.42) s.quad([x0 - sx * 0.02, fy, fz], [x0 - sx * 0.02, fy, fz + 0.7], [x0 - sx * 0.02, fy + 0.9, fz + 0.7], [x0 - sx * 0.02, fy + 0.9, fz], hex([0xffd890, 0xffb070, 0x9ad8ff, 0xffe8c8][Math.floor(R1() * 4)]), 2);
-            if (R1() < 0.7) { const ny = 3 + R1() * 5, nz = z + R1() * (w - 2); s.box(x0 - sx * 0.25, ny, nz, x0 - sx * 0.05, ny + 0.5 + R1() * 1.2, nz + 1.5 + R1() * 1.5, hex([0xff4fa3, 0x3fd0ff, 0xb84fff, 0xff6a3a, 0x5fe08a][Math.floor(R1() * 5)]), { m: 2 }); }
+            const w = 4 + R1() * 6, h = tokyo ? 18 + R1() * 34 : 8 + R1() * 16, x0 = sx * 7.6, x1 = sx * (13 + R1() * 6);
+            s.box(Math.min(x0, x1), 0, z, Math.max(x0, x1), h, z + w - 0.3, hex([0x14121e, 0x1c1828, 0x221a2c, 0x101420, 0x2a2030][Math.floor(R1() * 5)]));
+            // vitrine acesa no térreo (loja de conveniência, ramen, lanchonete)
+            s.quad([x0 - sx * 0.02, 0.2, z + 0.3], [x0 - sx * 0.02, 0.2, z + w - 0.6], [x0 - sx * 0.02, 2.6, z + w - 0.6], [x0 - sx * 0.02, 2.6, z + 0.3], hex([0xfff0d0, 0xd8f4ff, 0xffd8a8, 0xffe8f0][Math.floor(R1() * 4)]), 2);
+            s.box(x0 - sx * 0.4, 2.7, z + 0.3, x0 - sx * 0.02, 2.85, z + w - 0.6, hex([0xff4fa3, 0x3fd0ff, 0xffd23f, 0x5fe08a, 0xff6a3a][Math.floor(R1() * 5)]), { m: 2 });
+            for (let fy = 3.6; fy < h - 1; fy += 1.6) for (let fz = z + 0.4; fz < z + w - 1; fz += 1.1) if (R1() < 0.45) s.quad([x0 - sx * 0.02, fy, fz], [x0 - sx * 0.02, fy, fz + 0.7], [x0 - sx * 0.02, fy + 0.9, fz + 0.7], [x0 - sx * 0.02, fy + 0.9, fz], hex([0xffd890, 0xffb070, 0x9ad8ff, 0xffe8c8][Math.floor(R1() * 4)]), 2);
+            if (tokyo) {
+              // letreiros verticais e telões (Tóquio)
+              for (let k = 0; k < 2; k++) { const ny = 4 + R1() * 8, nz = z + R1() * (w - 1.2), col = [0xff4fa3, 0x3fd0ff, 0xb84fff, 0xff6a3a, 0x5fe08a, 0xffd23f][Math.floor(R1() * 6)]; sign(s, x0 - sx * 0.7, ny, nz, 0.7, 3 + R1() * 4, col, sx); for (let j = 0; j < 4; j++) s.box(x0 - sx * 0.7 - 0.27 * sx, ny + 0.4 + j * 0.8, nz + 0.15, x0 - sx * 0.7 - 0.22 * sx, ny + 0.9 + j * 0.8, nz + 0.55, hex(0xffffff), { m: 2 }); }
+              if (R1() < 0.5) s.quad([x0 - sx * 0.05, 10, z + 0.5], [x0 - sx * 0.05, 10, z + w - 1], [x0 - sx * 0.05, 15, z + w - 1], [x0 - sx * 0.05, 15, z + 0.5], hex([0xff5ac8, 0x5ac8ff, 0xffb84f][Math.floor(R1() * 3)]), 2);
+            } else {
+              // LA: palmeiras altas e placas de motel
+              if (R1() < 0.6) { const pz = z + R1() * w, px = sx * 5.2; s.tube([px, 0.15, pz], [px, 11, pz], 0.12, 0.08, 6, hex(0x3a2a22)); for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2; s.ball([px + Math.cos(a) * 1.0, 10.8, pz + Math.sin(a) * 1.0], 1.0, hex(0x1a3a2a), 0, 6, 3, { sy: 0.18, sx: 1.4, sz: 0.45 }); } }
+              if (R1() < 0.5) sign(s, x0 - sx * 0.5, 3.2, z + 0.5, 2.6, 1.2, [0xff4fa3, 0x3fd0ff, 0xff6a3a][Math.floor(R1() * 3)], sx);
+            }
             z += w;
           }
           for (let z2 = 5; z2 < L; z2 += 10) { const x = sx * 4.8; s.tube([x, 0.15, z2], [x, 6, z2], 0.06, 0.05, 6, hex(0x2a2a32)); s.tube([x, 6, z2], [x - sx * 1.4, 6.2, z2], 0.04, 0.04, 5, hex(0x2a2a32)); s.box(x - sx * 1.4 - 0.2, 6.0, z2 - 0.15, x - sx * 1.4 + 0.2, 6.14, z2 + 0.15, hex(0xffc878), { m: 2 }); }
-          // rastro das luzes (carros e letreiros borrados pela velocidade)
-          for (let k = 0; k < 14; k++) { const y = 0.4 + R1() * 4.5, z0 = R1() * L, len = 2 + R1() * 7, x = sx * (5.6 + R1() * 1.4); s.box(x - 0.03, y - 0.03, z0, x + 0.03, y + 0.03, Math.min(L, z0 + len), hex([0xff3a5a, 0xfff0d0, 0xff9a3a, 0x7ad8ff, 0xff4fd8][Math.floor(R1() * 5)]), { m: 2 }); }
+          for (let k = 0; k < 10; k++) { const y = 0.4 + R1() * 4.5, z0 = R1() * L, len = 2 + R1() * 6, x = sx * (5.8 + R1() * 1.4); s.box(x - 0.025, y - 0.025, z0, x + 0.025, y + 0.025, Math.min(L, z0 + len), hex([0xff3a5a, 0xfff0d0, 0xff9a3a, 0x7ad8ff, 0xff4fd8][Math.floor(R1() * 5)]), { m: 2 }); }
         }
         return Rn.upload(s);
       };
@@ -1955,37 +2096,63 @@ const STREET = (() => {
         const s = new Mesh();
         s.quad([-4.5, 0, 0], [-4.5, 0, L], [4.5, 0, L], [4.5, 0, 0], hex(0x1a1a22));
         for (let k = 0; k < L / 4; k++) s.box(-0.08, 0, k * 4, 0.08, 0.008, k * 4 + 2, hex(0xf0e8a0));
-        for (const sx of [-1, 1]) { s.box(sx * 4.5, 0, 0, sx * 5.2, 6.5, L, hex(0x3a3430)); for (let z = 0; z < L; z += 2) s.box(sx * 4.45 - 0.05, 4.2, z, sx * 4.45 + 0.05, 4.36, z + 1.2, hex(0xffa040), { m: 2 }); for (let z = 0; z < L; z += 0.9) s.box(sx * 4.48 - 0.02, 0.9, z, sx * 4.48 + 0.02, 1.0, z + 0.5, hex(0xd8c8a0)); }
+        for (const sx of [-1, 1]) { s.box(sx * 4.5, 0, 0, sx * 5.2, 6.5, L, hex(0x3a3430)); for (let z = 0; z < L; z += 2) s.box(sx * 4.45 - 0.05, 4.2, z, sx * 4.45 + 0.05, 4.36, z + 1.2, hex(0xffa040), { m: 2 }); }
         s.box(-5.2, 6.5, 0, 5.2, 7.0, L, hex(0x2a2622));
         for (let z = 1; z < L; z += 4) s.box(-0.5, 6.42, z, 0.5, 6.5, z + 0.6, hex(0xffb050), { m: 2 });
         return Rn.upload(s);
       })();
       const st = new Mesh();
-      for (let k = 0; k < 12; k++) { const x = (k % 2 ? 1 : -1) * (40 + k * 9), h = 60 + ((k * 37) % 50); st.box(x - 8, 0, 120 + k * 25, x + 8, h, 140 + k * 25, hex(0x0c0a16)); for (let j = 0; j < 30; j++) { const y = 4 + ((j * 13 + k * 7) % h), z = 120 + k * 25 + 1 + (j % 4) * 4; st.box(x - (k % 2 ? 8.05 : -8.05), y, z, x - (k % 2 ? 8.0 : -8.0), y + 1, z + 1.5, hex(0xffd890), { m: 2 }); } }
+      for (let k = 0; k < 14; k++) { const x = (k % 2 ? 1 : -1) * (40 + k * 8), h = 70 + ((k * 37) % 60); st.box(x - 8, 0, 120 + k * 22, x + 8, h, 140 + k * 22, hex(0x0c0a16)); for (let j = 0; j < 36; j++) { const y = 4 + ((j * 13 + k * 7) % h), z = 120 + k * 22 + 1 + (j % 4) * 4; st.box(x - (k % 2 ? 8.05 : -8.05), y, z, x - (k % 2 ? 8.0 : -8.0), y + 1, z + 1.5, hex(0xffd890), { m: 2 }); } st.box(x - 0.3, h, 130 + k * 22, x + 0.3, h + 6, 130.6 + k * 22, hex(0xff3030), { m: 2 }); }
       st.ball([60, 70, 400], 10, hex(0xf0e8ff), 2, 12, 8);
-      const segs = [city(11), city(23), city(37), tun], SEQ = [0, 1, 2, 0, 3, 1, 2];
-      const S = { L, segObj: [0, 1, 2].map(() => ({ g: segs[0], mo: M.I() })), stat: { g: Rn.upload(st, { outline: false }), mo: M.I() } };
-      S.objs = [S.stat, ...S.segObj, m.car, ...m.wheels, m.kf.objs[0], ...m.ju.objs];
-      S.scene = { sun: V.norm([0.3, 0.6, 0.5]), top: hex(0x05030e), mid: hex(0x1a0a2e), hz: hex(0x5a1a5a), fog: hex(0x1a0a28), fogd: 0.012, shade: hex(0x1a1040), ink: hex(0x05030c), ink_w: 1.5, amb: [0.6, 0.48, 0.78], night: 1, wet: 0 };
-      S.cuts = ["cBack", "cPov", "cSide", "cFront", "cHigh"];
-      S.frame = (dt, t, mt, cut, cu, sh, B) => {
-        const was = m.off; m.off = (m.off + dt * 15) % L; if (m.off < was) m.n++;
-        S.segObj.forEach((o, i) => { o.g = segs[SEQ[(m.n + i) % SEQ.length]]; o.mo = M.T(0, 0, (i - 1) * L - m.off); });
-        const inTun = SEQ[(m.n + 1) % SEQ.length] === 3;
-        // luz passando por eles (postes, letreiros, túnel): a cor do ambiente pisca e troca
+      const segs = { la: city(11, "la"), la2: city(23, "la"), tk: city(37, "tokyo"), tk2: city(53, "tokyo"), tun };
+      const S = { L, segObj: [0, 1, 2].map(() => ({ g: segs.la, mo: M.I() })), stat: { g: Rn.upload(st, { outline: false }), mo: M.I() } };
+      // gente na calçada (anda junto com o cenário)
+      S.peds = memPeople(18, 313).map((p, i) => Object.assign(p, { x: (i % 2 ? 1 : -1) * (5.4 + (i % 3) * 0.6), zl: (i * 9.3) % 80, v: i % 5 === 4 ? 0 : (i % 2 ? 1 : -1) * (1 + p.r * 0.3) }));
+      S.objs = [S.stat, ...S.segObj, car, ...wheels, ...traffic, m.kf.objs[0], ...m.ju.objs, ...S.peds.map((p) => p.rig.objs[0])];
+      S.scene = { sun: V.norm([0.3, 0.6, 0.5]), top: hex(0x05030e), mid: hex(0x1a0a2e), hz: hex(0x5a1a5a), fog: hex(0x1a0a28), fogd: 0.011, shade: hex(0x1a1040), ink: hex(0x05030c), ink_w: 1.5, amb: [0.6, 0.48, 0.78], night: 1, wet: 0 };
+      // capítulos (4:05): saindo por LA, ela abre o teto e sobe, a câmera em cima do teto pela cidade, o túnel, o centro de Tóquio, e ela volta pro banco rindo
+      S.story = [[0, ["cPov", "cFront", "cSide"]], [40, ["cRise", "cBack", "cPov"]], [75, ["cRoof", "cRoofFront", "cSide", "cRoof"]], [130, ["cTunnel", "cRoof"]], [160, ["cRoofFront", "cRoof", "cHigh", "cBack"]], [215, ["cPovSit", "cFront"]]];
+      S.base = 245;
+      const SEQ = [["la", "la2"], ["la", "la2"], ["la2", "tk"], ["tun"], ["tk", "tk2"], ["la", "la2"]];
+      S.frame = (dt, t, mt, cut, cu, sh, B, E, ch) => {
+        const ci = ch.i || 0, sp = ci === 5 ? 8 : 14, was = m.off; m.off = (m.off + dt * sp) % L; if (m.off < was) m.n++;
+        const seq = SEQ[ci];
+        S.segObj.forEach((o, i) => { o.g = segs[seq[(m.n + i) % seq.length]]; o.mo = M.T(0, 0, (i - 1) * L - m.off); });
+        const inTun = ci === 3;
         const fl = Math.max(0, Math.sin(mt * (inTun ? 15.7 : 4.7))), A = inTun ? [1.2, 0.62, 0.3] : [[0.95, 0.4, 0.9], [0.4, 0.7, 1.1], [1.1, 0.6, 0.4]][Math.floor(mt * 0.7) % 3];
         IN.R.scene.amb = [0.5 + A[0] * fl * 0.5, 0.42 + A[1] * fl * 0.5, 0.7 + A[2] * fl * 0.4];
-        m.car.hidden = false; m.wheels.forEach((w) => (w.hidden = false));
+        for (const c of traffic) { const zz = ((((c.z0 + mt * (c.v - sp)) % 92) + 92) % 92) - 30; c.mo = M.mul(M.T(c.x, 0, zz), M.RY(c.v < 0 ? Math.PI : 0)); c.hidden = inTun && c.k % 2 === 1; }
+        for (const p of S.peds) {
+          p.zl = (p.zl + p.v * dt) % 80; const zw = ((((p.zl - m.off * 1) % 80) + 80) % 80) - 20;
+          p.rig.objs[0].hidden = inTun;
+          p.rig.pose(M.mul(M.T(p.x, 0.12, zw), M.RY(p.v >= 0 ? -FW : FW)), p.v ? walkM(mt * 5.5 + p.ph, {}) : POSE({ hF: [0.25, 1.3, 0.2], hB: [0.02, 0.95, -0.27], hy: Math.sin(mt + p.ph) * 0.4 }));
+          if (p.e == null) { p.e = 1; setExpr(p.rig.objs[0], p.face, p.r < 0.6 ? "happy" : null); }
+        }
         const bump = Math.sin(mt * 9.3) * 0.006, mo = M.T(0, bump, 0);
-        carAt(m, mo, (mt * 15) / 0.32);
+        car.mo = mo; [[0.8, 1.4], [-0.8, 1.4], [0.8, -1.4], [-0.8, -1.4]].forEach(([x, z], i) => (wheels[i].mo = M.mul(mo, M.mul(M.T(x, 0.33, z), M.RX((mt * sp) / 0.33)))));
         CHARS.WIND.dir = [0.1, 0.1, -1]; CHARS.WIND.strength = 1.5;
-        seatBoth(m, mo, t, mt, { kfLook: cut === "cPov" || Math.sin(mt * 0.6) > 0.4, juStand: true, oneHand: cut === "cPov" || Math.floor(mt / 3) % 2 === 1, juHy: cut === "cPov" ? 1.1 : 0.25, juHp: cut === "cPov" ? 0.35 : null });
-        m.kf.objs[0].hidden = cut === "cPov";
-        if (cut === "cBack") return { eye: [0.7, 2.7, -4.6], at: [-0.3, 1.9, 3], fov: 0.95 };
-        if (cut === "cPov") return { eye: [0.42, 1.36, -0.28], at: headPos(m.ju, "julie"), fov: 0.9 };
-        if (cut === "cSide") return { eye: [-3.4, 1.5, 0.9], at: [-0.35, 1.7, -0.3], fov: 0.9 };
-        if (cut === "cFront") return { eye: [-0.1, 1.7, 3.6 - cu * 0.5], at: [-0.25, 1.7, -0.3], fov: 0.9 };
-        return { eye: [3.2, 5.2, -7], at: [0, 1.2, 4], fov: 1.0 };
+        // K.F. dirigindo
+        m.kf.pose(M.mul(mo, M.mul(M.T(0.42, -0.02, -0.34), M.RY(-FW))), SITP(t, { lean: 0.02, hp: 0.06, hy: (cut === "cPov" || cut === "cPovSit" ? -0.9 : -0.15) + Math.sin(mt * 0.7) * 0.06, hF: [0.56, 1.02, 0.12], hB: [0.56, 1.02, -0.12] }));
+        E2(m.kf, "kf", "happy");
+        const sit = ci === 0 || ci === 5 || (ci === 1 && cut === "cPov");
+        if (sit) { m.ju.pose(M.mul(mo, M.mul(M.T(-0.42, -0.02, -0.34), M.RY(-FW))), SITP(t, { lean: -0.06, hp: 0.03, hy: 0.85, hF: [0.12, 1.0, 0.46], hB: [0.32, 0.78, -0.08] })); E2(m.ju, "julie", "happy"); }
+        else {
+          // de pé no teto solar: a cintura na abertura, o braço pra cima, cabelo voando
+          const rise = cut === "cRise" ? Math.min(1, cu * 1.6) : 1, oneHand = Math.floor(mt / 3) % 2 === 1;
+          m.ju.pose(M.mul(mo, M.mul(M.T(-0.22, -0.2 + rise * 0.55, -0.25), M.RY(-FW))), POSE({ lean: -0.05, hp: -0.25 + Math.sin(mt * 1.3) * 0.08, hy: 0.2 + Math.sin(mt * 0.5) * 0.3, twist: Math.sin(mt * 0.9) * 0.1, roll: Math.sin(mt * 1.1) * 0.05, hF: oneHand ? [0.1, 2.0, 0.32] : [0.05, 1.98, 0.34], hB: oneHand ? [0.4, 1.4, -0.45] : [0.05, 1.98, -0.34] }));
+          E2(m.ju, "julie", "happy");
+        }
+        m.kf.objs[0].hidden = cut === "cPov" || cut === "cPovSit";
+        const s1 = Math.sin(mt * 0.3);
+        if (cut === "cPov" || cut === "cPovSit") return { eye: [0.42, 1.2, -0.28], at: headPos(m.ju, "julie"), fov: 0.85 };
+        if (cut === "cFront") return { eye: [-0.1, 1.5, 4.2 - cu * 0.6], at: [0, 1.1, -0.3], fov: 0.85 };
+        if (cut === "cSide") return { eye: [-3.4, 1.4, 1.0], at: [-0.2, 1.2, -0.3], fov: 0.9 };
+        if (cut === "cRise") return { eye: [0.35, 1.18, -0.75], at: [-0.22, 1.85, 0.1], fov: 1.0 };
+        if (cut === "cBack") return { eye: [0.7, 2.6, -4.8], at: [-0.2, 1.9, 3], fov: 0.95 };
+        if (cut === "cRoof") return { eye: [0.15 + s1 * 0.2, 2.55, -1.6], at: [-0.1, 2.0, 8], fov: 1.05 }; // em cima do teto, por trás dela, a cidade passando
+        if (cut === "cRoofFront") return { eye: [-0.1, 2.35, 1.25], at: headPos(m.ju, "julie"), fov: 0.95 };
+        if (cut === "cTunnel") return { eye: [0.6, 1.8, -3.5], at: [-0.2, 1.6, 6], fov: 1.0 };
+        return { eye: [3.2, 7, -9], at: [0, 1.4, 6], fov: 1.0 };
       };
       return S;
     }
@@ -2061,12 +2228,23 @@ const STREET = (() => {
       const base = djCrowd(R), R1 = ART.rng(1979), cols = [[0xff8a1f, 0xd86a10], [0xffd23f, 0xe8a81f], [0x8a4a22, 0x6a3a1a], [0x2fae9a, 0x1f8e7a], [0xff4fa3, 0xd83a88], [0xf4f4f4, 0xffd23f], [0xb84fff, 0x8a3ae0]];
       DJC70 = base.map((c, i) => {
         const lk = ART.LOOKS[c.key], cc = cols[Math.floor(R1() * cols.length)];
-        const look = Object.assign({}, lk, { hairStyle: R1() < 0.75 ? "afro" : lk.hairStyle, hair: R1() < 0.6 ? 0x1b1210 : 0x5a3a22, top: cc[0], top2: cc[1], print: null, lei: null, flare: 1.35, pantsR: 0.9, pants: [0xf4f4f4, 0x2a2a6a, 0x8a5a2a, 0xe8d8b0][Math.floor(R1() * 4)], phones: null });
-        return Object.assign({}, c, { rig: ART.makeRig(Rn, look), face: lk.face });
+        const hs = ["afro", "afro", "curlMop", "long", "bob", "shaggy", "quiff", "afroLow", "long", "afro"][Math.floor(R1() * 10)];
+        const look = Object.assign({}, lk, { hairStyle: hs, hair: [0x1b1210, 0x1b1210, 0x5a3a22, 0x8a5a2a, 0xc84a2a, 0xf0d27a][Math.floor(R1() * 6)], top: cc[0], top2: cc[1], print: null, lei: null, crop: lk.crop && R1() < 0.5,
+          jacket: R1() < 0.3, inner: [0x1b1530, 0xffd23f, 0xff4fa3][Math.floor(R1() * 3)], flare: 1.3 + R1() * 0.3, pantsR: 0.92, pants: [0xf4f4f4, 0x2a2a6a, 0x8a5a2a, 0xe8d8b0, 0xff4fa3, 0x2fae9a, 0x1b1530][Math.floor(R1() * 7)],
+          headband: R1() < 0.3 ? [0xff4fa3, 0xffd23f, 0x3fd0ff, 0xffffff][Math.floor(R1() * 4)] : null, shades: R1() < 0.25, chainBig: R1() < 0.2 ? 0xe8b830 : null, phones: null });
+        return Object.assign({}, c, { rig: ART.makeRig(Rn, look), face: lk.face, dk70: [4, 3, 1, 6, 9, 0, 10, 11, 13, 2, 7, 8][i % 12] });
       });
       return DJC70;
     }
     const DISCO_MOVES = [4, 3, 1, 6, 9, 0];
+    const DISCO_SOLO = [4, 10, 7, 1, 4, 11];
+    let DSOLO = null;
+    function discoSolo(R) {
+      if (DSOLO) return DSOLO;
+      const look = Object.assign({}, ART.LOOKS.gx1, { name: "o cara do meio", hairStyle: "quiff", hair: 0x1b1210, top: 0xf4f4f4, top2: 0xe8e8e8, jacket: true, inner: 0x1b1530, pants: 0xf4f4f4, flare: 1.5, pantsR: 0.95, shoe: 0x1b1530, shoeToe: 0x1b1530, chainBig: 0xe8b830, lei: null, print: null, shades: false });
+      DSOLO = { rig: ART.makeRig(Rn, look) };
+      return DSOLO;
+    }
 
     const MEM_SCENES = { orla: sceneOrla, fest: sceneFest, space: sceneSpace, greece: sceneGreece, city: sceneCity };
     function memScene(kind) { const m = memCore(); return m.S[kind] || (m.S[kind] = MEM_SCENES[kind](m)); }
@@ -2083,7 +2261,7 @@ const STREET = (() => {
         }
         ui.band && ui.band("flow", { on: 1, th: inClub && kind !== "clubJu" && kind !== "euph" ? "club" : "vhs", grade: MEM_GRADE[kind] || "film", amb: !inClub && MEM.cur ? MEM.cur.amb : null });
       } else if (!on && DJ.memOn) {
-        const k = DJ.memOn.kind, inClub = DJ.memOn.inClub;
+        const k = DJ.memOn.kind, inClub = DJ.memOn.inClub; DJ.ringK = 0; DJ.discoCam = null;
         DJ.memOn = null;
         if (!inClub) { const s = DJ.scSave; if (s) { Object.assign(R.scene, s); R.scene.lights = s.lights; if (s.lightCols) R.scene.lightCols = s.lightCols; } }
         if (MEM) MEM.glit.hidden = true;
@@ -2264,13 +2442,26 @@ const STREET = (() => {
         crowdPose(c, B, t);
       }
       if (disco) {
-        // todo mundo junto, no mesmo passo, trocando a cada 2 compassos
-        const mv = DISCO_MOVES[Math.floor(B / 8) % DISCO_MOVES.length];
-        for (const c of djCrowd70(R)) {
+        // What Is Love: cada um no seu passo; a galera abre uma roda, o cara de terno branco manda ver no meio, e no fim todo mundo dança junto
+        const dur = DJ.dur > 20 ? DJ.dur : 270, ts = (window.__memT != null ? window.__memT : DJ.tt || 0) * (270 / dur);
+        const phase = ts < 95 ? 0 : ts < 120 ? 1 : ts < 200 ? 2 : 3, X0 = 0, Z0 = 10.2, RR = 2.7, mvAll = DISCO_MOVES[Math.floor(B / 8) % DISCO_MOVES.length];
+        const crowd70 = djCrowd70(R), floorC = crowd70.filter((c) => !c.rail), sol = discoSolo(R);
+        if (!DJ.ringA) { const srt = floorC.slice().sort((a, b) => Math.atan2(a.z - Z0, a.x - X0) - Math.atan2(b.z - Z0, b.x - X0)); srt.forEach((c, i) => (c.ra = (i / srt.length) * Math.PI * 2 + 0.3)); DJ.ringA = 1; }
+        const ringK = DJ.ringK = Math.max(0, Math.min(1, (DJ.ringK || 0) + (phase === 1 || phase === 2 ? dt : -dt) * 0.6));
+        for (const c of crowd70) {
           if (c.rail) { c.bk = 0; c.hot = 1; c.mood = "rail"; crowdPose(c, B, t); continue; }
-          c.rig.pose(M.mul(M.T(c.x, c.y - 0.1, c.z), M.RY(c.yaw)), CHARS.dance(mv, B, 1.15));
+          const rx = X0 + Math.cos(c.ra) * (RR + (c.ph % 1) * 1.1), rz = Z0 + Math.sin(c.ra) * (RR + (c.ph % 1) * 1.1), px = c.x + (rx - c.x) * ringK, pz = c.z + (rz - c.z) * ringK;
+          const yaw = ringK > 0.5 ? Math.atan2(-(Z0 - pz), X0 - px) : c.yaw;
+          const pose = phase === 3 ? CHARS.dance(mvAll, B, 1.15) : phase === 2 && ringK > 0.8 ? (Math.floor(B / 4) % 2 ? POSE({ hF: [0.3, 1.25 + Math.exp(-(((B * 2) % 1)) * 6) * 0.1, 0.06], hB: [0.3, 1.25, -0.06], hp: 0.05, dip: 0.03 * Math.abs(Math.sin(B * Math.PI)) }) : CHARS.dance(0, B, 0.6)) : CHARS.dance(c.dk70, B + (c.ph % 1) * 0.1, 1.05);
+          c.rig.pose(M.mul(M.T(px, c.y - 0.1, pz), M.RY(yaw)), pose);
           if (!c.e) { c.e = 1; setExpr(c.rig.objs[0], c.face, "happy"); }
         }
+        // o dançarino do meio
+        const solo = phase === 2 ? DISCO_SOLO[Math.floor(B / 8) % DISCO_SOLO.length] : mvAll;
+        sol.rig.objs[0].hidden = phase === 0;
+        sol.rig.pose(M.mul(M.T(X0, -0.1, Z0), M.RY(-FW + Math.sin(B * 0.25) * 0.6)), CHARS.dance(solo, B, 1.25));
+        if (!sol.e) { sol.e = 1; setExpr(sol.rig.objs[0], "gx1", "happy"); }
+        DJ.discoCam = phase === 1 ? { eye: [5.6, 5.0, 6.8], at: [0, 0.8, Z0], fov: 0.95 } : phase === 2 ? (Math.floor(B / 16) % 2 ? { eye: [Math.cos(t * 0.3) * 1.9, 1.3, Z0 + Math.sin(t * 0.3) * 1.9], at: [0, 1.1, Z0], fov: 0.95 } : { eye: [0.3, 1.1, Z0 - 1.8], at: [0, 1.2, Z0], fov: 1.0 }) : null;
         for (const n of R.npcR) if (n.who !== "lucas" && !n.hide && (n.y || 0) < 1) n.rig.objs[0].hidden = true;
         const ck = Math.exp(-q * 4), warm = [[1, 0.45, 0.15], [1, 0.25, 0.6], [1, 0.85, 0.3]];
         for (const o of D.floor) { const c = warm[(o.i + o.j + Math.floor(B)) % 3], on = (o.i + o.j + Math.floor(B)) % 2 === 0; o.tint = on ? c.map((v) => v * (0.8 + ck * 0.8)) : [0.08, 0.05, 0.1]; }
@@ -2320,6 +2511,7 @@ const STREET = (() => {
         if (cam === 1) { for (const c of djCrowd(R)) c.rig.objs[0].hidden = !c.rail && near(c.x, c.z); for (const n of R.npcR) if (!n.hide && n.who !== "lucas" && near(n.x, n.z)) n.rig.objs[0].hidden = true; }
         else for (const c of djCrowd(R)) c.rig.objs[0].hidden = false;
       } else for (const c of djCrowd(R)) c.rig.objs[0].hidden = false;
+      if (DJ.memOn && DJ.memOn.kind === "disco" && DJ.discoCam) { IN.cutCam = DJ.discoCam; rig.objs.forEach((o) => (o.hidden = true)); }
     }
     function festaAct(s) {
       if (s.act === "ftalk") { IN.dancing = null; return festaTalk(s.who); }
@@ -3534,6 +3726,7 @@ const STREET = (() => {
       if (R.id === "festa" && DJ && !(DJ.memOn && !DJ.memOn.inClub)) {
         const dc = DJ.memOn && DJ.memOn.kind === "disco" ? DJC70 : DJC;
         if (dc) sc.objects = sc.objects.concat(dc.map((c) => c.rig.objs[0]));
+        if (DSOLO && DJ.memOn && DJ.memOn.kind === "disco") sc.objects.push(DSOLO.rig.objs[0]);
         if (CLUBX) sc.objects = sc.objects.concat(CLUBX.all);
         if (DJ.memOn && MEM && (DJ.memOn.kind === "clubJu" || DJ.memOn.kind === "euph")) sc.objects = sc.objects.concat(MEM.ju.objs, [MEM.glit]);
       }
